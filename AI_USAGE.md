@@ -26,6 +26,7 @@ Rules:
 2. Every change reaches `main` through a pull request that a member reviews.
 3. An agent's report is not evidence: the checks are run on disk, and their result goes in the entry's **Verification** field.
 4. No credentials, keys or personal data in prompts or in this file.
+5. Work follows ODD (Organic Driven Development): each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task gets a written task document (Specs, Tasks, Log) before any code, and the member approves it. These task documents are working notes kept locally in `odd/`, outside git; their Log quotes the member's requests and decisions, and the entries below record what each task produced.
 
 ## Usage log
 
@@ -41,6 +42,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Verification:** Documentation only; no code or tests to run. The section list was checked against §6.1 of the assignment.
 - **Team changes:** The member decided where each change goes: the backend gets the skeleton directly, and the game repository gets a pull request proposing the same format. The member asked not to copy the other groups' skills or harness, only how they report AI use.
 - **Lessons or limitations:** PENDING (to be written by the member).
+
+### 2. ODD method documented in the AI usage rules (2026-11-12, César Reyes)
+
+- **Task:** Explain in this file how the team plans work with ODD, which is used locally and so is not visible in the repository.
+- **Branch / PR:** `docs/odd-in-ai-usage` (its pull request)
+- **Tool:** Claude (claude.ai project thread with Claude Code), Sonnet 5.5.
+- **Prompt:** (paraphrase) "ODD is how we decide whether a task is small or large and, if large, write a task document first. We keep those documents local for now, but the professor should be able to see the method somewhere, in the AI usage declaration."
+- **Result:** One new rule (rule 5) under "How we work with AI" that describes the small/large split, the task document with Specs, Tasks and Log, and that the documents stay local in `odd/` (now ignored by git).
+- **Verification:** Documentation only; no code changed, so no tests were run. Added `odd/` to a new `.gitignore` so the local task documents are not committed.
+- **Team changes:** PENDING
+- **Lessons or limitations:** PENDING
 
 ## Critical evaluation
 
