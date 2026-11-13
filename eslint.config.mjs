@@ -3,7 +3,8 @@ import tseslint from 'typescript-eslint';
 
 const noClockOrRandom = [
   {
-    selector: "NewExpression[callee.name='Date']",
+    // `new Date()` reads the clock; `new Date(other.getTime())` only copies a time given from outside.
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
     message: 'AGENTS.md rule 4: time reaches this layer only through a port (e.g. a clock).',
   },
   {
