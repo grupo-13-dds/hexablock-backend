@@ -57,7 +57,7 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 ### 3. Project setup: NestJS 12, layer folders, checks and CI (2026-11-12, César Reyes)
 
 - **Task:** Phase 0. Turn the empty repository into a NestJS project that compiles in strict mode, with one folder per Clean Architecture layer and the hard rules of `AGENTS.md` enforced by automatic checks, before any domain code exists.
-- **Branch / PR:** `chore/project-setup`
+- **Branch / PR:** `chore/project-setup`, PR #4
 - **Tool:** Claude Code (Opus 5.5).
 - **Prompt:** "empecemos la fase 0, el setup del proyecto" (English: "let's start phase 0, the project setup").
 - **Result:** NestJS 12.5 (ESM) with TypeScript 6.0.3; `src/domain`, `src/application`, `src/interface-adapters`, `src/infrastructure`; `GET /health` with one unit and one end-to-end test (Vitest + supertest); ESLint rules for no `any`, no `unknown`, no type assertions, typed returns, and no `new Date()`, `Date.now()` or `Math.random()` in domain and application; dependency-cruiser rules for the dependency rule; Prettier; commitlint with a husky hook; an 80% unit-test coverage threshold on `src/domain` and `src/application`; a GitHub Actions workflow running all of them; `AGENTS.md` (repository map and commands) and README (getting started, environment variables, tests) filled in. The AI found that NestJS 12 ships only ESM and that its official starter uses Vitest, so the member chose Vitest over the Jest first approved; TypeScript stays on 6.0 because `typescript-eslint` does not accept 7.
