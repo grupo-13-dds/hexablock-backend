@@ -27,7 +27,7 @@ The REST API of HexaBlock Suite, a mobile app with hexagonal puzzle games built 
 
 The game client lives in its own repository: [grupo-13-dds/hexablock-game](https://github.com/grupo-13-dds/hexablock-game).
 
-Status: not started. This README is a skeleton; each TODO is filled in as the code lands.
+Status: project set up (NestJS 12, layer folders, checks and CI); no product code yet. Each TODO is filled in as the code lands.
 
 ## Architecture
 
@@ -35,10 +35,14 @@ TODO: how Clean Architecture is applied in this repository, with the layer diagr
 
 ### Folder → layer
 
-TODO: one row per top-level folder under `src/`, with its layer and what it may import.
-
 | Folder | Layer | May depend on |
 |---|---|---|
+| `src/domain/` | Domain (Entities) | nothing |
+| `src/application/` | Application (Use Cases) | domain |
+| `src/interface-adapters/` | Interface Adapters | application, domain |
+| `src/infrastructure/` | Frameworks and Infrastructure (composition root) | everything inside |
+
+`npm run depcruise` fails the build when an import breaks this table.
 
 ## Design Patterns
 
@@ -62,22 +66,38 @@ TODO: the cross-cutting aspects (for example logging or error handling), how the
 
 ### Prerequisites
 
-TODO: the exact Node.js version, the package manager and the database.
+- Node.js 26 (the version in `.nvmrc`) and npm.
+- TODO: the database, once the infrastructure layer adds it.
 
 ### Install and run
 
-TODO: the clone, install and run commands, each one run before it is written here.
+```bash
+git clone https://github.com/grupo-13-dds/hexablock-backend.git
+cd hexablock-backend
+npm ci
+npm run start:dev
+```
+
+The API listens on `http://localhost:3000`; `GET /health` answers `{"status":"ok"}`.
 
 ## Environment Variables
 
-TODO: one row per variable. Real values go in a local `.env` that is never committed; this table lists names and purpose only.
+Real values go in a local `.env` that is never committed; copy `.env.example` to start. This table lists names and purpose only.
 
 | Variable | Purpose | Example |
 |---|---|---|
+| `PORT` | HTTP port the API listens on (default 3000) | `3000` |
 
 ## Running Tests
 
-TODO: the commands for unit tests (no database) and integration tests (endpoints against a real database).
+```bash
+npm run test:unit   # unit tests, no network or database (test/unit/)
+npm run test:e2e    # end-to-end tests over HTTP (test/e2e/)
+npm test            # both
+npm run test:cov    # unit tests with coverage
+```
+
+Tests run on [Vitest](https://vitest.dev). A suite that finds no tests fails, and coverage of `src/domain` and `src/application` must stay at 80% or more. TODO: integration tests against a real database, once it exists.
 
 ## API Endpoints
 
@@ -102,7 +122,9 @@ No code in this repository yet. Every AI-assisted change is logged in [AI_USAGE.
 - Every change reaches `main` through a pull request; nobody pushes to `main` directly.
 - Branch names start with the change's type: `feat/…`, `fix/…`, `docs/…`, `chore/…`, `ci/…`.
 
-TODO: the allowed commit scopes, the required CI checks, and who reviews pull requests.
+- CI runs on every pull request: commit messages (commitlint), format, lint, type check, layer rules (dependency-cruiser), unit tests with an 80% coverage threshold on domain and application, end-to-end tests and build. A local commit hook checks the message too.
+
+TODO: the allowed commit scopes and who reviews pull requests.
 
 ## Team
 
