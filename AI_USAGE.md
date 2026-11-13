@@ -65,6 +65,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose Vitest instead of Jest, because NestJS 12 ships only ESM. PostgreSQL stays out of CI until the database is implemented. The member set the coverage threshold at 80%.
 - **Lessons or limitations:** The AI's first plan was out of date: it proposed Jest and the latest TypeScript, and both had to be checked against the current versions before installing.
 
+### 4. Domain layer: players, progress, levels and game variants (2026-11-12, César Reyes)
+
+- **Task:** Phase 1. Build the backend's domain model in plain TypeScript, from the design the member worked out in a previous session: three aggregates, their value objects and invariants, and the per-game strategies, with no dependency outside `src/domain`.
+- **Branch / PR:** `feat/domain-layer` (stacked on `chore/project-setup`, PR #4)
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** "empecemos la fase 1, el dominio" (English: "let's start phase 1, the domain"). The member first approved a local ODD task document with the scope, the metrics per game and four open questions.
+- **Result:** `src/domain/` with `shared` (`DomainError`, `GameId`, `PlayerId`, `LevelNumber`), `identity` (`Email`, `Username`, `Role`, `Player`), `progress` (`Mark`, `MetricSchema`, `Ranking`, `Stage`, `PersonalBest`, `IProgressModel` with `HighScoreProgressModel` and `LevelStarsProgressModel`, `Progress`), `levels` (`LevelDefinition`, `LevelCatalog`, `ILevelContentPolicy` with `NoLevelsPolicy` and a temporary `PendingLevelContentPolicy`) and `variants` (`GameVariant`, `GameCatalog`, Hexa Lines, Hexa Merge and Hexa Fit). Fit's metrics follow the game client (stars and time per level; no moves, since the client does not send them). The README got the domain model, its class diagram and the patterns table. ESLint now bans only `new Date()` with no arguments, so the domain can copy a date it was given.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (38 modules, no violations), `test:cov` (81 tests passed, 98.9% line coverage of the domain), `test:e2e` and `build` all green. A search for `'hexa-` in `src/` only finds the three files under `src/domain/variants/`.
+- **Team changes:** PENDING
+- **Lessons or limitations:** PENDING
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
