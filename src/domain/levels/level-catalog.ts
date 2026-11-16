@@ -27,11 +27,11 @@ export interface LevelCatalogSnapshot {
 }
 
 /**
- * The levels of one game. Aggregate root, identified by its `GameId`.
+ * The levels of one game. Entity, identified by its `GameId`.
  * Every change gets the next revision of the whole catalog, so a client that knows revision N
- * asks only for what changed after N (decision D-14).
+ * asks only for what changed after N.
  *
- * Invariants:
+ * Rules it always keeps:
  * - level numbers are unique and have no gaps: 1, 2, 3...;
  * - `latestRevision` is the highest revision of any level (0 when there are none).
  */

@@ -14,7 +14,7 @@ class UncheckedLevelContent implements ILevelContent {
 
 /**
  * TEMPORARY. The content policy of a game whose level format is not agreed with the client yet
- * (decision D-15, question Q-4 of the game repository). It accepts any JSON object and keeps it as is.
+ * (question Q-4 of the game repository). It accepts any JSON object and keeps it as is.
  * Replace it with the game's own policy once the format is defined.
  *
  * Strategy pattern: a concrete strategy of `ILevelContentPolicy`.

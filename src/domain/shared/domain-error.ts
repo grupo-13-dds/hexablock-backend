@@ -2,7 +2,7 @@
 export type ErrorKind = 'validation' | 'not-found' | 'conflict' | 'unsupported';
 
 /**
- * Base of every error the domain throws when an invariant would break.
+ * Base of every error the domain throws when a domain rule would break.
  * `code` is stable, so a client can rely on it; `message` is for people.
  */
 export abstract class DomainError extends Error {

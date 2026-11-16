@@ -76,6 +76,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDING
 - **Lessons or limitations:** PENDING
 
+### 5. Domain layer described without Domain-Driven Design terms (2026-11-16, César Reyes)
+
+- **Task:** The teacher said Domain-Driven Design is meant for large, distributed systems, so the project does not apply it. Review the domain layer and remove what was only there because of DDD.
+- **Branch / PR:** `feat/domain-layer`
+- **Tool:** Claude Code.
+- **Prompt:** "no va DDD [...] quiero que vuelvas a diseñar eso del backend, nada más el de la capa de dominio" (English: "no DDD [...] I want you to redesign the backend, only the domain layer").
+- **Result:** No class changed: `Player`, `Progress` and `LevelCatalog` are Clean Architecture entities with their rules inside, which does not depend on DDD. The comments and the README no longer call them aggregates or aggregate roots, and the class diagram dropped those stereotypes. Value objects stay, because the assignment asks for them.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` and `test:unit` green after the change.
+- **Team changes:** PENDING
+- **Lessons or limitations:** The AI checked the game client's open work (game PR #11): the client uses the game ids `lines`, `merge` and `fit` and text level ids, while this domain uses `hexa-lines`, `hexa-merge`, `hexa-fit` and level numbers. The team still has to agree on one data contract; nothing was changed for it here.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -35,9 +35,9 @@ export interface ProgressSnapshot {
 
 /**
  * What one player has achieved in one game: the best mark per stage.
- * Aggregate root, identified by player + game (assignment §5.2: one entry per user and per game).
+ * Entity, identified by player + game (assignment §5.2: one entry per user and per game).
  *
- * Invariants:
+ * Rules it always keeps:
  * - one best per stage;
  * - a best never gets worse: only a strictly better mark replaces it, whatever order the marks arrive in;
  * - every best was admitted by the game's progress model;

@@ -10,7 +10,7 @@ import { GameVariant } from '../game-variant.js';
  * of each won level (game spec FIT-12, FIT-14).
  * - In a level, more stars win, then less time.
  * - Overall, more stars added up win, then more levels won.
- * Its level content is not validated yet: the format is still to be agreed (D-15).
+ * Its level content is not validated yet: the format is still to be agreed.
  */
 export const HEXA_FIT = new GameVariant(
   GameId.of('hexa-fit'),

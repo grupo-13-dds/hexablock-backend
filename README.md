@@ -46,9 +46,9 @@ TODO: how Clean Architecture is applied in this repository, with the layer diagr
 
 ### Domain model
 
-Three aggregates, each saved and loaded whole through its root. They point to each other only by id.
+Three main entities, each saved and loaded whole. They point to each other only by id. They are plain Clean Architecture entities: this project does not apply Domain-Driven Design.
 
-| Aggregate | Identity | What it guards |
+| Entity | Identity | What it guards |
 |---|---|---|
 | `Player` | `PlayerId` | A valid email and username, an opaque password hash, a role |
 | `Progress` | `PlayerId` + `GameId` | One best mark per stage; a best never gets worse, whatever order the marks arrive in |
@@ -59,20 +59,20 @@ What changes per game sits behind two Strategy interfaces, grouped per game in a
 ```mermaid
 classDiagram
   direction LR
-  class Player { <<aggregate root>> +register() +grantAdmin() +isAdmin() +toSnapshot() }
-  class Progress { <<aggregate root>> +absorb(marks, model, now) +bestAt(stage) +toSnapshot() }
+  class Player { <<entity>> +register() +grantAdmin() +isAdmin() +toSnapshot() }
+  class Progress { <<entity>> +absorb(marks, model, now) +bestAt(stage) +toSnapshot() }
   class PersonalBest { <<value object>> +isBeatenBy(mark, ranking) }
   class Stage { <<value object>> +overall() +level(n) }
   class Mark { <<value object>> +get(metric) }
   class Ranking { <<value object>> +isBetter(a, b) }
   class MetricSchema { <<value object>> +assertConforms(mark) }
-  class LevelCatalog { <<aggregate root>> +upsert(draft, now) +changesSince(revision) }
+  class LevelCatalog { <<entity>> +upsert(draft, now) +changesSince(revision) }
   class LevelDefinition { <<entity>> +revise() +wasChangedAfter(revision) }
   class IProgressModel { <<interface>> +assertAdmits(stage, mark) +rankingFor(stage) +summarize(bests) }
   class ILevelContentPolicy { <<interface>> +supportsLevels() +parse(json) }
   class ILevelContent { <<interface>> +toJson() }
   class GameVariant { <<value object>> }
-  class GameCatalog { <<domain service>> +find(gameId) }
+  class GameCatalog { +find(gameId) }
 
   Progress *-- "0..*" PersonalBest
   PersonalBest *-- Stage
@@ -104,7 +104,7 @@ Hexa Fit's level content is accepted as sent for now (`PendingLevelContentPolicy
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
 | Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`NoLevelsPolicy`, `PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` and `LevelCatalog` hold the interface, so a new game brings its own strategy without changing them (OCP) |
-| Memento | Behavioral | `toSnapshot()` / `restore()` on [`Player`](src/domain/identity/player.ts), [`Progress`](src/domain/progress/progress.ts), [`LevelCatalog`](src/domain/levels/level-catalog.ts) | Persistence reads a flat copy of an aggregate instead of getters, so the aggregate keeps its state private |
+| Memento | Behavioral | `toSnapshot()` / `restore()` on [`Player`](src/domain/identity/player.ts), [`Progress`](src/domain/progress/progress.ts), [`LevelCatalog`](src/domain/levels/level-catalog.ts) | Persistence reads a flat copy of an entity instead of getters, so the entity keeps its state private |
 
 TODO: the patterns of the outer layers as they land.
 

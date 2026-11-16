@@ -34,8 +34,8 @@ export interface LevelSnapshot {
 }
 
 /**
- * One level of a game. Entity inside the `LevelCatalog` aggregate, identified by its number.
- * Invariants: a title of 1 to 60 characters, a difficulty from 1 to 5, and a revision from 1 up.
+ * One level of a game. Entity owned by its `LevelCatalog`, identified by its number.
+ * Rules it always keeps: a title of 1 to 60 characters, a difficulty from 1 to 5, and a revision from 1 up.
  */
 export class LevelDefinition {
   private constructor(

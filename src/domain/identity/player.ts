@@ -21,7 +21,7 @@ export interface PlayerSnapshot {
 }
 
 /**
- * A player account. Aggregate root, identified by its `PlayerId`.
+ * A player account. Entity, identified by its `PlayerId`.
  * The password hash is opaque text: hashing and checking passwords happen outside the domain.
  */
 export class Player {
