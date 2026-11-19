@@ -1,0 +1,2 @@
+# Keep LF line endings on every platform, so Prettier and the shell hooks behave the same on Windows and in CI.
+* text=auto eol=lf

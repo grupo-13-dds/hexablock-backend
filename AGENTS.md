@@ -6,18 +6,38 @@ REST API for HexaBlock Suite: users with JWT, progress per `gameId`, leaderboard
 
 ## Repository map
 
-**TBD** (decided with the design). Whatever the folders end up being, they follow the four Clean Architecture layers:
+One folder per Clean Architecture layer. Subfolders inside each layer are **TBD** (decided with the design).
 
-| Layer | Holds | May depend on |
-|---|---|---|
-| Domain | Entities, value objects, domain rules, in plain TypeScript | nothing |
-| Application | Use cases and the ports they declare | domain |
-| Interface adapters | HTTP controllers, DTOs, mappers, presenters | application, domain |
-| Infrastructure | Database, JWT, framework wiring, composition root | everything inside |
+| Folder | Layer | Holds | May depend on |
+|---|---|---|---|
+| `src/domain/` | Domain | Entities, value objects, domain rules, in plain TypeScript | nothing |
+| `src/application/` | Application | Use cases and the ports they declare | domain |
+| `src/interface-adapters/` | Interface adapters | HTTP controllers, DTOs, mappers, presenters | application, domain |
+| `src/infrastructure/` | Infrastructure | Database, JWT, framework wiring, composition root (`app.module.ts`), entry point (`main.ts`) | everything inside |
+| `test/unit/` | — | Unit tests, mirroring `src/` | — |
+| `test/e2e/` | — | End-to-end tests over HTTP (`*.e2e-spec.ts`) | — |
+
+The project is ESM (NestJS 12 ships only ESM): relative imports end in `.js`, and tests run on Vitest (`vi.fn()`, not `jest.fn()`).
 
 ## Commands
 
-**TBD** (added by the project-setup task: install, format, lint, test, build).
+Node.js 26 (see `.nvmrc`), npm.
+
+| Command | What it does |
+|---|---|
+| `npm ci` | Install the exact dependency versions from `package-lock.json` |
+| `npm run start:dev` | Run the API with reload on change (port `PORT`, default 3000) |
+| `npm run format` / `npm run format:check` | Format code with Prettier / check it |
+| `npm run lint` | ESLint, with the hard rules below turned into errors |
+| `npm run typecheck` | TypeScript in strict mode, no output |
+| `npm run depcruise` | dependency-cruiser: fails when an import points outward |
+| `npm run test:unit` | Unit tests (Vitest); fails when no test is found |
+| `npm run test:e2e` | End-to-end tests (Vitest + supertest) |
+| `npm test` | Unit, then end-to-end |
+| `npm run test:cov` | Unit tests with coverage; fails below 80% in `src/domain` and `src/application` |
+| `npm run build` | Compile to `dist/` |
+
+CI (`.github/workflows/ci.yml`) runs commitlint, format check, lint, typecheck, depcruise, unit tests with coverage, e2e tests and build on every pull request. A commit hook (husky) runs commitlint locally.
 
 ## Hard rules
 
