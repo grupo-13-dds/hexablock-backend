@@ -1,5 +1,5 @@
 import { DomainError } from '../shared/domain-error.js';
-import { METRICS, type Metric, type MetricValues } from './metric.js';
+import { MetricName, type MetricValues } from './metric-name.js';
 
 export class InvalidMarkError extends DomainError {
   constructor(reason: string) {
@@ -12,39 +12,43 @@ export class InvalidMarkError extends DomainError {
  * Every value is a whole number from 0 up. Immutable, compared by value, replaced whole.
  */
 export class Mark {
-  private constructor(private readonly values: ReadonlyMap<Metric, number>) {}
+  private constructor(
+    private readonly values: ReadonlyMap<string, number>,
+    private readonly names: readonly MetricName[],
+  ) {}
 
   static of(values: MetricValues): Mark {
-    const entries = new Map<Metric, number>();
-    for (const metric of METRICS) {
-      const value = values[metric];
-      if (value === undefined) continue;
+    const entries = new Map<string, number>();
+    const names: MetricName[] = [];
+    for (const [name, value] of Object.entries(values)) {
+      const metric = MetricName.of(name);
       if (!Number.isInteger(value) || value < 0) {
-        throw new InvalidMarkError(`${metric} must be a whole number from 0, got ${String(value)}`);
+        throw new InvalidMarkError(`${name} must be a whole number from 0, got ${String(value)}`);
       }
-      entries.set(metric, value);
+      entries.set(metric.toString(), value);
+      names.push(metric);
     }
     if (entries.size === 0) {
       throw new InvalidMarkError('it needs at least one metric');
     }
-    return new Mark(entries);
+    return new Mark(entries, names);
   }
 
-  has(metric: Metric): boolean {
-    return this.values.has(metric);
+  has(metric: MetricName): boolean {
+    return this.values.has(metric.toString());
   }
 
   /** The value of `metric`. Asking for a metric the mark does not have is a programming error. */
-  get(metric: Metric): number {
-    const value = this.values.get(metric);
+  get(metric: MetricName): number {
+    const value = this.values.get(metric.toString());
     if (value === undefined) {
-      throw new InvalidMarkError(`it has no ${metric}`);
+      throw new InvalidMarkError(`it has no ${metric.toString()}`);
     }
     return value;
   }
 
-  metrics(): readonly Metric[] {
-    return [...this.values.keys()];
+  metrics(): readonly MetricName[] {
+    return [...this.names];
   }
 
   equals(other: Mark): boolean {
@@ -55,8 +59,6 @@ export class Mark {
   }
 
   toValues(): MetricValues {
-    const values: MetricValues = {};
-    for (const [metric, value] of this.values) values[metric] = value;
-    return values;
+    return Object.fromEntries(this.values);
   }
 }

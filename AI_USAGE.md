@@ -110,6 +110,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose this flow and asked to write it into `AGENTS.md`. Real branch protection would need a public repository or a paid plan; that is still a team decision.
 - **Lessons or limitations:** PENDING
 
+### 8. Open metrics and optional time in Hexa Fit (2026-11-21, César Reyes)
+
+- **Task:** Let each game declare its own metrics, so a new metric does not touch shared code, and accept Hexa Fit level marks without time, because the game client does not keep the time of a level yet.
+- **Branch / PR:** `refactor/open-metrics`, merged into `develop`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Continue with block 2: open metrics and `elapsedMs` optional in Fit."
+- **Result:** The closed `Metric` list became `MetricName`, a validated camelCase name. `Mark`, `MetricSchema` and `Ranking` work with any declared name, and the progress models name the metrics they need (`stars`, `levels`) in their own files. A `MetricSchema` rule can be `optional`; a schema needs at least one required metric. In a ranking, when only one of two marks has a criterion's metric, that mark ranks first; when neither has it, the criterion is skipped. Fit's `elapsedMs` is optional. The assignment does not ask to store the time: it uses it to compute stars (§1.2), and §5.1 asks to keep completed levels, stars and scores.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (41 modules, no violations), `test:cov` (116 tests passed, 99% line coverage), `test:e2e` and `build` all green.
+- **Team changes:** The member decided that, with equal stars in a Fit level, a mark with time beats a mark without time. The member approved the names `MetricName` and `optional`.
+- **Lessons or limitations:** PENDING
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

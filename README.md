@@ -54,7 +54,7 @@ Three main entities, each saved and loaded whole. They point to each other only 
 | `Progress` | `PlayerId` + `GameId` | One best mark per stage; a best never gets worse, whatever order the marks arrive in |
 | `LevelCatalog` | `GameId` | Unique level ids (text, as in the game client); level orders 1, 2, 3… with no gaps; every change gets the next revision |
 
-What changes per game sits behind two Strategy interfaces, grouped per game in a `GameVariant`. `GameCatalog` is the only place where a `gameId` picks behavior.
+What changes per game sits behind two Strategy interfaces, grouped per game in a `GameVariant`. `GameCatalog` is the only place where a `gameId` picks behavior. Metrics are open: each game declares the metric names it uses in its `MetricSchema`, so a new metric only touches that game's file.
 
 ```mermaid
 classDiagram
@@ -95,7 +95,7 @@ classDiagram
 | Game (`gameId`) | Progress model | Stages and metrics | "Better" means |
 |---|---|---|---|
 | Hexa Lines (`lines`), Hexa Merge (`merge`) | `HighScoreProgressModel` | overall: `score` | more score |
-| Hexa Fit (`fit`) | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs`; overall (computed): `stars` summed, `levels` won | level: more stars, then less time; overall: more stars, then more levels |
+| Hexa Fit (`fit`) | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs` (optional); overall (computed): `stars` summed, `levels` won | level: more stars, then a mark with time over one without, then less time; overall: more stars, then more levels |
 | Hexa Sort (`sort`) | `CompletedLevelsProgressModel` | per level: `completed` (always 1); overall (computed): `levels` completed | level: the first completion stays; overall: more levels |
 
 The `gameId` and level ids are the same as the game client's. Fit's and Sort's level content is accepted as sent for now (`PendingLevelContentPolicy`), until its format is agreed with the game client.
