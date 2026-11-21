@@ -10,7 +10,7 @@ One folder per Clean Architecture layer. Subfolders inside each layer are **TBD*
 
 | Folder | Layer | Holds | May depend on |
 |---|---|---|---|
-| `src/domain/` | Domain | Entities, value objects, domain rules, in plain TypeScript | nothing |
+| `src/domain/` | Domain | Entities, the values they are made of, domain rules, in plain TypeScript | nothing |
 | `src/application/` | Application | Use cases and the ports they declare | domain |
 | `src/interface-adapters/` | Interface adapters | HTTP controllers, DTOs, mappers, presenters | application, domain |
 | `src/infrastructure/` | Infrastructure | Database, JWT, framework wiring, composition root (`app.module.ts`), entry point (`main.ts`) | everything inside |

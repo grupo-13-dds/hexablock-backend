@@ -27,7 +27,7 @@ The REST API of HexaBlock Suite, a mobile app with hexagonal puzzle games built 
 
 The game client lives in its own repository: [grupo-13-dds/hexablock-game](https://github.com/grupo-13-dds/hexablock-game).
 
-Status: project set up (NestJS 12, layer folders, checks and CI); no product code yet. Each TODO is filled in as the code lands.
+Status: project set up (NestJS 12, layer folders, checks and CI) and domain layer built (players, progress, levels, game variants). Use cases, adapters and the database are next. Each TODO is filled in as the code lands.
 
 ## Architecture
 
@@ -44,12 +44,69 @@ TODO: how Clean Architecture is applied in this repository, with the layer diagr
 
 `npm run depcruise` fails the build when an import breaks this table.
 
-## Design Patterns
+### Domain model
 
-TODO: one row per pattern the code uses, with a link to the code and why it is there.
+Three main entities, each saved and loaded whole. They point to each other only by id. They are plain Clean Architecture entities: this project does not apply Domain-Driven Design.
+
+| Entity | Identity | What it guards |
+|---|---|---|
+| `Player` | `PlayerId` | A valid email and username, an opaque password hash, a role |
+| `Progress` | `PlayerId` + `GameId` | One best mark per stage; a best never gets worse, whatever order the marks arrive in |
+| `LevelCatalog` | `GameId` | Level numbers 1, 2, 3… with no gaps; every change gets the next revision |
+
+What changes per game sits behind two Strategy interfaces, grouped per game in a `GameVariant`. `GameCatalog` is the only place where a `gameId` picks behavior.
+
+```mermaid
+classDiagram
+  direction LR
+  class Player { <<entity>> +register() +grantAdmin() +isAdmin() +toSnapshot() }
+  class Progress { <<entity>> +absorb(marks, model, now) +bestAt(stage) +toSnapshot() }
+  class PersonalBest { +isBeatenBy(mark, ranking) }
+  class Stage { +overall() +level(n) }
+  class Mark { +get(metric) }
+  class Ranking { +isBetter(a, b) }
+  class MetricSchema { +assertConforms(mark) }
+  class LevelCatalog { <<entity>> +upsert(draft, now) +changesSince(revision) }
+  class LevelDefinition { <<entity>> +revise() +wasChangedAfter(revision) }
+  class IProgressModel { <<interface>> +assertAdmits(stage, mark) +rankingFor(stage) +summarize(bests) }
+  class ILevelContentPolicy { <<interface>> +supportsLevels() +parse(json) }
+  class ILevelContent { <<interface>> +toJson() }
+  class GameVariant
+  class GameCatalog { +find(gameId) }
+
+  Progress *-- "0..*" PersonalBest
+  PersonalBest *-- Stage
+  PersonalBest *-- Mark
+  Progress ..> IProgressModel : absorb uses
+  IProgressModel ..> Ranking
+  IProgressModel ..> MetricSchema
+  HighScoreProgressModel ..|> IProgressModel
+  LevelStarsProgressModel ..|> IProgressModel
+  LevelCatalog *-- "0..*" LevelDefinition
+  LevelDefinition o-- ILevelContent
+  NoLevelsPolicy ..|> ILevelContentPolicy
+  PendingLevelContentPolicy ..|> ILevelContentPolicy
+  GameVariant o-- IProgressModel
+  GameVariant o-- ILevelContentPolicy
+  GameCatalog o-- "1..*" GameVariant
+```
+
+| Game | Progress model | Stages and metrics | "Better" means |
+|---|---|---|---|
+| Hexa Lines, Hexa Merge | `HighScoreProgressModel` | overall: `score` | more score |
+| Hexa Fit | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs`; overall (computed): `stars` summed, `levels` won | level: more stars, then less time; overall: more stars, then more levels |
+| Hexa Sort | — | not registered yet: its progress model is still to be defined in the game | — |
+
+Hexa Fit's level content is accepted as sent for now (`PendingLevelContentPolicy`), until its format is agreed with the game client.
+
+## Design Patterns
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
+| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`NoLevelsPolicy`, `PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` and `LevelCatalog` hold the interface, so a new game brings its own strategy without changing them (OCP) |
+| Memento | Behavioral | `toSnapshot()` / `restore()` on [`Player`](src/domain/identity/player.ts), [`Progress`](src/domain/progress/progress.ts), [`LevelCatalog`](src/domain/levels/level-catalog.ts) | Persistence reads a flat copy of an entity instead of getters, so the entity keeps its state private |
+
+TODO: the patterns of the outer layers as they land.
 
 ## SOLID Principles
 

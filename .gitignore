@@ -1,5 +1,8 @@
-# Local ODD task documents (working notes, not versioned)
+# Old local ODD task documents (no longer used, kept out of git)
 odd/
+
+# Local Codex agent copies (personal, not versioned)
+.codex/
 
 # Node
 node_modules/
