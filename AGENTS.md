@@ -64,7 +64,7 @@ CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, depcruise, u
 - Each feature or fix gets its own branch from `develop`, named `<type>/<topic>` with a Conventional Commits type (for example `refactor/game-and-level-ids`).
 - The branch is pushed to GitHub, then merged into `develop` with a merge commit. The team tests the work together on `develop`.
 - `main` only receives pull requests from `develop`, and a member reviews each one. GitHub does not enforce this on a private repository with the Free plan, so it is a team rule.
-- Never commit straight to `develop` or `main`.
+- Only `main` is protected: never commit or merge straight to `main`; every change reaches it through a reviewed pull request. `develop` has no such rule.
 
 ## Subagents (Claude Code)
 
