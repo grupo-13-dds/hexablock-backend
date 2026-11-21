@@ -23,10 +23,10 @@ How the team used AI tools on this repository, as the assignment's section 7.2 r
 Rules:
 
 1. Architecture, generics, patterns and principles are decided by the team; the AI proposes and implements (§7.3).
-2. Every change reaches `main` through a pull request that a member reviews.
+2. Each feature is built on its own branch, pushed to GitHub and merged into `develop`, where the team tests the work together. `main` only receives pull requests from `develop`, and a member reviews each one before it is merged.
 3. An agent's report is not evidence: the checks are run on disk, and their result goes in the entry's **Verification** field.
 4. No credentials, keys or personal data in prompts or in this file.
-5. Each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task starts in Claude Code's plan mode: the AI reads the code and proposes a short plan, and the member approves it before any edit. The pull request description records what was planned and done, so it is the evidence of each task, and the entries below record what the AI produced. Until 2026-11-20 the team planned large tasks with ODD task documents kept locally (see entry 2).
+5. Each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task starts in Claude Code's plan mode: the AI reads the code and proposes a short plan, and the member approves it before any edit. The commit messages and the description of the pull request to `main` record what was planned and done, so it is the evidence of each task, and the entries below record what the AI produced. Until 2026-11-20 the team planned large tasks with ODD task documents kept locally (see entry 2).
 
 ## Usage log
 
@@ -97,6 +97,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Result:** The game ids are now the client's: `lines`, `merge`, `fit` and `sort`, and the variant folders lost their `hexa-` prefix (`variants/fit/` and similar). `LevelNumber` became `LevelOrder` (a whole number from 1 that sorts levels), and a new `LevelId` holds the level id as text, like the client's `LevelId`. A level stage, a personal best and a level are now identified by `LevelId`; the catalog keeps ids unique and orders without gaps. Hexa Sort is registered with a new `CompletedLevelsProgressModel` (the assignment gives Sort "levels" progress with no stars): each level is reported as `{ completed: 1 }`, and the overall mark counts the completed levels. Its level content uses `PendingLevelContentPolicy`. A test pins the four ids to the client's.
 - **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (41 modules, no violations), `test:cov` (97 tests passed, 99% line coverage), `test:e2e` and `build` all green.
 - **Team changes:** The member chose the client's ids over the backend's, because neutral names still fit if a game ever uses another board shape. The member chose a text level id plus a numeric order, so the client's `LevelId` fits without changing the game, and chose "completed levels only" for Sort, with no per-level tie-break until the game defines Sort. The member approved every new name.
+- **Lessons or limitations:** PENDING
+
+### 7. `develop` branch and CI on `develop` (2026-11-21, César Reyes)
+
+- **Task:** Add a `develop` branch so the team can join and test several features together without waiting for a review of each one, while `main` still only changes through reviewed pull requests.
+- **Branch / PR:** `chore/develop-branch`, merged into `develop`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Every new feature is merged into `develop`; `main` gets a pull request, so it stays protected; and the tests run on `develop` and on `main`."
+- **Result:** A `develop` branch made from `main`. The CI workflow now also runs on every push to `develop`. Rule 2 above and a new "Branches" section in `AGENTS.md` describe the flow: a branch per feature, pushed and merged into `develop`; `main` only through reviewed pull requests from `develop`.
+- **Verification:** The AI checked GitHub's API: branch protection and rulesets answer "Upgrade to GitHub Pro or make this repository public" (HTTP 403), so `main` cannot be protected by GitHub on this plan; the flow is kept as a team rule. `format:check` passed locally; the workflow change is checked by the CI run of the push to `develop`.
+- **Team changes:** The member chose this flow and asked to write it into `AGENTS.md`. Real branch protection would need a public repository or a paid plan; that is still a team decision.
 - **Lessons or limitations:** PENDING
 
 ## Critical evaluation

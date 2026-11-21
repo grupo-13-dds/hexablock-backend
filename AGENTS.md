@@ -37,7 +37,7 @@ Node.js 26 (see `.nvmrc`), npm.
 | `npm run test:cov` | Unit tests with coverage; fails below 80% in `src/domain` and `src/application` |
 | `npm run build` | Compile to `dist/` |
 
-CI (`.github/workflows/ci.yml`) runs commitlint, format check, lint, typecheck, depcruise, unit tests with coverage, e2e tests and build on every pull request. A commit hook (husky) runs commitlint locally.
+CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, depcruise, unit tests with coverage, e2e tests and build on every pull request and on every push to `develop` and `main`; commitlint runs on pull requests. A commit hook (husky) runs commitlint locally.
 
 ## Hard rules
 
@@ -54,6 +54,17 @@ CI (`.github/workflows/ci.yml`) runs commitlint, format check, lint, typecheck, 
 - Interfaces take an `I` prefix; type parameters are `T` plus their role (`TInput`, `TOutput`).
 - Tests are named `should_[expected]_when_[condition]` and written in Arrange–Act–Assert.
 - Log AI use in `AI_USAGE.md` in the same commit as the change it describes.
+
+## Branches
+
+```text
+<type>/<topic> ──push, then merge──▶ develop ──pull request + review──▶ main
+```
+
+- Each feature or fix gets its own branch from `develop`, named `<type>/<topic>` with a Conventional Commits type (for example `refactor/game-and-level-ids`).
+- The branch is pushed to GitHub, then merged into `develop` with a merge commit. The team tests the work together on `develop`.
+- `main` only receives pull requests from `develop`, and a member reviews each one. GitHub does not enforce this on a private repository with the Free plan, so it is a team rule.
+- Never commit straight to `develop` or `main`.
 
 ## Subagents (Claude Code)
 
