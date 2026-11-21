@@ -41,7 +41,7 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Result:** A comparison table (theirs / ours / what to change), then this README skeleton following the sections of §6.1 plus a folder → layer table, environment variables, endpoints, documentation and team sections, and this file with a header, a methodology section and a Verification field per entry.
 - **Verification:** Documentation only; no code or tests to run. The section list was checked against §6.1 of the assignment.
 - **Team changes:** The member decided where each change goes: the backend gets the skeleton directly, and the game repository gets a pull request proposing the same format. The member asked not to copy the other groups' skills or harness, only how they report AI use.
-- **Lessons or limitations:** PENDING (to be written by the member).
+- **Lessons or limitations:** The AI's proposals have to be checked against the real code and the assignment before they are accepted.
 
 ### 2. ODD method documented in the AI usage rules (2026-11-12, César Reyes)
 
@@ -52,7 +52,7 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Result:** One new rule (rule 5) under "How we work with AI" that describes the small/large split, the task document with Specs, Tasks and Log, and that the documents stay local in `odd/` (now ignored by git).
 - **Verification:** Documentation only; no code changed, so no tests were run. Added `odd/` to a new `.gitignore` so the local task documents are not committed.
 - **Team changes:** On 2026-11-20 the member dropped ODD. Large tasks are now planned in Claude Code's plan mode and recorded in the pull request description, which keeps the plan visible in the repository instead of in local notes. Rule 5 was rewritten to match.
-- **Lessons or limitations:** PENDING
+- **Lessons or limitations:** A second review by a session without the writer's context finds mistakes the writer misses.
 
 ### 3. Project setup: NestJS 12, layer folders, checks and CI (2026-11-12, César Reyes)
 
@@ -74,7 +74,7 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Result:** `src/domain/` with `shared` (`DomainError`, `GameId`, `PlayerId`, `LevelNumber`), `identity` (`Email`, `Username`, `Role`, `Player`), `progress` (`Mark`, `MetricSchema`, `Ranking`, `Stage`, `PersonalBest`, `IProgressModel` with `HighScoreProgressModel` and `LevelStarsProgressModel`, `Progress`), `levels` (`LevelDefinition`, `LevelCatalog`, `ILevelContentPolicy` with `NoLevelsPolicy` and a temporary `PendingLevelContentPolicy`) and `variants` (`GameVariant`, `GameCatalog`, Hexa Lines, Hexa Merge and Hexa Fit). Fit's metrics follow the game client (stars and time per level; no moves, since the client does not send them). The README got the domain model, its class diagram and the patterns table. ESLint now bans only `new Date()` with no arguments, so the domain can copy a date it was given.
 - **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (38 modules, no violations), `test:cov` (81 tests passed, 98.9% line coverage of the domain), `test:e2e` and `build` all green. A search for `'hexa-` in `src/` only finds the three files under `src/domain/variants/`.
 - **Team changes:** The member answered the four open questions of the task document. Hexa Sort stays out of the game catalog until the game client defines its progress model. Hexa Fit's overall result for the global leaderboard is its total stars, then the number of levels won. Until the level content format is agreed with the game client, Fit accepts content as sent, through the temporary `PendingLevelContentPolicy`. Within a Fit level, equal stars are broken by the shorter time. These answers hold for now; the team can change them when it reviews the pull request.
-- **Lessons or limitations:** PENDING
+- **Lessons or limitations:** Not every AI suggestion has to be applied, because the design comes from the team; the member turned one down. Automatic rules can be too strict and need adjusting: the `new Date()` rule had to allow copying a date the domain was given. The AI did not coordinate with the other repository (the backend uses `hexa-lines`, the client `lines`), so the data shared by the backend, the client and the game engine has to be agreed by the team.
 
 ### 5. Domain layer described without Domain-Driven Design terms (2026-11-16, César Reyes)
 
