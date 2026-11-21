@@ -14,7 +14,7 @@ export class InvalidUsernameError extends DomainError {
 
 /**
  * The name a player shows on the leaderboard: 3 to 20 letters, digits or underscores.
- * Value object: immutable and compared by value.
+ * Immutable and compared by value.
  */
 export class Username {
   private constructor(private readonly value: string) {}

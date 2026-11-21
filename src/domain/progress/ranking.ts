@@ -27,7 +27,7 @@ export function asc(metric: Metric): RankingCriterion {
 /**
  * How two marks are ordered: criteria in order, the next one only breaks a tie of the previous.
  * Example for a Fit level: more stars, then less time.
- * Value object: immutable.
+ * Immutable.
  */
 export class Ranking {
   private constructor(private readonly criteria: readonly RankingCriterion[]) {}

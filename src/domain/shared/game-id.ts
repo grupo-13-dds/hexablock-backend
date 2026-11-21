@@ -11,7 +11,7 @@ export class InvalidGameIdError extends DomainError {
 
 /**
  * The id of a game, such as `hexa-fit`: lowercase words joined by hyphens, at most 32 characters.
- * Value object: immutable and compared by value.
+ * Immutable and compared by value.
  */
 export class GameId {
   private constructor(private readonly value: string) {}

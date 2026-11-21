@@ -9,7 +9,7 @@ export class InvalidMarkError extends DomainError {
 
 /**
  * The measures of one result, such as `{ stars: 3, elapsedMs: 40000 }`: values that only make sense together.
- * Every value is a whole number from 0 up. Value object: immutable, compared by value, replaced whole.
+ * Every value is a whole number from 0 up. Immutable, compared by value, replaced whole.
  */
 export class Mark {
   private constructor(private readonly values: ReadonlyMap<Metric, number>) {}

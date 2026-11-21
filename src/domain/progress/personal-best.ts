@@ -4,7 +4,7 @@ import type { Stage } from './stage.js';
 
 /**
  * The best mark a player has made in one stage, and when.
- * Value object: immutable; a better mark replaces it whole.
+ * Immutable; a better mark replaces it whole.
  */
 export class PersonalBest {
   private readonly at: Date;

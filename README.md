@@ -61,17 +61,17 @@ classDiagram
   direction LR
   class Player { <<entity>> +register() +grantAdmin() +isAdmin() +toSnapshot() }
   class Progress { <<entity>> +absorb(marks, model, now) +bestAt(stage) +toSnapshot() }
-  class PersonalBest { <<value object>> +isBeatenBy(mark, ranking) }
-  class Stage { <<value object>> +overall() +level(n) }
-  class Mark { <<value object>> +get(metric) }
-  class Ranking { <<value object>> +isBetter(a, b) }
-  class MetricSchema { <<value object>> +assertConforms(mark) }
+  class PersonalBest { +isBeatenBy(mark, ranking) }
+  class Stage { +overall() +level(n) }
+  class Mark { +get(metric) }
+  class Ranking { +isBetter(a, b) }
+  class MetricSchema { +assertConforms(mark) }
   class LevelCatalog { <<entity>> +upsert(draft, now) +changesSince(revision) }
   class LevelDefinition { <<entity>> +revise() +wasChangedAfter(revision) }
   class IProgressModel { <<interface>> +assertAdmits(stage, mark) +rankingFor(stage) +summarize(bests) }
   class ILevelContentPolicy { <<interface>> +supportsLevels() +parse(json) }
   class ILevelContent { <<interface>> +toJson() }
-  class GameVariant { <<value object>> }
+  class GameVariant
   class GameCatalog { +find(gameId) }
 
   Progress *-- "0..*" PersonalBest

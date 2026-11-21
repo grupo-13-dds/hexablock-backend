@@ -3,7 +3,7 @@ import { LevelNumber } from '../shared/level-number.js';
 /**
  * Where a mark was made: the whole game (`overall`) or one level.
  * Lines and Merge only have `overall`; Fit has one stage per level, plus an `overall` the server computes.
- * Value object: immutable and compared by value.
+ * Immutable and compared by value.
  */
 export class Stage {
   private constructor(private readonly level: LevelNumber | null) {}

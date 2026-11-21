@@ -8,7 +8,7 @@ export class InvalidLevelNumberError extends DomainError {
 
 /**
  * The number of a level inside its game: a whole number from 1 up.
- * Value object: immutable and compared by value.
+ * Immutable and compared by value.
  */
 export class LevelNumber {
   private constructor(private readonly value: number) {}

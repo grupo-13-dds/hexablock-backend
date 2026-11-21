@@ -11,7 +11,7 @@ export class UnknownGameError extends DomainError {
 /**
  * The registered games. Finding a game by its id is the only place where a `gameId` picks behavior:
  * nobody else branches on it (AGENTS.md rule 3).
- * Domain service: no state beyond the list it was given.
+ * No state beyond the list it was given.
  */
 export class GameCatalog {
   private readonly variants: ReadonlyMap<string, GameVariant>;

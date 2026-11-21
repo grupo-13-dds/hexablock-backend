@@ -18,7 +18,7 @@ export interface MetricRule {
 /**
  * Which metrics a stage accepts and in which range, such as Fit's `stars` from 1 to 3.
  * A mark conforms when it has exactly these metrics, each in its range.
- * Value object: immutable.
+ * Immutable.
  */
 export class MetricSchema {
   private constructor(private readonly rules: readonly MetricRule[]) {}

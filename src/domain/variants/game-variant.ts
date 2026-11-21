@@ -12,7 +12,7 @@ export class InvalidGameVariantError extends DomainError {
 /**
  * Everything the backend needs to know about one game: its id, its name, how it keeps progress
  * and how it reads its levels. It groups the game's strategies, so they always come as a coherent family.
- * Value object: immutable.
+ * Immutable.
  */
 export class GameVariant {
   constructor(

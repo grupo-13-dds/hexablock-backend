@@ -9,7 +9,7 @@ export class InvalidPlayerIdError extends DomainError {
 /**
  * The id of a player. The domain only requires it to be non-empty text with no surrounding spaces;
  * which format it has (for example a UUID) is decided by the port that creates it.
- * Value object: immutable and compared by value.
+ * Immutable and compared by value.
  */
 export class PlayerId {
   private constructor(private readonly value: string) {}

@@ -11,7 +11,7 @@ export class InvalidEmailError extends DomainError {
 
 /**
  * An email address, trimmed and in lowercase, so `Ana@Mail.com` and `ana@mail.com` are the same account.
- * Value object: immutable and compared by value.
+ * Immutable and compared by value.
  */
 export class Email {
   private constructor(private readonly value: string) {}
