@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { HighScoreProgressModel } from '../../../../src/domain/progress/high-score-progress-model.js';
 import { LevelStarsProgressModel } from '../../../../src/domain/progress/level-stars-progress-model.js';
 import { InvalidMarkError, Mark } from '../../../../src/domain/progress/mark.js';
+import { MetricName } from '../../../../src/domain/progress/metric-name.js';
 import { MetricSchema } from '../../../../src/domain/progress/metric-schema.js';
 import { InvalidProgressError, Progress } from '../../../../src/domain/progress/progress.js';
 import { StageNotSupportedError } from '../../../../src/domain/progress/progress-model-errors.js';
@@ -69,7 +70,7 @@ describe('Progress', () => {
 
     // Assert
     expect(improved.map((stage) => stage.key())).toEqual(['overall']);
-    expect(progress.bestAt(Stage.overall())?.mark.get('score')).toBe(250);
+    expect(progress.bestAt(Stage.overall())?.mark.get(MetricName.of('score'))).toBe(250);
     expect(progress.bestAt(Stage.overall())?.achievedAt()).toEqual(TUESDAY);
   });
 

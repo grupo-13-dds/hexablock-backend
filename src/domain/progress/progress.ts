@@ -3,7 +3,7 @@ import { GameId } from '../shared/game-id.js';
 import { PlayerId } from '../shared/player-id.js';
 import type { IProgressModel } from './i-progress-model.js';
 import { Mark } from './mark.js';
-import type { MetricValues } from './metric.js';
+import type { MetricValues } from './metric-name.js';
 import { PersonalBest } from './personal-best.js';
 import { Stage } from './stage.js';
 

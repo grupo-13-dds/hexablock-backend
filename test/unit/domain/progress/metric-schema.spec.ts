@@ -37,6 +37,42 @@ describe('MetricSchema', () => {
     }).toThrow(InvalidMarkError);
   });
 
+  it('should_accept_mark_when_an_optional_metric_is_missing', () => {
+    // Arrange
+    const schema = MetricSchema.of([
+      { metric: 'stars', min: 1, max: 3 },
+      { metric: 'elapsedMs', min: 0, optional: true },
+    ]);
+
+    // Act and Assert
+    expect(() => {
+      schema.assertConforms(Mark.of({ stars: 2 }));
+    }).not.toThrow();
+  });
+
+  it.each([{ elapsedMs: 5 }, { stars: 2, elapsedMs: -1 }, { stars: 2, moves: 4 }])(
+    'should_reject_mark_when_optional_schema_gets_%j',
+    (values) => {
+      // Arrange
+      const schema = MetricSchema.of([
+        { metric: 'stars', min: 1, max: 3 },
+        { metric: 'elapsedMs', min: 0, optional: true },
+      ]);
+
+      // Act and Assert
+      expect(() => {
+        schema.assertConforms(Mark.of(values));
+      }).toThrow(InvalidMarkError);
+    },
+  );
+
+  it('should_reject_schema_when_every_metric_is_optional', () => {
+    // Arrange, Act and Assert
+    expect(() => MetricSchema.of([{ metric: 'elapsedMs', min: 0, optional: true }])).toThrow(
+      InvalidMetricSchemaError,
+    );
+  });
+
   it('should_reject_schema_when_rules_contradict_each_other', () => {
     // Arrange, Act and Assert
     expect(() => MetricSchema.of([])).toThrow(InvalidMetricSchemaError);
