@@ -26,7 +26,7 @@ Rules:
 2. Every change reaches `main` through a pull request that a member reviews.
 3. An agent's report is not evidence: the checks are run on disk, and their result goes in the entry's **Verification** field.
 4. No credentials, keys or personal data in prompts or in this file.
-5. Work follows ODD (Organic Driven Development): each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task gets a written task document (Specs, Tasks, Log) before any code, and the member approves it. These task documents are working notes kept locally in `odd/`, outside git; their Log quotes the member's requests and decisions, and the entries below record what each task produced.
+5. Each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task starts in Claude Code's plan mode: the AI reads the code and proposes a short plan, and the member approves it before any edit. The pull request description records what was planned and done, so it is the evidence of each task, and the entries below record what the AI produced. Until 2026-11-20 the team planned large tasks with ODD task documents kept locally (see entry 2).
 
 ## Usage log
 
@@ -51,7 +51,7 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "ODD is how we decide whether a task is small or large and, if large, write a task document first. We keep those documents local for now, but the professor should be able to see the method somewhere, in the AI usage declaration."
 - **Result:** One new rule (rule 5) under "How we work with AI" that describes the small/large split, the task document with Specs, Tasks and Log, and that the documents stay local in `odd/` (now ignored by git).
 - **Verification:** Documentation only; no code changed, so no tests were run. Added `odd/` to a new `.gitignore` so the local task documents are not committed.
-- **Team changes:** PENDING
+- **Team changes:** On 2026-11-20 the member dropped ODD. Large tasks are now planned in Claude Code's plan mode and recorded in the pull request description, which keeps the plan visible in the repository instead of in local notes. Rule 5 was rewritten to match.
 - **Lessons or limitations:** PENDING
 
 ### 3. Project setup: NestJS 12, layer folders, checks and CI (2026-11-12, César Reyes)
