@@ -3,12 +3,12 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels its run still in progress; every push to main keeps its own result.
+# A new push to a pull request cancels its run still in progress; every push to main or develop keeps its own result.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
