@@ -9,7 +9,7 @@ import { StageNotSupportedError } from '../../../../src/domain/progress/progress
 import { asc, desc, Ranking } from '../../../../src/domain/progress/ranking.js';
 import { Stage } from '../../../../src/domain/progress/stage.js';
 import { GameId } from '../../../../src/domain/shared/game-id.js';
-import { LevelNumber } from '../../../../src/domain/shared/level-number.js';
+import { LevelId } from '../../../../src/domain/shared/level-id.js';
 import { PlayerId } from '../../../../src/domain/shared/player-id.js';
 
 const HIGH_SCORE = new HighScoreProgressModel(
@@ -27,9 +27,9 @@ const LEVEL_STARS = new LevelStarsProgressModel(
 
 const MONDAY = new Date('2026-11-09T10:00:00Z');
 const TUESDAY = new Date('2026-11-10T10:00:00Z');
-const level = (n: number): Stage => Stage.level(LevelNumber.of(n));
+const level = (n: number): Stage => Stage.level(LevelId.of(`level-${String(n)}`));
 const fitMark = (stars: number, elapsedMs: number): Mark => Mark.of({ stars, elapsedMs });
-const startProgress = (game = 'hexa-fit'): Progress =>
+const startProgress = (game = 'fit'): Progress =>
   Progress.start(PlayerId.of('player-1'), GameId.of(game));
 
 describe('Progress', () => {
@@ -53,7 +53,7 @@ describe('Progress', () => {
 
   it('should_replace_best_when_incoming_mark_is_better', () => {
     // Arrange
-    const progress = startProgress('hexa-lines');
+    const progress = startProgress('lines');
     progress.absorb(
       [{ stage: Stage.overall(), mark: Mark.of({ score: 100 }) }],
       HIGH_SCORE,
@@ -104,7 +104,11 @@ describe('Progress', () => {
     );
 
     // Assert
-    expect(improved.map((stage) => stage.key())).toEqual(['level:1', 'level:2', 'overall']);
+    expect(improved.map((stage) => stage.key())).toEqual([
+      'level:level-1',
+      'level:level-2',
+      'overall',
+    ]);
     expect(progress.bestAt(Stage.overall())?.mark.toValues()).toEqual({ stars: 5, levels: 2 });
   });
 
@@ -128,7 +132,7 @@ describe('Progress', () => {
 
   it('should_reject_stage_when_the_model_does_not_keep_it', () => {
     // Arrange
-    const lines = startProgress('hexa-lines');
+    const lines = startProgress('lines');
     const fit = startProgress();
 
     // Act and Assert
@@ -155,16 +159,16 @@ describe('Progress', () => {
     // Assert
     expect(restored.toSnapshot()).toEqual(progress.toSnapshot());
     expect(restored.equals(progress)).toBe(true);
-    expect(restored.equals(startProgress('hexa-lines'))).toBe(false);
+    expect(restored.equals(startProgress('lines'))).toBe(false);
   });
 
   it('should_reject_snapshot_when_a_stage_has_two_bests', () => {
     // Arrange
-    const best = { level: 1, metrics: { stars: 1, elapsedMs: 1 }, achievedAt: MONDAY };
+    const best = { level: 'level-1', metrics: { stars: 1, elapsedMs: 1 }, achievedAt: MONDAY };
 
     // Act and Assert
     expect(() =>
-      Progress.restore({ playerId: 'player-1', gameId: 'hexa-fit', bests: [best, best] }),
+      Progress.restore({ playerId: 'player-1', gameId: 'fit', bests: [best, best] }),
     ).toThrow(InvalidProgressError);
   });
 });

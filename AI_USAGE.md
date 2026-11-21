@@ -88,6 +88,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Lessons or limitations:** The AI checked the game client's open work (game PR #11): the client uses the game ids `lines`, `merge` and `fit` and text level ids, while this domain uses `hexa-lines`, `hexa-merge`, `hexa-fit` and level numbers. The team still has to agree on one data contract; nothing was changed for it here.
 - **Correction (2026-11-20):** The result above says value objects stay because the assignment asks for them. That was wrong: the assignment never mentions value objects. The member asked to drop every Domain-Driven Design term, so the code comments no longer say "value object" or "domain service", and the class diagram no longer marks classes as value objects. No class or behavior changed.
 
+### 6. Game and level ids aligned with the game client, and Hexa Sort registered (2026-11-21, César Reyes)
+
+- **Task:** Make the backend name games and levels the way the game client already does, without changing the game repository, and register the fourth game.
+- **Branch / PR:** `refactor/game-and-level-ids`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Follow the order of my decisions: first the ids and Sort registered, with their tests."
+- **Result:** The game ids are now the client's: `lines`, `merge`, `fit` and `sort`, and the variant folders lost their `hexa-` prefix (`variants/fit/` and similar). `LevelNumber` became `LevelOrder` (a whole number from 1 that sorts levels), and a new `LevelId` holds the level id as text, like the client's `LevelId`. A level stage, a personal best and a level are now identified by `LevelId`; the catalog keeps ids unique and orders without gaps. Hexa Sort is registered with a new `CompletedLevelsProgressModel` (the assignment gives Sort "levels" progress with no stars): each level is reported as `{ completed: 1 }`, and the overall mark counts the completed levels. Its level content uses `PendingLevelContentPolicy`. A test pins the four ids to the client's.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (41 modules, no violations), `test:cov` (97 tests passed, 99% line coverage), `test:e2e` and `build` all green.
+- **Team changes:** The member chose the client's ids over the backend's, because neutral names still fit if a game ever uses another board shape. The member chose a text level id plus a numeric order, so the client's `LevelId` fits without changing the game, and chose "completed levels only" for Sort, with no per-level tie-break until the game defines Sort. The member approved every new name.
+- **Lessons or limitations:** PENDING
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

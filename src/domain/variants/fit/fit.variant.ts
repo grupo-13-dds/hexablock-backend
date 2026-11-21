@@ -12,8 +12,8 @@ import { GameVariant } from '../game-variant.js';
  * - Overall, more stars added up win, then more levels won.
  * Its level content is not validated yet: the format is still to be agreed.
  */
-export const HEXA_FIT = new GameVariant(
-  GameId.of('hexa-fit'),
+export const FIT = new GameVariant(
+  GameId.of('fit'),
   'Hexa Fit',
   new LevelStarsProgressModel(
     MetricSchema.of([

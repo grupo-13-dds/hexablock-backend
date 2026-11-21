@@ -6,8 +6,8 @@ import { GameId } from '../../shared/game-id.js';
 import { GameVariant } from '../game-variant.js';
 
 /** Hexa Lines: endless, keeps the high score (assignment §1.5). */
-export const HEXA_LINES = new GameVariant(
-  GameId.of('hexa-lines'),
+export const LINES = new GameVariant(
+  GameId.of('lines'),
   'Hexa Lines',
   new HighScoreProgressModel(
     MetricSchema.of([{ metric: 'score', min: 0 }]),

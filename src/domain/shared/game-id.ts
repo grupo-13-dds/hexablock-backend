@@ -10,7 +10,7 @@ export class InvalidGameIdError extends DomainError {
 }
 
 /**
- * The id of a game, such as `hexa-fit`: lowercase words joined by hyphens, at most 32 characters.
+ * The id of a game, such as `fit`, the same as the game client's: lowercase words joined by hyphens, at most 32 characters.
  * Immutable and compared by value.
  */
 export class GameId {

@@ -1,6 +1,7 @@
 import { DomainError } from '../shared/domain-error.js';
 import { GameId } from '../shared/game-id.js';
-import { LevelNumber } from '../shared/level-number.js';
+import { LevelId } from '../shared/level-id.js';
+import { LevelOrder } from '../shared/level-order.js';
 import type { ILevelContentPolicy } from './i-level-content-policy.js';
 import {
   InvalidLevelError,
@@ -9,12 +10,12 @@ import {
   type LevelSnapshot,
 } from './level-definition.js';
 
-export class LevelNumberGapError extends DomainError {
-  constructor(number: LevelNumber, count: number) {
+export class LevelOrderGapError extends DomainError {
+  constructor(order: LevelOrder, count: number) {
     super(
-      'LEVEL_NUMBER_GAP',
+      'LEVEL_ORDER_GAP',
       'validation',
-      `Level ${String(number.toNumber())} would leave a gap: the game has ${String(count)} levels.`,
+      `A level in place ${String(order.toNumber())} would leave a gap: the game has ${String(count)} levels.`,
     );
   }
 }
@@ -32,7 +33,8 @@ export interface LevelCatalogSnapshot {
  * asks only for what changed after N.
  *
  * Rules it always keeps:
- * - level numbers are unique and have no gaps: 1, 2, 3...;
+ * - level ids are unique;
+ * - level orders have no gaps: 1, 2, 3...;
  * - `latestRevision` is the highest revision of any level (0 when there are none).
  */
 export class LevelCatalog {
@@ -48,11 +50,19 @@ export class LevelCatalog {
 
   /** Rebuilds a catalog; `policy` turns each stored content back into the game's content type. */
   static restore(snapshot: LevelCatalogSnapshot, policy: ILevelContentPolicy): LevelCatalog {
-    const ordered = [...snapshot.levels].sort((a, b) => a.number - b.number);
+    const ordered = [...snapshot.levels].sort((a, b) => a.order - b.order);
+    if (new Set(ordered.map((level) => level.levelId)).size !== ordered.length) {
+      throw new InvalidLevelError('two levels share an id');
+    }
     const levels = ordered.map((level, index) => {
-      const number = LevelNumber.of(level.number);
-      if (!number.isNextAfter(index)) throw new LevelNumberGapError(number, index);
-      const draft: LevelDraft = { ...level, number, content: policy.parse(level.content) };
+      const order = LevelOrder.of(level.order);
+      if (!order.isNextAfter(index)) throw new LevelOrderGapError(order, index);
+      const draft: LevelDraft = {
+        ...level,
+        id: LevelId.of(level.levelId),
+        order,
+        content: policy.parse(level.content),
+      };
       return LevelDefinition.create(draft, level.revision, level.updatedAt);
     });
     const highest = ordered.reduce((max, level) => Math.max(max, level.revision), 0);
@@ -65,20 +75,20 @@ export class LevelCatalog {
   }
 
   /**
-   * Changes the level with the draft's number, or adds it when it is the next number.
+   * Changes the level with the draft's id, or adds it when its order is the next one.
    * Either way the level gets the next revision. Returns a copy of the level as it is now:
    * the catalog's own levels never leave it, so only the catalog can change them.
    */
   upsert(draft: LevelDraft, now: Date): LevelSnapshot {
     const revision = this.latest + 1;
-    const existing = this.levels.find((level) => level.hasNumber(draft.number));
+    const existing = this.levels.find((level) => level.hasId(draft.id));
     if (existing !== undefined) {
       existing.revise(draft, revision, now);
       this.latest = revision;
       return existing.toSnapshot();
     }
-    if (!draft.number.isNextAfter(this.levels.length)) {
-      throw new LevelNumberGapError(draft.number, this.levels.length);
+    if (!draft.order.isNextAfter(this.levels.length)) {
+      throw new LevelOrderGapError(draft.order, this.levels.length);
     }
     const created = LevelDefinition.create(draft, revision, now);
     this.levels.push(created);
