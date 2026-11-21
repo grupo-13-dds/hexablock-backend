@@ -26,7 +26,7 @@ export interface PersonalBestSnapshot {
   readonly achievedAt: Date;
 }
 
-/** A flat copy of a progress, for persistence (Memento). It holds no behavior. */
+/** A flat copy of a progress, for persistence. It holds no behavior. */
 export interface ProgressSnapshot {
   readonly playerId: string;
   readonly gameId: string;

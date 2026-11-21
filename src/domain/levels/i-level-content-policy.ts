@@ -4,7 +4,7 @@ import type { JsonObject } from './json.js';
 /**
  * How a game reads the game-specific section of a level.
  *
- * Strategy pattern: the level catalog and the use cases hold this interface, so each game validates
+ * Strategy pattern: `LevelDefinition.restore()` and the use cases receive this interface, so each game validates
  * its own content without anyone asking which game it is.
  */
 export interface ILevelContentPolicy {

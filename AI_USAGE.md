@@ -121,6 +121,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member decided that, with equal stars in a Fit level, a mark with time beats a mark without time. The member approved the names `MetricName` and `optional`.
 - **Lessons or limitations:** Making the design more open has a cost: with open metric names, a typo is no longer caught by the compiler, only by the tests. The second review found two rules the AI added without asking (metric names in camelCase of at most 32 characters, and at least one required metric); the member then approved both. The edge cases of a rule should be thought through before approving it: with the tie-break chosen, a mark without time never replaces a mark with time and the same stars.
 
+### 9. Levels without a catalog class, and no Memento label (2026-11-21, César Reyes)
+
+- **Task:** Drop `LevelCatalog`, so a level is stored on its own, and stop calling the snapshots "Memento".
+- **Branch / PR:** `refactor/remove-level-catalog`, merged into `develop`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Block 3: remove `LevelCatalog` and the word Memento from the comments."
+- **Result:** `LevelCatalog`, its gap error and its tests are gone. `LevelDefinition` stands alone: it now carries its `GameId`, rebuilds itself with `restore(snapshot, policy)`, and still keeps its title, difficulty, revision, id and order rules. The two rules that need every level of a game (orders 1, 2, 3… without gaps, and the next revision) leave the domain: no code enforces them until the level use case of the application layer does, by asking its repository port for the next revision. `toSnapshot()` and `restore()` stay, but the comments and the README no longer call them Memento, and the patterns table no longer lists it.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (40 modules, no violations), `test:cov` (115 tests passed, 99.7% line coverage), `test:e2e` and `build` all green.
+- **Team changes:** The member chose a standalone level plus a repository over a catalog class, kept the rule that a level cannot change its order, and asked to delete the gap error until the use case needs one.
+- **Lessons or limitations:** PENDING
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

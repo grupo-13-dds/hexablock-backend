@@ -46,13 +46,15 @@ TODO: how Clean Architecture is applied in this repository, with the layer diagr
 
 ### Domain model
 
-Three main entities, each saved and loaded whole. They point to each other only by id. They are plain Clean Architecture entities: this project does not apply Domain-Driven Design.
+Three main classes, each saved and loaded whole through `toSnapshot()` and `restore()`. They point to each other only by id. `Player` and `Progress` are plain Clean Architecture entities: this project does not apply Domain-Driven Design.
 
-| Entity | Identity | What it guards |
+| Class | Identity | What it guards |
 |---|---|---|
 | `Player` | `PlayerId` | A valid email and username, an opaque password hash, a role |
 | `Progress` | `PlayerId` + `GameId` | One best mark per stage; a best never gets worse, whatever order the marks arrive in |
-| `LevelCatalog` | `GameId` | Unique level ids (text, as in the game client); level orders 1, 2, 3… with no gaps; every change gets the next revision |
+| `LevelDefinition` | `GameId` + `LevelId` (text, as in the game client) | A title of 1 to 60 characters, a difficulty from 1 to 5, a revision from 1 up, and an id and order that never change |
+
+Keeping a game's level orders without gaps (1, 2, 3…) and giving each change the next revision need all the levels of the game, so they belong to the use case that stores levels, not to one level.
 
 What changes per game sits behind two Strategy interfaces, grouped per game in a `GameVariant`. `GameCatalog` is the only place where a `gameId` picks behavior. Metrics are open: each game declares the metric names it uses in its `MetricSchema`, so a new metric only touches that game's file.
 
@@ -66,8 +68,7 @@ classDiagram
   class Mark { +get(metric) }
   class Ranking { +isBetter(a, b) }
   class MetricSchema { +assertConforms(mark) }
-  class LevelCatalog { <<entity>> +upsert(draft, now) +changesSince(revision) }
-  class LevelDefinition { +revise() +wasChangedAfter(revision) }
+  class LevelDefinition { +create(gameId, draft, revision, now) +revise() +wasChangedAfter(revision) +toSnapshot() }
   class IProgressModel { <<interface>> +assertAdmits(stage, mark) +rankingFor(stage) +summarize(bests) }
   class ILevelContentPolicy { <<interface>> +supportsLevels() +parse(json) }
   class ILevelContent { <<interface>> +toJson() }
@@ -83,7 +84,6 @@ classDiagram
   HighScoreProgressModel ..|> IProgressModel
   LevelStarsProgressModel ..|> IProgressModel
   CompletedLevelsProgressModel ..|> IProgressModel
-  LevelCatalog *-- "0..*" LevelDefinition
   LevelDefinition o-- ILevelContent
   NoLevelsPolicy ..|> ILevelContentPolicy
   PendingLevelContentPolicy ..|> ILevelContentPolicy
@@ -104,8 +104,7 @@ The `gameId` and level ids are the same as the game client's. Fit's and Sort's l
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
-| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`, `CompletedLevelsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`NoLevelsPolicy`, `PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` and `LevelCatalog` hold the interface, so a new game brings its own strategy without changing them (OCP) |
-| Memento | Behavioral | `toSnapshot()` / `restore()` on [`Player`](src/domain/identity/player.ts), [`Progress`](src/domain/progress/progress.ts), [`LevelCatalog`](src/domain/levels/level-catalog.ts) | Persistence reads a flat copy of an entity instead of getters, so the entity keeps its state private |
+| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`, `CompletedLevelsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`NoLevelsPolicy`, `PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` holds `IProgressModel` and `LevelDefinition.restore()` receives `ILevelContentPolicy`, so a new game brings its own strategy without changing them (OCP) |
 
 TODO: the patterns of the outer layers as they land.
 

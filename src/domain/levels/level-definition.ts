@@ -1,7 +1,9 @@
 import { DomainError } from '../shared/domain-error.js';
-import type { LevelId } from '../shared/level-id.js';
-import type { LevelOrder } from '../shared/level-order.js';
+import { GameId } from '../shared/game-id.js';
+import { LevelId } from '../shared/level-id.js';
+import { LevelOrder } from '../shared/level-order.js';
 import type { ILevelContent } from './i-level-content.js';
+import type { ILevelContentPolicy } from './i-level-content-policy.js';
 import type { JsonObject } from './json.js';
 
 const MAX_TITLE_LENGTH = 60;
@@ -24,8 +26,9 @@ export interface LevelDraft {
   readonly content: ILevelContent;
 }
 
-/** A flat copy of a level, for persistence (Memento). */
+/** A flat copy of a level, for persistence. It holds no behavior. */
 export interface LevelSnapshot {
+  readonly gameId: string;
   readonly levelId: string;
   readonly order: number;
   readonly title: string;
@@ -37,11 +40,15 @@ export interface LevelSnapshot {
 }
 
 /**
- * One level of a game, owned by its `LevelCatalog` and identified by its id; its order places it among the others.
- * Rules it always keeps: a title of 1 to 60 characters, a difficulty from 1 to 5, and a revision from 1 up.
+ * One level of a game, identified by its game and its id; its order places it among the others.
+ * Rules it always keeps: a title of 1 to 60 characters, a difficulty from 1 to 5, a revision from 1 up,
+ * and an id and order that never change.
+ * Keeping orders without gaps and handing out the next revision are the job of whoever stores
+ * the levels of a game, since one level cannot see the others.
  */
 export class LevelDefinition {
   private constructor(
+    private readonly gameId: GameId,
     private readonly id: LevelId,
     private readonly order: LevelOrder,
     private title: string,
@@ -52,9 +59,10 @@ export class LevelDefinition {
     private updatedAt: Date,
   ) {}
 
-  static create(draft: LevelDraft, revision: number, now: Date): LevelDefinition {
+  static create(gameId: GameId, draft: LevelDraft, revision: number, now: Date): LevelDefinition {
     LevelDefinition.assertValid(draft, revision);
     return new LevelDefinition(
+      gameId,
       draft.id,
       draft.order,
       draft.title.trim(),
@@ -63,6 +71,24 @@ export class LevelDefinition {
       draft.content,
       revision,
       new Date(now.getTime()),
+    );
+  }
+
+  /** Rebuilds a level; `policy` turns the stored content back into the game's content type. */
+  static restore(snapshot: LevelSnapshot, policy: ILevelContentPolicy): LevelDefinition {
+    const draft: LevelDraft = {
+      id: LevelId.of(snapshot.levelId),
+      order: LevelOrder.of(snapshot.order),
+      title: snapshot.title,
+      difficulty: snapshot.difficulty,
+      published: snapshot.published,
+      content: policy.parse(snapshot.content),
+    };
+    return LevelDefinition.create(
+      GameId.of(snapshot.gameId),
+      draft,
+      snapshot.revision,
+      snapshot.updatedAt,
     );
   }
 
@@ -83,10 +109,6 @@ export class LevelDefinition {
     this.updatedAt = new Date(now.getTime());
   }
 
-  hasId(id: LevelId): boolean {
-    return this.id.equals(id);
-  }
-
   /** Whether the level changed after `revision`, so a client that has `revision` needs it. */
   wasChangedAfter(revision: number): boolean {
     return this.revision > revision;
@@ -94,6 +116,7 @@ export class LevelDefinition {
 
   toSnapshot(): LevelSnapshot {
     return {
+      gameId: this.gameId.toString(),
       levelId: this.id.toString(),
       order: this.order.toNumber(),
       title: this.title,
