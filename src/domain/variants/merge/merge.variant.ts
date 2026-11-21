@@ -6,8 +6,8 @@ import { GameId } from '../../shared/game-id.js';
 import { GameVariant } from '../game-variant.js';
 
 /** Hexa Merge: endless, keeps the high score (assignment §1.5). */
-export const HEXA_MERGE = new GameVariant(
-  GameId.of('hexa-merge'),
+export const MERGE = new GameVariant(
+  GameId.of('merge'),
   'Hexa Merge',
   new HighScoreProgressModel(
     MetricSchema.of([{ metric: 'score', min: 0 }]),

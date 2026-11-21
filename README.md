@@ -52,7 +52,7 @@ Three main entities, each saved and loaded whole. They point to each other only 
 |---|---|---|
 | `Player` | `PlayerId` | A valid email and username, an opaque password hash, a role |
 | `Progress` | `PlayerId` + `GameId` | One best mark per stage; a best never gets worse, whatever order the marks arrive in |
-| `LevelCatalog` | `GameId` | Level numbers 1, 2, 3… with no gaps; every change gets the next revision |
+| `LevelCatalog` | `GameId` | Unique level ids (text, as in the game client); level orders 1, 2, 3… with no gaps; every change gets the next revision |
 
 What changes per game sits behind two Strategy interfaces, grouped per game in a `GameVariant`. `GameCatalog` is the only place where a `gameId` picks behavior.
 
@@ -62,12 +62,12 @@ classDiagram
   class Player { <<entity>> +register() +grantAdmin() +isAdmin() +toSnapshot() }
   class Progress { <<entity>> +absorb(marks, model, now) +bestAt(stage) +toSnapshot() }
   class PersonalBest { +isBeatenBy(mark, ranking) }
-  class Stage { +overall() +level(n) }
+  class Stage { +overall() +level(levelId) }
   class Mark { +get(metric) }
   class Ranking { +isBetter(a, b) }
   class MetricSchema { +assertConforms(mark) }
   class LevelCatalog { <<entity>> +upsert(draft, now) +changesSince(revision) }
-  class LevelDefinition { <<entity>> +revise() +wasChangedAfter(revision) }
+  class LevelDefinition { +revise() +wasChangedAfter(revision) }
   class IProgressModel { <<interface>> +assertAdmits(stage, mark) +rankingFor(stage) +summarize(bests) }
   class ILevelContentPolicy { <<interface>> +supportsLevels() +parse(json) }
   class ILevelContent { <<interface>> +toJson() }
@@ -82,6 +82,7 @@ classDiagram
   IProgressModel ..> MetricSchema
   HighScoreProgressModel ..|> IProgressModel
   LevelStarsProgressModel ..|> IProgressModel
+  CompletedLevelsProgressModel ..|> IProgressModel
   LevelCatalog *-- "0..*" LevelDefinition
   LevelDefinition o-- ILevelContent
   NoLevelsPolicy ..|> ILevelContentPolicy
@@ -91,19 +92,19 @@ classDiagram
   GameCatalog o-- "1..*" GameVariant
 ```
 
-| Game | Progress model | Stages and metrics | "Better" means |
+| Game (`gameId`) | Progress model | Stages and metrics | "Better" means |
 |---|---|---|---|
-| Hexa Lines, Hexa Merge | `HighScoreProgressModel` | overall: `score` | more score |
-| Hexa Fit | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs`; overall (computed): `stars` summed, `levels` won | level: more stars, then less time; overall: more stars, then more levels |
-| Hexa Sort | — | not registered yet: its progress model is still to be defined in the game | — |
+| Hexa Lines (`lines`), Hexa Merge (`merge`) | `HighScoreProgressModel` | overall: `score` | more score |
+| Hexa Fit (`fit`) | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs`; overall (computed): `stars` summed, `levels` won | level: more stars, then less time; overall: more stars, then more levels |
+| Hexa Sort (`sort`) | `CompletedLevelsProgressModel` | per level: `completed` (always 1); overall (computed): `levels` completed | level: the first completion stays; overall: more levels |
 
-Hexa Fit's level content is accepted as sent for now (`PendingLevelContentPolicy`), until its format is agreed with the game client.
+The `gameId` and level ids are the same as the game client's. Fit's and Sort's level content is accepted as sent for now (`PendingLevelContentPolicy`), until its format is agreed with the game client.
 
 ## Design Patterns
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
-| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`NoLevelsPolicy`, `PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` and `LevelCatalog` hold the interface, so a new game brings its own strategy without changing them (OCP) |
+| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`, `CompletedLevelsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`NoLevelsPolicy`, `PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` and `LevelCatalog` hold the interface, so a new game brings its own strategy without changing them (OCP) |
 | Memento | Behavioral | `toSnapshot()` / `restore()` on [`Player`](src/domain/identity/player.ts), [`Progress`](src/domain/progress/progress.ts), [`LevelCatalog`](src/domain/levels/level-catalog.ts) | Persistence reads a flat copy of an entity instead of getters, so the entity keeps its state private |
 
 TODO: the patterns of the outer layers as they land.

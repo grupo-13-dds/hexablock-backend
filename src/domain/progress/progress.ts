@@ -19,9 +19,9 @@ export interface StageMark {
   readonly mark: Mark;
 }
 
-/** A flat copy of one personal best, for persistence. `level` is `null` for the overall stage. */
+/** A flat copy of one personal best, for persistence. `level` is the level id, or `null` for the overall stage. */
 export interface PersonalBestSnapshot {
-  readonly level: number | null;
+  readonly level: string | null;
   readonly metrics: MetricValues;
   readonly achievedAt: Date;
 }

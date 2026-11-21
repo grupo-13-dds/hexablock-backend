@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { LevelCatalog, LevelNumberGapError } from '../../../../src/domain/levels/level-catalog.js';
+import { LevelCatalog, LevelOrderGapError } from '../../../../src/domain/levels/level-catalog.js';
 import {
   InvalidLevelError,
   type LevelDraft,
 } from '../../../../src/domain/levels/level-definition.js';
 import { PendingLevelContentPolicy } from '../../../../src/domain/levels/pending-level-content-policy.js';
 import { GameId } from '../../../../src/domain/shared/game-id.js';
-import { LevelNumber } from '../../../../src/domain/shared/level-number.js';
+import { LevelId } from '../../../../src/domain/shared/level-id.js';
+import { LevelOrder } from '../../../../src/domain/shared/level-order.js';
 
 const POLICY = new PendingLevelContentPolicy();
 const MONDAY = new Date('2026-11-09T10:00:00Z');
 
-function draft(number: number, title = `Level ${String(number)}`, difficulty = 1): LevelDraft {
+function draft(order: number, title = `Level ${String(order)}`, difficulty = 1): LevelDraft {
   return {
-    number: LevelNumber.of(number),
+    id: LevelId.of(`fit-${String(order)}`),
+    order: LevelOrder.of(order),
     title,
     difficulty,
     published: true,
@@ -23,7 +25,7 @@ function draft(number: number, title = `Level ${String(number)}`, difficulty = 1
 }
 
 function catalogWith(count: number): LevelCatalog {
-  const catalog = LevelCatalog.empty(GameId.of('hexa-fit'));
+  const catalog = LevelCatalog.empty(GameId.of('fit'));
   for (let n = 1; n <= count; n++) catalog.upsert(draft(n), MONDAY);
   return catalog;
 }
@@ -38,7 +40,12 @@ describe('LevelCatalog', () => {
 
     // Assert
     expect(catalog.latestRevision()).toBe(3);
-    expect(changed).toMatchObject({ number: 1, title: 'Easier start', revision: 3 });
+    expect(changed).toMatchObject({
+      levelId: 'fit-1',
+      order: 1,
+      title: 'Easier start',
+      revision: 3,
+    });
   });
 
   it('should_keep_its_levels_unchanged_when_a_returned_copy_is_modified', () => {
@@ -54,12 +61,22 @@ describe('LevelCatalog', () => {
     expect(catalog.toSnapshot().levels[0]?.content).toEqual({ figure: [[0, 0]] });
   });
 
-  it('should_reject_level_when_number_leaves_a_gap', () => {
+  it('should_reject_level_when_order_leaves_a_gap', () => {
     // Arrange
     const catalog = catalogWith(2);
 
     // Act and Assert
-    expect(() => catalog.upsert(draft(4), MONDAY)).toThrow(LevelNumberGapError);
+    expect(() => catalog.upsert(draft(4), MONDAY)).toThrow(LevelOrderGapError);
+    expect(catalog.latestRevision()).toBe(2);
+  });
+
+  it('should_reject_change_when_draft_moves_an_existing_level_to_another_order', () => {
+    // Arrange
+    const catalog = catalogWith(2);
+    const moved: LevelDraft = { ...draft(1), order: LevelOrder.of(2) };
+
+    // Act and Assert
+    expect(() => catalog.upsert(moved, MONDAY)).toThrow(InvalidLevelError);
     expect(catalog.latestRevision()).toBe(2);
   });
 
@@ -72,7 +89,7 @@ describe('LevelCatalog', () => {
     const changes = catalog.changesSince(3);
 
     // Assert
-    expect(changes.map((level) => level.number)).toEqual([2]);
+    expect(changes.map((level) => level.levelId)).toEqual(['fit-2']);
   });
 
   it.each([
@@ -107,10 +124,25 @@ describe('LevelCatalog', () => {
 
     // Act and Assert
     expect(() => LevelCatalog.restore({ ...snapshot, levels: [first, third] }, POLICY)).toThrow(
-      LevelNumberGapError,
+      LevelOrderGapError,
     );
     expect(() => LevelCatalog.restore({ ...snapshot, latestRevision: 9 }, POLICY)).toThrow(
       InvalidLevelError,
     );
+  });
+
+  it('should_reject_snapshot_when_two_levels_share_an_id', () => {
+    // Arrange
+    const snapshot = catalogWith(2).toSnapshot();
+    const [first, second] = snapshot.levels;
+    if (first === undefined || second === undefined) throw new Error('fixture needs 2 levels');
+
+    // Act and Assert
+    expect(() =>
+      LevelCatalog.restore(
+        { ...snapshot, levels: [first, { ...second, levelId: first.levelId }] },
+        POLICY,
+      ),
+    ).toThrow(InvalidLevelError);
   });
 });
