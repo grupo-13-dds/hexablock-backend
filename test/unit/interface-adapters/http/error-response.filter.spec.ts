@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ForbiddenError,
+  LevelConflictError,
   NotAuthenticatedError,
   UsernameTakenError,
 } from '../../../../src/application/shared/application-error.js';
@@ -43,6 +44,7 @@ describe('ErrorResponseFilter', () => {
     { kind: 'forbidden', error: new ForbiddenError('ADMIN'), status: 403 },
     { kind: 'not-found', error: new UnknownGameError(GameId.of('chess')), status: 404 },
     { kind: 'conflict', error: new UsernameTakenError(), status: 409 },
+    { kind: 'conflict', error: new LevelConflictError(), status: 409 },
     { kind: 'unsupported', error: new GameHasNoLevelsError(), status: 422 },
   ])('should_answer_$status_when_the_error_kind_is_$kind', ({ error, status }) => {
     // Arrange

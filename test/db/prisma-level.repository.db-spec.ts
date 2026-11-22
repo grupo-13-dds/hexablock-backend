@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { LevelConflictError } from '../../src/application/shared/application-error.js';
 import { LevelDefinition } from '../../src/domain/levels/level-definition.js';
 import { PendingLevelContentPolicy } from '../../src/domain/levels/pending-level-content-policy.js';
 import { GameId } from '../../src/domain/shared/game-id.js';
@@ -80,19 +81,19 @@ describe('PrismaLevelRepository', () => {
     expect(found.map((item) => item.toSnapshot().revision)).toEqual([2]);
   });
 
-  it('should_reject_the_write_when_another_level_takes_the_same_order', async () => {
+  it('should_throw_level_conflict_when_another_level_takes_the_same_order', async () => {
     // Arrange
     await levels.save(level('a', 1, 1));
 
     // Act + Assert
-    await expect(levels.save(level('b', 1, 2))).rejects.toThrow();
+    await expect(levels.save(level('b', 1, 2))).rejects.toBeInstanceOf(LevelConflictError);
   });
 
-  it('should_reject_the_write_when_another_level_takes_the_same_revision', async () => {
+  it('should_throw_level_conflict_when_another_level_takes_the_same_revision', async () => {
     // Arrange
     await levels.save(level('a', 1, 1));
 
     // Act + Assert
-    await expect(levels.save(level('b', 2, 1))).rejects.toThrow();
+    await expect(levels.save(level('b', 2, 1))).rejects.toBeInstanceOf(LevelConflictError);
   });
 });

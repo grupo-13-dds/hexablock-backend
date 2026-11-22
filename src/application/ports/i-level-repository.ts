@@ -6,7 +6,7 @@ import type { GameId } from '../../domain/shared/game-id.js';
  * Where the levels of each game are kept, one level at a time.
  * Two admins saving at once could pick the same order or revision, so an implementation must keep
  * `(gameId, levelId)`, `(gameId, order)` and `(gameId, revision)` unique (for example with database
- * constraints or a transaction).
+ * constraints or a transaction), and reject the second save with `LevelConflictError`.
  */
 export interface ILevelRepository {
   /** Every level of `gameId`, in order; `policy` turns each stored content back into the game's type. */
