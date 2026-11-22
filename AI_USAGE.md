@@ -210,6 +210,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose one route for the overall leaderboard and one per level over a single route with `?levelId=`, and approved every name; the AI picked `WHOLE_NUMBER`, `toLimit`, the private field `getLeaderboard` and the test helper `linesBest` without asking.
 - **Lessons or limitations:** A query value can arrive as a list (`?limit=5&limit=6`), so the adapter types it as text or a list and refuses the list. Lint caught that the end-to-end test read the untyped response body; the assertions now go through `toHaveProperty`. A game without levels answers 422 on the per-level route, which is the `unsupported` code chosen in entry 13.
 
+### 17. Levels over HTTP (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, fifth part. Expose `ListLevels` and `UpsertLevel` as REST endpoints.
+- **Branch / PR:** `feat/levels-endpoints`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with levels."
+- **Result:** `LevelsController` with `GET /api/v1/games/:gameId/levels?sinceRevision=` (public; missing means 0, every level) and `PUT /api/v1/games/:gameId/levels/:levelId` (admins, decided by the authorization aspect; 200 whether the level was created or changed). `toUpsertLevelInput()` reads `{ order, title, difficulty, published, content }`, takes the level id from the URL and ignores one in the body. The query check moved to `http/query.ts` as `wholeNumberQuery()`, now shared with the leaderboard, and `json-body.ts` gained `booleanField()`. Tokens `LIST_LEVELS` and `UPSERT_LEVEL`; the controller is not registered until phase 4.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (85 modules, no violations), `test:cov` (243 tests passed), `test:e2e` (32 passed; an admin, a player and an anonymous caller over the real use cases and games) and `build` all green. Size: estimated ~110 lines of code, real 131; tests 296.
+- **Team changes:** The member chose `PUT` with the level id in the URL over `POST` with the id in the body, because sending the same level twice leaves it the same, and a missing `sinceRevision` meaning 0. The member approved every name and accepted what the AI decided without asking: a `levelId` in the body is ignored, the leaderboard parameter became `rawLimit`, and the private fields and test names.
+- **Lessons or limitations:** The estimate was low (~110, real 131) because moving the query check out of the leaderboard also changed that file. Sharing a helper as soon as a second caller needs it kept one rule for "a whole number in the URL" instead of two copies. Hexa Fit and Hexa Sort still accept any level content (`PendingLevelContentPolicy`), so the endpoint only checks that `content` is an object until the content format is agreed with the game client.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
