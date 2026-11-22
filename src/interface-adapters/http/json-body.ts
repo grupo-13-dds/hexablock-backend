@@ -38,6 +38,12 @@ export function numberField(body: JsonObject, key: string, label = `"${key}"`): 
   return value;
 }
 
+export function booleanField(body: JsonObject, key: string, label = `"${key}"`): boolean {
+  const value = body[key];
+  if (typeof value !== 'boolean') throw new InvalidInputError(`${label} must be true or false`);
+  return value;
+}
+
 export function arrayField(
   body: JsonObject,
   key: string,
