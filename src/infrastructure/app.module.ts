@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 
 import { AuthorizationUseCaseDecorator } from '../application/aspects/authorization.use-case-decorator.js';
 import { LoggingUseCaseDecorator } from '../application/aspects/logging.use-case-decorator.js';
+import { RetryOnConflictUseCaseDecorator } from '../application/aspects/retry-on-conflict.use-case-decorator.js';
 import { LoginUseCase } from '../application/identity/login.use-case.js';
 import { RegisterPlayerUseCase } from '../application/identity/register-player.use-case.js';
 import { GetLeaderboardUseCase } from '../application/leaderboard/get-leaderboard.use-case.js';
@@ -72,9 +73,12 @@ export class AppModule {
       logged(
         SYNC_PROGRESS,
         'SyncProgress',
-        new AuthorizationUseCaseDecorator(
-          new SyncProgressUseCase(progresses, catalog, clock),
-          'PLAYER',
+        // Retried when another sync of the same player saved first; repeating a sync is safe.
+        new RetryOnConflictUseCaseDecorator(
+          new AuthorizationUseCaseDecorator(
+            new SyncProgressUseCase(progresses, catalog, clock),
+            'PLAYER',
+          ),
         ),
       ),
       logged(

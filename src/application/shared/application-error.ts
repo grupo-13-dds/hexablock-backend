@@ -72,6 +72,16 @@ export class LevelOrderGapError extends ApplicationError {
   }
 }
 
+/**
+ * Another save of the same data came first since it was read, such as two syncs of one player at once.
+ * Repeating the request is safe; the retry aspect does it before the client sees this error.
+ */
+export class ConcurrentUpdateError extends ApplicationError {
+  constructor() {
+    super('CONCURRENT_UPDATE', 'conflict', 'The data changed while saving it. Try again.');
+  }
+}
+
 /** Another admin saved a level of the same game at the same time and took its place or revision first. */
 export class LevelConflictError extends ApplicationError {
   constructor() {

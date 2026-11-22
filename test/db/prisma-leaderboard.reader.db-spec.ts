@@ -44,6 +44,7 @@ describe('PrismaLeaderboardReader', () => {
           { level: '1', metrics: { stars: 3 }, achievedAt: NOW },
           { level: null, metrics: { stars: 3, levels: 1 }, achievedAt: NOW },
         ],
+        version: 0,
       }),
     );
     await progresses.save(
@@ -51,6 +52,7 @@ describe('PrismaLeaderboardReader', () => {
         playerId: 'p-2',
         gameId: 'lines',
         bests: [{ level: null, metrics: { score: 900 }, achievedAt: NOW }],
+        version: 0,
       }),
     );
   });

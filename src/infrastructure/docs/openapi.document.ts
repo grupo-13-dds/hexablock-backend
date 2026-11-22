@@ -239,7 +239,7 @@ export const OPENAPI_DOCUMENT: OpenAPIObject = {
         security: bearer,
         parameters: [gameId],
         requestBody: body(ref('SyncBody')),
-        responses: responses(200, ref('Progress'), [400, 401, 404, 422]),
+        responses: responses(200, ref('Progress'), [400, 401, 404, 409, 422]),
       },
     },
     [`${games}/leaderboard`]: {

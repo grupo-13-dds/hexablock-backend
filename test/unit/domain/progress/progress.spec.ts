@@ -169,7 +169,26 @@ describe('Progress', () => {
 
     // Act and Assert
     expect(() =>
-      Progress.restore({ playerId: 'player-1', gameId: 'fit', bests: [best, best] }),
+      Progress.restore({ playerId: 'player-1', gameId: 'fit', bests: [best, best], version: 1 }),
+    ).toThrow(InvalidProgressError);
+  });
+
+  it('should_start_at_version_0_and_keep_the_version_when_restored', () => {
+    // Arrange
+    const started = startProgress();
+
+    // Act
+    const restored = Progress.restore({ ...started.toSnapshot(), version: 4 });
+
+    // Assert
+    expect(started.toSnapshot().version).toBe(0);
+    expect(restored.toSnapshot().version).toBe(4);
+  });
+
+  it.each([[-1], [1.5]])('should_reject_snapshot_when_the_version_is_%s', (version) => {
+    // Act and Assert
+    expect(() =>
+      Progress.restore({ playerId: 'player-1', gameId: 'fit', bests: [], version }),
     ).toThrow(InvalidProgressError);
   });
 });
