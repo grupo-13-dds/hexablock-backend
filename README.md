@@ -27,7 +27,7 @@ The REST API of HexaBlock Suite, a mobile app with hexagonal puzzle games built 
 
 The game client lives in its own repository: [grupo-13-dds/hexablock-game](https://github.com/grupo-13-dds/hexablock-game).
 
-Status: project set up (NestJS 12, layer folders, checks and CI) and domain layer built (players, progress, levels, game variants). Use cases, adapters and the database are next. Each TODO is filled in as the code lands.
+Status: project set up (NestJS 12, layer folders, checks and CI), domain layer built (players, progress, levels, game variants) and application layer built (use cases, ports, logging and authorization aspects). Adapters and the database are next. Each TODO is filled in as the code lands.
 
 ## Architecture
 
@@ -100,11 +100,54 @@ classDiagram
 
 The `gameId` and level ids are the same as the game client's. Fit's and Sort's level content is accepted as sent for now (`PendingLevelContentPolicy`), until its format is agreed with the game client.
 
+### Use cases
+
+Seven use cases, every one an `IUseCase<TInput, TOutput>` and none per game: each finds the game with `GameCatalog.find(gameId)` and uses that game's strategies. They take plain inputs, turn them into domain values (`GameId.of`, `Mark.of`…), talk to the outside only through ports, and return plain views.
+
+| Use case | What it does | Who may call it |
+|---|---|---|
+| `RegisterPlayerUseCase` | Creates an account (password of 8 characters or more) and opens a session | Anyone |
+| `LoginUseCase` | Checks the password and issues a session token | Anyone |
+| `SyncProgressUseCase` | Merges the client's marks with the saved progress (the best mark wins in every stage) and returns the merged progress | A player with a session |
+| `GetProgressUseCase` | The caller's progress in one game | A player with a session |
+| `GetLeaderboardUseCase` | The top of a game, overall or in one level: the game's ranking, then who achieved it first | Anyone |
+| `ListLevelsUseCase` | The levels changed after a revision, unpublished ones included so the client hides them | Anyone |
+| `UpsertLevelUseCase` | Creates or changes a level with the game's next revision; a new level takes the next order, without gaps | Admins |
+
+```mermaid
+classDiagram
+  direction LR
+  class IUseCase~TInput, TOutput~ { <<interface>> +execute(input) Promise~TOutput~ }
+  class SyncProgressUseCase
+  class LoggingUseCaseDecorator~TInput, TOutput~ { <<aspect>> }
+  class AuthorizationUseCaseDecorator~TInput, TOutput~ { <<aspect>> }
+  class IActorRequest { <<interface>> +actor: Actor }
+  class IProgressRepository { <<interface>> +find(playerId, gameId) +save(progress) }
+  class IClock { <<interface>> +now() }
+  class ILogger { <<interface>> }
+  class GameCatalog { +find(gameId) }
+
+  SyncProgressUseCase ..|> IUseCase
+  LoggingUseCaseDecorator ..|> IUseCase
+  AuthorizationUseCaseDecorator ..|> IUseCase
+  LoggingUseCaseDecorator o-- "1" IUseCase : inner
+  AuthorizationUseCaseDecorator o-- "1" IUseCase : inner
+  AuthorizationUseCaseDecorator ..> IActorRequest : TInput extends
+  LoggingUseCaseDecorator o-- ILogger
+  SyncProgressUseCase o-- IProgressRepository
+  SyncProgressUseCase o-- GameCatalog
+  SyncProgressUseCase o-- IClock
+  note for IUseCase "bind [TInput = SyncProgressInput, TOutput = ProgressView] in SyncProgressUseCase"
+```
+
+Ports, all in [`src/application/ports`](src/application/ports): `IPlayerRepository`, `IProgressRepository`, `ILevelRepository`, `ILeaderboardReader`, `IPasswordHasher`, `ITokenService`, `IClock`, `IIdGenerator`, `ILogger`. Their implementations (database, JWT, password hashing) come with the outer layers.
+
 ## Design Patterns
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
 | Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`, `CompletedLevelsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`NoLevelsPolicy`, `PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` holds `IProgressModel` and `LevelDefinition.restore()` receives `ILevelContentPolicy`, so a new game brings its own strategy without changing them (OCP) |
+| Decorator | Structural | [`LoggingUseCaseDecorator`](src/application/aspects/logging.use-case-decorator.ts), [`AuthorizationUseCaseDecorator`](src/application/aspects/authorization.use-case-decorator.ts) | Each aspect implements `IUseCase` and wraps another one, so logging and access checks are added around any use case without changing it (OCP, SRP) |
 
 TODO: the patterns of the outer layers as they land.
 
@@ -117,7 +160,14 @@ TODO: one real example from this repository per principle (class or module, and 
 
 ## AOP
 
-TODO: the cross-cutting aspects (for example logging or error handling), how they are applied without an AOP library, and the SOLID reasoning behind them.
+Two aspects, built with the Decorator pattern on the use cases and no AOP library:
+
+| Aspect | Class | Applies to | What it does |
+|---|---|---|---|
+| Logging and duration | `LoggingUseCaseDecorator` | Every use case | Logs the use case's name, its result and its duration from `IClock`: `info` on success, `warn` with the error `code` on an expected refusal, `error` on anything unexpected. Never the input, so no password or token reaches the logs |
+| Security and authorization | `AuthorizationUseCaseDecorator` | Sync and get progress (a session), upsert level (the `ADMIN` role) | Without a session throws `NotAuthenticatedError`, without the role `ForbiddenError`, and the use case never runs |
+
+The interface adapters only read the token and build the `Actor` (who makes the request); deciding who may do what is the authorization aspect's job. Its constraint `TInput extends IActorRequest` makes the compiler refuse it on a use case whose input has no actor, such as login. Logging goes outside authorization, so refused requests are logged too. Since the use cases are generic, each aspect covers the four games at once.
 
 ## Getting Started
 
