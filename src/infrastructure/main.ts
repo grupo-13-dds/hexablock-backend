@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from './app.module.js';
 import { readConfig } from './config.js';
+import { serveApiDocs } from './docs/api-docs.js';
 
 const ENV_FILE = '.env';
 
@@ -15,6 +16,7 @@ async function bootstrap(): Promise<void> {
   const config = readConfig(process.env);
   const app = await NestFactory.create(AppModule.register(config));
   app.enableShutdownHooks();
+  serveApiDocs(app);
   await app.listen(config.port);
 }
 
