@@ -8,12 +8,15 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { AppModule } from '../../src/infrastructure/app.module.js';
+import { TEST_CONFIG } from './test-config.js';
 
 describe('GET /health', () => {
   let app: INestApplication<Server>;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule.register(TEST_CONFIG)],
+    }).compile();
     app = moduleRef.createNestApplication<INestApplication<Server>>();
     await app.init();
   });
