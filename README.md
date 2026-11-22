@@ -190,6 +190,15 @@ npm run start:dev
 
 The API listens on `http://localhost:3000`; `GET /health` answers `{"status":"ok"}`.
 
+### First admin
+
+No endpoint creates an admin. Register the account through the API, set its email in `ADMIN_EMAIL`, then:
+
+```bash
+npm run build
+npm run db:seed-admin   # gives ADMIN to the account in ADMIN_EMAIL; log in again to get an admin token
+```
+
 ## Environment Variables
 
 Real values go in a local `.env` that is never committed; copy `.env.example` to start. This table lists names and purpose only.
@@ -199,6 +208,7 @@ Real values go in a local `.env` that is never committed; copy `.env.example` to
 | `PORT` | HTTP port the API listens on (default 3000) | `3000` |
 | `DATABASE_URL` | PostgreSQL connection used by the API, migrations and `npm run test:db` (required) | `postgresql://user:password@localhost:5432/hexablock` |
 | `JWT_SECRET` | Signs the session tokens (HS256); at least 32 random characters (required) | see `.env.example` |
+| `ADMIN_EMAIL` | Account that `npm run db:seed-admin` makes an admin (only for that command) | `ana@example.com` |
 
 The API reads `.env` by itself when the file exists and stops at start when a required variable is missing. Sessions last 7 days.
 

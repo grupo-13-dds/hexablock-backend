@@ -25,6 +25,7 @@
     "prepare": "husky",
     "db:generate": "prisma generate",
     "db:migrate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
+    "db:seed-admin": "node --env-file-if-exists=.env dist/infrastructure/scripts/seed-admin.js",
     "postinstall": "prisma generate"
   },
   "dependencies": {

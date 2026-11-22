@@ -31,6 +31,7 @@ Node.js 26 (see `.nvmrc`), npm.
 | `docker compose up -d` | Start the local PostgreSQL of `docker-compose.yml` |
 | `npm run db:migrate` | Apply the migrations in `prisma/migrations/` to `DATABASE_URL` (read from `.env`) |
 | `npm run db:generate` | Generate the Prisma client again after changing `prisma/schema.prisma` |
+| `npm run db:seed-admin` | After `npm run build`: give ADMIN to the registered account in `ADMIN_EMAIL` |
 | `npm run start:dev` | Run the API with reload on change (port `PORT`, default 3000) |
 | `npm run format` / `npm run format:check` | Format code with Prettier / check it |
 | `npm run lint` | ESLint, with the hard rules below turned into errors |
