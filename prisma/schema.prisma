@@ -25,8 +25,21 @@ model Player {
   role         Role
   registeredAt DateTime       @map("registered_at") @db.Timestamptz(3)
   bests        PersonalBest[]
+  progresses   Progress[]
 
   @@map("players")
+}
+
+/// One progress: a player in one game, with the version of its last save. A save names the version it
+/// read, so of two syncs at once only the first one is saved and the other one is retried.
+model Progress {
+  playerId String @map("player_id")
+  gameId   String @map("game_id")
+  version  Int
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, gameId])
+  @@map("progresses")
 }
 
 /// One personal best: a player's best mark in one stage of one game. `level_id` null is the overall stage.

@@ -12,6 +12,6 @@ export function connect(): PrismaClient {
 
 export async function emptyTables(db: PrismaClient): Promise<void> {
   await db.$executeRawUnsafe(
-    'TRUNCATE TABLE personal_bests, levels, players RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE personal_bests, progresses, levels, players RESTART IDENTITY CASCADE',
   );
 }

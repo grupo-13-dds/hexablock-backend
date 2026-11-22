@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { ConcurrentUpdateError } from '../../src/application/shared/application-error.js';
 import { Email } from '../../src/domain/identity/email.js';
 import { Player } from '../../src/domain/identity/player.js';
 import { Username } from '../../src/domain/identity/username.js';
@@ -21,6 +22,7 @@ const SNAPSHOT: ProgressSnapshot = {
     { level: '1', metrics: { stars: 3, elapsedMs: 21500 }, achievedAt: NOW },
     { level: null, metrics: { stars: 3, levels: 1 }, achievedAt: NOW },
   ],
+  version: 0,
 };
 
 function byStage(snapshot: ProgressSnapshot | undefined): ProgressSnapshot['bests'] {
@@ -69,6 +71,7 @@ describe('PrismaProgressRepository', () => {
     const changed: ProgressSnapshot = {
       ...SNAPSHOT,
       bests: [{ level: '2', metrics: { stars: 1 }, achievedAt: NOW }],
+      version: 1,
     };
 
     // Act
@@ -76,7 +79,29 @@ describe('PrismaProgressRepository', () => {
 
     // Assert
     const found = await progresses.find(PlayerId.of('p-1'), GameId.of('fit'));
-    expect(found?.toSnapshot()).toEqual(changed);
+    expect(found?.toSnapshot()).toEqual({ ...changed, version: 2 });
+  });
+
+  it('should_throw_concurrent_update_when_two_saves_read_the_same_version', async () => {
+    // Arrange: both syncs read version 1.
+    await progresses.save(Progress.restore(SNAPSHOT));
+    const read = { ...SNAPSHOT, version: 1 };
+    await progresses.save(Progress.restore(read));
+
+    // Act + Assert
+    await expect(progresses.save(Progress.restore(read))).rejects.toBeInstanceOf(
+      ConcurrentUpdateError,
+    );
+  });
+
+  it('should_throw_concurrent_update_when_two_first_saves_meet', async () => {
+    // Arrange: both syncs found no progress.
+    await progresses.save(Progress.restore(SNAPSHOT));
+
+    // Act + Assert
+    await expect(progresses.save(Progress.restore(SNAPSHOT))).rejects.toBeInstanceOf(
+      ConcurrentUpdateError,
+    );
   });
 
   it('should_keep_games_apart_when_the_same_player_has_progress_in_two', async () => {
