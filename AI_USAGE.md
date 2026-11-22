@@ -166,6 +166,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 13. HTTP errors and the request actor (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, first part. Turn the errors of the domain and the application into HTTP responses, and build the `Actor` of each request from its token, before any real controller exists.
+- **Branch / PR:** `feat/http-errors-and-actor`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with the first branch: the actor from the token and the error kind mapping."
+- **Result:** `src/interface-adapters/http/` with `ERROR_STATUS` (validation 400, unauthenticated 401, forbidden 403, not-found 404, conflict 409, unsupported 422), `ErrorResponseFilter` (answers `{ code, message }`), `ActorGuard` (no header: anonymous; a header that is not `Bearer <token>` or a token that does not verify: 401) and the `@RequestActor()` parameter decorator. The filter is registered in `app.module.ts`; the guard waits for phase 4, when `ITokenService` and `IClock` have real implementations.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (70 modules, no violations), `test:cov` (171 tests passed), `test:e2e` (5 passed, 4 of them over HTTP with a test-only controller) and `build` all green. Size: estimated ~100 lines of code, real 106; tests 301.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
