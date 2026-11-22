@@ -273,7 +273,7 @@ export const OPENAPI_DOCUMENT: OpenAPIObject = {
         security: bearer,
         parameters: [gameId, levelId],
         requestBody: body(ref('LevelBody')),
-        responses: responses(200, ref('Level'), [400, 401, 403, 404, 422]),
+        responses: responses(200, ref('Level'), [400, 401, 403, 404, 409, 422]),
       },
     },
   },

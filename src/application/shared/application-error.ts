@@ -72,6 +72,17 @@ export class LevelOrderGapError extends ApplicationError {
   }
 }
 
+/** Another admin saved a level of the same game at the same time and took its place or revision first. */
+export class LevelConflictError extends ApplicationError {
+  constructor() {
+    super(
+      'LEVEL_CONFLICT',
+      'conflict',
+      'Another change to the levels of this game was saved first. Try again.',
+    );
+  }
+}
+
 export class InvalidInputError extends ApplicationError {
   constructor(reason: string) {
     super('INVALID_INPUT', 'validation', `Invalid input: ${reason}.`);
