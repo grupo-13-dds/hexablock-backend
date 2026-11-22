@@ -1,0 +1,18 @@
+{
+  "title": "Read the caller's own progress in one game.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/games/lines/progress",
+    "headers": { "Authorization": "Bearer token-for-player-1" }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "gameId": "lines",
+      "bests": [
+        { "levelId": null, "metrics": { "score": 900 }, "achievedAt": "2026-11-21T12:00:00.000Z" }
+      ],
+      "improved": []
+    }
+  }
+}

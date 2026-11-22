@@ -1,0 +1,8 @@
+{
+  "title": "422 unsupported: the request is well formed but this game cannot do it (Hexa Lines has no levels).",
+  "request": { "method": "GET", "path": "/api/v1/games/lines/levels" },
+  "response": {
+    "status": 422,
+    "body": { "code": "GAME_HAS_NO_LEVELS", "message": "This game has no levels." }
+  }
+}

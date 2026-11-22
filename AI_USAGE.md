@@ -221,6 +221,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose `PUT` with the level id in the URL over `POST` with the id in the body, because sending the same level twice leaves it the same, and a missing `sinceRevision` meaning 0. The member approved every name and accepted what the AI decided without asking: a `levelId` in the body is ignored, the leaderboard parameter became `rawLimit`, and the private fields and test names.
 - **Lessons or limitations:** The estimate was low (~110, real 131) because moving the query check out of the leaderboard also changed that file. Sharing a helper as soon as a second caller needs it kept one rule for "a whole number in the URL" instead of two copies. Hexa Fit and Hexa Sort still accept any level content (`PendingLevelContentPolicy`), so the endpoint only checks that `content` is an object until the content format is agreed with the game client.
 
+### 18. API examples checked by a test (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, last part. Write the API contract as JSON examples the game team can read, and make a test fail when the API stops answering what they say.
+- **Branch / PR:** `docs/api-examples`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with the JSON examples of the contract."
+- **Result:** `docs/api-examples/` with 14 files, each `{ title, request, response }`: the 8 endpoints on their happy path and one error per kind (400, 401, 403, 404, 409, 422), all answering `{ code, message }`. `test/e2e/api-examples.e2e-spec.ts` wires every controller to the real use cases and games over in-memory ports, runs the examples in file order on the same app, and compares the exact status and body; it also fails when the folder holds a file it does not import. `tsconfig.json` got `resolveJsonModule`, so the test imports each file with its exact type.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (85 modules, no violations), `test:cov` (243 tests passed), `test:e2e` (47 passed, 15 of them from the examples) and `build` all green; `dist/` does not include `docs/`. The AI changed one example's status from 404 to 400 and the test failed on that file, then restored it. Size: estimated ~300 lines, real 234 (233 of JSON and 1 of `tsconfig.json`); test 232.
+- **Team changes:** The member chose `docs/api-examples/` over `test/contract/`, so the game team finds the examples with the documentation even though they count toward the pull request size; happy paths plus one error per kind over happy paths only; and importing the files with one line of `tsconfig.json` over reading them as `unknown`, so rule 5 holds in tests too. The member approved every name and accepted what the AI wrote without asking: the titles, the empty Fit level content, and the names inside the test.
+- **Lessons or limitations:** `JSON.parse` returns `any`, so reading a JSON file from disk clashes with rule 5; importing it lets TypeScript infer its type, at the cost of one import per file. The tokens and ids come from fakes and the leaderboard rows are seeded, because the in-memory leaderboard does not read synced progress; each title says so, and phase 4 has to keep the examples true with the real JWT and database. A test that passes on the first run proves little until it is seen failing.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
