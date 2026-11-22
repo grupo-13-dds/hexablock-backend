@@ -177,6 +177,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 14. Register and login over HTTP (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, second part. Expose `RegisterPlayer` and `Login` as REST endpoints, checking the shape of the JSON body before the use case runs.
+- **Branch / PR:** `feat/auth-endpoints`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with the identity branch."
+- **Result:** `AuthController` with `POST /api/v1/auth/register` (201) and `POST /api/v1/auth/login` (200), both answering the session view. `API_V1` holds the route prefix. `objectBody()` and `textField()` in `http/json-body.ts` check only the shape of a body and throw `InvalidInputError` (400); the values are still checked by the domain and the use cases. `toRegisterPlayerInput()` and `toLoginInput()` turn a body into a use case input. The use cases reach the controller through the injection tokens `REGISTER_PLAYER` and `LOGIN`; the controller is not registered in `app.module.ts` until phase 4 provides the real ports. No new dependency: the member chose hand-written checks over class-validator.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (75 modules, no violations), `test:cov` (189 tests passed), `test:e2e` (12 passed; the auth tests run the real use cases over in-memory ports) and `build` all green. Size: estimated ~140 lines of code, real 88; tests 307.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
