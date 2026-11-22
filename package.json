@@ -21,12 +21,18 @@
     "test:unit": "vitest run --config vitest.config.ts",
     "test:e2e": "vitest run --config vitest.config.e2e.ts",
     "test:cov": "vitest run --config vitest.config.ts --coverage",
-    "prepare": "husky"
+    "test:db": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config vitest.config.db.ts",
+    "prepare": "husky",
+    "db:generate": "prisma generate",
+    "db:migrate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@nestjs/common": "12.5.0",
     "@nestjs/core": "12.5.0",
     "@nestjs/platform-express": "12.5.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   },
@@ -42,9 +48,14 @@
     "eslint": "10.14.0",
     "husky": "9.1.7",
     "prettier": "3.10.1",
+    "prisma": "7.10.1",
     "supertest": "7.3.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",
     "vitest": "5.1.0"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true
   }
 }

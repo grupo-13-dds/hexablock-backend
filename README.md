@@ -174,14 +174,17 @@ The interface adapters only read the token and build the `Actor` (who makes the 
 ### Prerequisites
 
 - Node.js 26 (the version in `.nvmrc`) and npm.
-- TODO: the database, once the infrastructure layer adds it.
+- PostgreSQL 17. The simplest way is Docker: `docker-compose.yml` starts one with local-only credentials.
 
 ### Install and run
 
 ```bash
 git clone https://github.com/grupo-13-dds/hexablock-backend.git
 cd hexablock-backend
-npm ci
+npm ci                 # also generates the Prisma client
+cp .env.example .env   # local values
+docker compose up -d   # local PostgreSQL
+npm run db:migrate     # create the tables
 npm run start:dev
 ```
 
@@ -194,6 +197,7 @@ Real values go in a local `.env` that is never committed; copy `.env.example` to
 | Variable | Purpose | Example |
 |---|---|---|
 | `PORT` | HTTP port the API listens on (default 3000) | `3000` |
+| `DATABASE_URL` | PostgreSQL connection used by the API, migrations and `npm run test:db` | `postgresql://user:password@localhost:5432/hexablock` |
 
 ## Running Tests
 
@@ -202,9 +206,10 @@ npm run test:unit   # unit tests, no network or database (test/unit/)
 npm run test:e2e    # end-to-end tests over HTTP (test/e2e/)
 npm test            # both
 npm run test:cov    # unit tests with coverage
+npm run test:db     # Prisma repositories against PostgreSQL (test/db/); needs DATABASE_URL, migrated
 ```
 
-Tests run on [Vitest](https://vitest.dev). A suite that finds no tests fails, and coverage of `src/domain` and `src/application` must stay at 80% or more. TODO: integration tests against a real database, once it exists.
+Tests run on [Vitest](https://vitest.dev). A suite that finds no tests fails, and coverage of `src/domain` and `src/application` must stay at 80% or more. The database tests empty the tables they use, so point `DATABASE_URL` at a local database, never a shared one.
 
 ## API Endpoints
 
