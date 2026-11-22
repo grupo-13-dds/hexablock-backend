@@ -232,6 +232,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose `docs/api-examples/` over `test/contract/`, so the game team finds the examples with the documentation even though they count toward the pull request size; happy paths plus one error per kind over happy paths only; and importing the files with one line of `tsconfig.json` over reading them as `unknown`, so rule 5 holds in tests too. The member approved every name and accepted what the AI wrote without asking: the titles, the empty Fit level content, and the names inside the test.
 - **Lessons or limitations:** `JSON.parse` returns `any`, so reading a JSON file from disk clashes with rule 5; importing it lets TypeScript infer its type, at the cost of one import per file. The tokens and ids come from fakes and the leaderboard rows are seeded, because the in-memory leaderboard does not read synced progress; each title says so, and phase 4 has to keep the examples true with the real JWT and database. A test that passes on the first run proves little until it is seen failing.
 
+### 19. Phase 3 layer review before the pull request (2026-11-21, César Reyes)
+
+- **Task:** Check the whole of phase 3 against the architecture rules before it goes to `develop`, and publish its branches.
+- **Branch / PR:** `docs/ai-usage-phase-3-review`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5), with the `extensibility-reviewer` agent.
+- **Prompt:** (paraphrase) "Run the layer review, push the branches and update my handoff note."
+- **Result:** The reviewer read `git diff develop...feat/interface-adapters` and found nothing blocking: the adapters import only the application, the domain and Nest; no code branches on `gameId`; controllers reach use cases only through `IUseCase` and injection tokens; no `any`, `unknown` or casts; time comes through `IClock`; a new game needs no change in the adapters. Its two minor notes were already known or not a problem: the controllers, `ActorGuard` and the tokens are not wired in `app.module.ts` yet (phase 4), and `ERROR_STATUS` covers the domain kinds because `ApplicationErrorKind` includes them. The integration branch and its seven short branches were pushed to GitHub.
+- **Verification:** The reviewer did not run the checks; they had run green before every merge into the integration branch (last run: 243 unit and 47 end-to-end tests). CI does not run on these branches, only on `develop`, `main` and pull requests. Size of the integration branch against `develop`: 733 lines of code and 1703 of tests.
+- **Team changes:** The member asked for the review, the push and the handoff note together at the end of the phase, and kept the merge into `develop` waiting for PR #6.
+- **Lessons or limitations:** A read-only reviewer that does not run the checks can raise doubts that a typecheck would settle, so its report has to be read together with the last real check run. Branches pushed outside `develop` and `main` get no CI, so the local checks are the only proof until the pull request.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
