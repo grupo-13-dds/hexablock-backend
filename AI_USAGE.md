@@ -155,6 +155,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Lessons or limitations:** One number does not fit both levels: a limit that suits a single branch is too tight for the pull request to `main`. Measuring the real history before choosing the numbers helped: two small refactors already added 425 lines, and after phase 2 the pending total was 1334, so the guideline recommended a pull request to `main` on the day it was written. The 100–400 figures come from industry studies, not from the course, so the team still has to check them against its own pull requests. Without a script or a CI check, the rule only works if the agent and the member remember to measure.
 - **Note (2026-11-21, branch `docs/pr-size-steps`):** The member pointed out that nobody should have to remember to measure. The section now lists three steps the agent does at the start of every task without being asked (run the size commands, estimate, propose the branches, splitting past ~400 and opening the `develop → main` pull request first past ~1000), and the agent measures again when the task is done. This still covers only work done by an agent; a `pre-push` hook was proposed for work done without one and is not decided.
 
+### 12. Integration branch while a pull request to `main` is open (2026-11-21, César Reyes)
+
+- **Task:** Keep working on phase 3 while PR #6 (`develop → main`) waits for review, without adding commits to that pull request.
+- **Branch / PR:** `docs/integration-branch`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "We won't wait for the pull request: we work in a main branch for this phase, with sub-branches merged into it, and merge it into `develop` once the pull request is accepted."
+- **Result:** One bullet in the "Branches" section of `AGENTS.md`: while a `develop → main` pull request is open, new work may go to an integration branch from `develop`; short branches start from it and merge back into it, and it merges into `develop` once that pull request is accepted. The AI pointed out why: PR #6's head is `develop`, so any merge into `develop` would grow the pull request under review.
+- **Verification:** Documentation only; no code changed. `git diff` shows one added line in `AGENTS.md`.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
