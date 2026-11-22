@@ -197,7 +197,10 @@ Real values go in a local `.env` that is never committed; copy `.env.example` to
 | Variable | Purpose | Example |
 |---|---|---|
 | `PORT` | HTTP port the API listens on (default 3000) | `3000` |
-| `DATABASE_URL` | PostgreSQL connection used by the API, migrations and `npm run test:db` | `postgresql://user:password@localhost:5432/hexablock` |
+| `DATABASE_URL` | PostgreSQL connection used by the API, migrations and `npm run test:db` (required) | `postgresql://user:password@localhost:5432/hexablock` |
+| `JWT_SECRET` | Signs the session tokens (HS256); at least 32 random characters (required) | see `.env.example` |
+
+The API reads `.env` by itself when the file exists and stops at start when a required variable is missing. Sessions last 7 days.
 
 ## Running Tests
 
