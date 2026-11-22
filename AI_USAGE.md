@@ -199,6 +199,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose the routes `/progress` and `/progress/sync` over `/progress/me`, a missing `levelId` meaning the whole game (`null`) so Lines and Merge can leave it out, and an empty sync answering 200 with the saved progress, since the use case already allows it and refusing it would be a new rule. The member approved every name and accepted the additions the AI made without asking (the `label` parameter on the approved body helpers, the private fields `getProgress` and `syncProgress`, and the test names `TOKEN`, `ACTOR` and `sync`).
 - **Lessons or limitations:** The shape checks and the value checks are split on purpose: the adapter says whether `score` is a number, the domain says whether it is a whole number from 0, so a mark like `1.5` still answers 400 but with the domain's code (`INVALID_MARK`). The authorization aspect, not the controller, answers 401 without a session, so the end-to-end test had to wrap the use cases in it to prove that. A helper that was approved one branch earlier had to change in the next one, which a design up front for the whole layer could have avoided.
 
+### 16. Leaderboard over HTTP (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, fourth part. Expose `GetLeaderboard`, overall and per level, with the default and the cap of `limit`.
+- **Branch / PR:** `feat/leaderboard-endpoints`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with the leaderboard."
+- **Result:** `LeaderboardController` with `GET /api/v1/games/:gameId/leaderboard` and `GET /api/v1/games/:gameId/levels/:levelId/leaderboard`, both public. `toGetLeaderboardInput()` reads `?limit=`: missing means `DEFAULT_LEADERBOARD_LIMIT` (20), more than `MAX_LEADERBOARD_LIMIT` (100) or anything but whole digits answers 400; zero is left to the use case, which already refuses it. Token `GET_LEADERBOARD`; the controller is not registered until phase 4.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (81 modules, no violations), `test:cov` (224 tests passed), `test:e2e` (26 passed; the leaderboard tests run the real use case and games over 30 fake Lines players) and `build` all green. The checks ran in one command instead of the `verifier` agent, to spend less of the plan. Size: estimated ~75 lines of code, real 72; tests 195.
+- **Team changes:** The member chose one route for the overall leaderboard and one per level over a single route with `?levelId=`, and approved every name; the AI picked `WHOLE_NUMBER`, `toLimit`, the private field `getLeaderboard` and the test helper `linesBest` without asking.
+- **Lessons or limitations:** A query value can arrive as a list (`?limit=5&limit=6`), so the adapter types it as text or a list and refuses the list. Lint caught that the end-to-end test read the untyped response body; the assertions now go through `toHaveProperty`. A game without levels answers 422 on the per-level route, which is the `unsupported` code chosen in entry 13.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
