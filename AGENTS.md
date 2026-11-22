@@ -65,6 +65,39 @@ CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, depcruise, u
 - The branch is pushed to GitHub, then merged into `develop` with a merge commit. The team tests the work together on `develop`.
 - `main` only receives pull requests from `develop`, and a member reviews each one. GitHub does not enforce this on a private repository with the Free plan, so it is a team rule.
 - Only `main` is protected: never commit or merge straight to `main`; every change reaches it through a reviewed pull request. `develop` has no such rule.
+- Before the pending total for `main` grows past the guideline in "Pull request size", suggest opening the `develop → main` pull request.
+
+## Pull request size
+
+These sizes are guidelines, not hard limits. The team reviews the numbers as the project grows.
+
+Size is the number of changed lines (added plus deleted) in production code and config. It leaves out `test/` (reported apart, so nobody writes fewer tests to fit), `package-lock.json`, generated files and `*.md`.
+
+| Scope | S | M | L | Suggest |
+|---|---|---|---|---|
+| Branch into `develop` | ≤ 100 | ≤ 250 | ≤ 400 | above ~400, split the branch |
+| Pending total for `main` (`main...develop`) | — | — | ≤ 1000 | above ~1000, open the `develop → main` pull request first |
+
+Measure the real size with:
+
+```bash
+git diff --shortstat main...develop -- . ':!test' ':!package-lock.json' ':!*.md'   # code
+git diff --shortstat main...develop -- test                                        # tests, apart
+```
+
+When a plan is proposed, add a size estimate, and recommend the `develop → main` pull request when the pending total plus the estimate goes past ~1000:
+
+```text
+Size estimate
+| Layer         | Files | ~Lines |
+| domain        | 2     | 60     |
+| application   | 1     | 40     |
+| tests (apart) | 3     | 120    |
+Code total: ~100 → S
+Pending for main: 425 + 100 = 525 (guideline ~1000)
+```
+
+When the task is done, write one line with the estimate against the real size, so the team can calibrate. Initial setup, dependency changes and mass renames may go past the guideline; say so in the pull request description.
 
 ## Subagents (Claude Code)
 
