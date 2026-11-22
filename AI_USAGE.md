@@ -132,6 +132,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose a standalone level plus a repository over a catalog class, kept the rule that a level cannot change its order, and asked to delete the gap error until the use case needs one.
 - **Lessons or limitations:** PENDING
 
+### 10. Application layer: use cases, ports and two aspects (2026-11-21, César Reyes)
+
+- **Task:** Phase 2. Build the application layer from the design the member worked out in a design session: the use cases the assignment asks for (§5.2), the ports they need, and the aspects of §3.5, tested with in-memory fakes, with no HTTP and no database.
+- **Branch / PR:** `feat/application-layer`, merged into `develop`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Approve the names, save the note and start." The member first proposed the use cases and ports in the design session; the AI compared them with the assignment and the class notes.
+- **Result:** Seven generic use cases (`RegisterPlayer`, `Login`, `SyncProgress`, `GetProgress`, `GetLeaderboard`, `ListLevels`, `UpsertLevel`), each an `IUseCase<TInput, TOutput>` that finds the game through `GameCatalog`. Nine ports (`IPlayerRepository`, `IProgressRepository`, `ILevelRepository` with `nextRevision`, `ILeaderboardReader`, `IPasswordHasher`, `ITokenService`, `IClock`, `IIdGenerator`, `ILogger`). Two aspects with the Decorator pattern: `LoggingUseCaseDecorator` and `AuthorizationUseCaseDecorator<TInput extends IActorRequest, TOutput>`, plus `Actor` and the application errors. `UpsertLevel` now enforces orders without gaps and the next revision. Fakes in `test/fakes`, including a test game that is none of the real ones. README: use cases, ports, the Decorator pattern and the AOP section.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (66 modules, no violations), `test:cov` (154 tests passed, 99.5% line coverage of domain and application), `test:e2e` and `build` all green. No file in `src/application` imports `@nestjs` or reads the clock.
+- **Team changes:** The member decided: syncing and saving progress are one use case; a finished level's best result is what is kept, not a match left halfway (to discuss with the team); two aspects (logging and authorization) and no cache, because there is no measured performance problem; authorization is decided in the application layer and the interface adapters only build the `Actor`; passwords of 8 characters or more; on a leaderboard tie, whoever achieved the mark first goes first; unpublished levels are listed so the client hides them; no use case to list games for now; expected refusals are logged as warnings, not errors; login checks a decoy hash when the email is unknown, so its timing does not reveal which emails exist; an admin can also do what a player does; limits on the leaderboard size and on the marks per sync are left to the interface adapters. The member approved every name.
+- **Lessons or limitations:** PENDING
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
