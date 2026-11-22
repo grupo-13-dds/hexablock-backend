@@ -1,0 +1,21 @@
+# Local PostgreSQL for development and for `npm run test:db`. Start it with `docker compose up -d`.
+# The credentials are for a local machine only; real values never go to git.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: hexablock
+      POSTGRES_PASSWORD: hexablock
+      POSTGRES_DB: hexablock
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U hexablock']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
