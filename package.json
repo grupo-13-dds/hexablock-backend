@@ -21,7 +21,11 @@
     "test:unit": "vitest run --config vitest.config.ts",
     "test:e2e": "vitest run --config vitest.config.e2e.ts",
     "test:cov": "vitest run --config vitest.config.ts --coverage",
-    "prepare": "husky"
+    "test:db": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config vitest.config.db.ts",
+    "prepare": "husky",
+    "db:generate": "prisma generate",
+    "db:migrate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@nestjs/common": "12.5.0",

@@ -38,7 +38,8 @@ module.exports = {
     },
   ],
   options: {
-    doNotFollow: { path: 'node_modules' },
+    // The Prisma client is generated code with its own internal cycles: check imports into it, not inside it.
+    doNotFollow: { path: ['node_modules', '^src/infrastructure/persistence/generated/'] },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
     enhancedResolveOptions: {
