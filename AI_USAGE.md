@@ -252,7 +252,7 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Result:** `.claude/agents/extensibility-reviewer.md` keeps `model: sonnet` and gets `effort: high`; `.claude/agents/verifier.md` changes from `model: sonnet` to `model: haiku` and gets `effort: high`. The aliases always point to the newest model of each family (today Sonnet 5.5 and Haiku 5.5).
 - **Verification:** `git diff .claude/agents` shows the three frontmatter lines. Neither agent has been run with the new settings yet.
 - **Team changes:** The member kept the reviewer on Sonnet because it reasons about the layer rules, and accepted Haiku for the verifier because it only runs the checks and reports. The member turned down the rest of the `/doctor` cleanup: the duplicate skill backup and the unused connectors were left as they are.
-- **Lessons or limitations:** The verifier reports command output, so a cheaper model fits it; the reviewer judges design, so it stays on the stronger model. Whether Haiku reads long test output as well as Sonnet is still unchecked until the next task that uses the verifier.
+- **Lessons or limitations:** The verifier reports command output, so a cheaper model fits it; the reviewer judges design, so it stays on the stronger model. A first run on Haiku ran the seven checks, and its numbers matched the logs on disk: 85 modules with no violations, 243 unit and 47 end-to-end tests passed, 98.95% statement coverage. It took about 52 seconds and 18k tokens.
 
 ## Critical evaluation
 
