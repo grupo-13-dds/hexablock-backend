@@ -188,6 +188,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose hand-written shape checks over class-validator, so no dependency was added; `/api/v1/auth/register` and `/api/v1/auth/login` over REST resources such as `/players` and `/sessions`; and the prefix as a constant in each controller over a global prefix, so the end-to-end tests hit the real routes. The member approved every name and accepted three the AI picked without asking (`isJsonArray`, the private fields `registerPlayer` and `logIn`, and the test constant `ANA`).
 - **Lessons or limitations:** The estimate was too high (~140 lines, real 88), because the domain and the use cases already check the values and the adapter only checks the shape. Hand-written checks need care with types: `Array.isArray` does not narrow readonly arrays away, so a small type guard was needed. Without class-validator, Swagger in phase 4 will need the request shapes described on their own.
 
+### 15. Progress over HTTP (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, third part. Expose `GetProgress` and `SyncProgress` as REST endpoints, with the cap on marks per sync.
+- **Branch / PR:** `feat/progress-endpoints`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with the progress branch."
+- **Result:** `ProgressController` with `GET /api/v1/games/:gameId/progress` and `POST /api/v1/games/:gameId/progress/sync`, both 200 (a sync merges into the saved progress and creates nothing). `toSyncProgressInput()` reads `{ marks: [{ levelId?, metrics }] }`, refuses more than `MAX_MARKS_PER_SYNC` (100) marks, and its messages say where a problem is (`"marks[1].metrics.score" must be a number`). `json-body.ts` gained `arrayField()`, `nullableTextField()` and `numberField()`, and every helper takes an optional label for its message. Tokens `GET_PROGRESS` and `SYNC_PROGRESS`; the controller is not registered until phase 4.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (78 modules, no violations), `test:cov` (213 tests passed), `test:e2e` (18 passed; the progress tests run the real use cases and games inside the authorization aspect over in-memory ports) and `build` all green. Size: estimated ~125 lines of code, real 136; tests 374.
+- **Team changes:** The member chose the routes `/progress` and `/progress/sync` over `/progress/me`, a missing `levelId` meaning the whole game (`null`) so Lines and Merge can leave it out, and an empty sync answering 200 with the saved progress, since the use case already allows it and refusing it would be a new rule. The member approved every name and accepted the additions the AI made without asking (the `label` parameter on the approved body helpers, the private fields `getProgress` and `syncProgress`, and the test names `TOKEN`, `ACTOR` and `sync`).
+- **Lessons or limitations:** The shape checks and the value checks are split on purpose: the adapter says whether `score` is a number, the domain says whether it is a whole number from 0, so a mark like `1.5` still answers 400 but with the domain's code (`INVALID_MARK`). The authorization aspect, not the controller, answers 401 without a session, so the end-to-end test had to wrap the use cases in it to prove that. A helper that was approved one branch earlier had to change in the next one, which a design up front for the whole layer could have avoided.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
