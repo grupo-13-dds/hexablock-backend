@@ -163,8 +163,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "We won't wait for the pull request: we work in a main branch for this phase, with sub-branches merged into it, and merge it into `develop` once the pull request is accepted."
 - **Result:** One bullet in the "Branches" section of `AGENTS.md`: while a `develop → main` pull request is open, new work may go to an integration branch from `develop`; short branches start from it and merge back into it, and it merges into `develop` once that pull request is accepted. The AI pointed out why: PR #6's head is `develop`, so any merge into `develop` would grow the pull request under review.
 - **Verification:** Documentation only; no code changed. `git diff` shows one added line in `AGENTS.md`.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** The member chose to keep working instead of waiting for the review, in one integration branch for the phase with short branches merged into it, and asked for an English, meaningful name; the member chose `feat/interface-adapters` over `feat/phase-3`, the short wording of the rule, and the branch name `docs/integration-branch`. The member will tell the team, since the flow is a team rule.
+- **Lessons or limitations:** The branch rule written in entry 7 only covered one case, a branch per feature merged into `develop`, and did not foresee a pull request under review whose head is `develop`. The integration branch has a cost: the team cannot test this work together on `develop` until the pull request is accepted, and changes asked in that review have to be merged from `develop` into the integration branch.
 
 ### 13. HTTP errors and the request actor (2026-11-21, César Reyes)
 
@@ -174,8 +174,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Go on with the first branch: the actor from the token and the error kind mapping."
 - **Result:** `src/interface-adapters/http/` with `ERROR_STATUS` (validation 400, unauthenticated 401, forbidden 403, not-found 404, conflict 409, unsupported 422), `ErrorResponseFilter` (answers `{ code, message }`), `ActorGuard` (no header: anonymous; a header that is not `Bearer <token>` or a token that does not verify: 401) and the `@RequestActor()` parameter decorator. The filter is registered in `app.module.ts`; the guard waits for phase 4, when `ITokenService` and `IClock` have real implementations.
 - **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (70 modules, no violations), `test:cov` (171 tests passed), `test:e2e` (5 passed, 4 of them over HTTP with a test-only controller) and `build` all green. Size: estimated ~100 lines of code, real 106; tests 301.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** The member chose the status table (`unsupported` answers 422, so it is told apart from `validation`), the error body `{ code, message }`, a guard plus a parameter decorator over a class that each controller calls, a 401 for an `Authorization` header that is not `Bearer <token>`, the `/api/v1/games/:gameId/...` routes, the caps of phase 3 (leaderboard `limit` 20 by default and 100 at most, 100 marks per sync) and the folder `http/`, and approved every name. The member accepted three things the AI added without asking: the decorator fails with 500 when the guard did not run, a test-only `ProbeController`, and that this layer is tested but outside the coverage threshold.
+- **Lessons or limitations:** The token port did not say which error `verify` throws, so the adapter turns any of its errors into 401; that would also hide a bug in the real token service. The coverage threshold only measures `src/domain` and `src/application`, so the interface adapters depend on their own tests being written. A part that needs real implementations, like the guard, can be written and tested with fakes before phase 4 wires it.
 
 ### 14. Register and login over HTTP (2026-11-21, César Reyes)
 
@@ -185,8 +185,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Go on with the identity branch."
 - **Result:** `AuthController` with `POST /api/v1/auth/register` (201) and `POST /api/v1/auth/login` (200), both answering the session view. `API_V1` holds the route prefix. `objectBody()` and `textField()` in `http/json-body.ts` check only the shape of a body and throw `InvalidInputError` (400); the values are still checked by the domain and the use cases. `toRegisterPlayerInput()` and `toLoginInput()` turn a body into a use case input. The use cases reach the controller through the injection tokens `REGISTER_PLAYER` and `LOGIN`; the controller is not registered in `app.module.ts` until phase 4 provides the real ports. No new dependency: the member chose hand-written checks over class-validator.
 - **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (75 modules, no violations), `test:cov` (189 tests passed), `test:e2e` (12 passed; the auth tests run the real use cases over in-memory ports) and `build` all green. Size: estimated ~140 lines of code, real 88; tests 307.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** The member chose hand-written shape checks over class-validator, so no dependency was added; `/api/v1/auth/register` and `/api/v1/auth/login` over REST resources such as `/players` and `/sessions`; and the prefix as a constant in each controller over a global prefix, so the end-to-end tests hit the real routes. The member approved every name and accepted three the AI picked without asking (`isJsonArray`, the private fields `registerPlayer` and `logIn`, and the test constant `ANA`).
+- **Lessons or limitations:** The estimate was too high (~140 lines, real 88), because the domain and the use cases already check the values and the adapter only checks the shape. Hand-written checks need care with types: `Array.isArray` does not narrow readonly arrays away, so a small type guard was needed. Without class-validator, Swagger in phase 4 will need the request shapes described on their own.
 
 ## Critical evaluation
 
