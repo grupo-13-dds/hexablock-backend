@@ -78,14 +78,19 @@ Size is the number of changed lines (added plus deleted) in production code and 
 | Branch into `develop` | ≤ 100 | ≤ 250 | ≤ 400 | above ~400, split the branch |
 | Pending total for `main` (`main...develop`) | — | — | ≤ 1000 | above ~1000, open the `develop → main` pull request first |
 
-Measure the real size with:
+Size commands:
 
 ```bash
 git diff --shortstat main...develop -- . ':!test' ':!package-lock.json' ':!*.md'   # code
 git diff --shortstat main...develop -- test                                        # tests, apart
 ```
 
-When a plan is proposed, add a size estimate, and recommend the `develop → main` pull request when the pending total plus the estimate goes past ~1000:
+At the start of every task, before proposing the plan, the agent does these steps without being asked:
+
+1. Runs the size commands and reports the pending total for `main`.
+2. Adds a size estimate (example below).
+3. Proposes the branches: one branch if the estimate fits; past ~400, a split into branches merged one after the other; if the pending total plus the estimate goes past ~1000, the `develop → main` pull request first, and the next branch after it is accepted.
+
 
 ```text
 Size estimate
@@ -97,7 +102,7 @@ Code total: ~100 → S
 Pending for main: 425 + 100 = 525 (guideline ~1000)
 ```
 
-When the task is done, write one line with the estimate against the real size, so the team can calibrate. Initial setup, dependency changes and mass renames may go past the guideline; say so in the pull request description.
+When the task is done, the agent runs the size commands again and writes one line with the estimate against the real size, so the team can calibrate. Initial setup, dependency changes and mass renames may go past the guideline; say so in the pull request description.
 
 ## Subagents (Claude Code)
 
