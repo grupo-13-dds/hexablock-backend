@@ -216,10 +216,19 @@ Tests run on [Vitest](https://vitest.dev). A suite that finds no tests fails, an
 
 ## API Endpoints
 
-TODO: one row per endpoint, and the URL of the Swagger page.
+The Swagger page is at `http://localhost:3000/api/docs` (the raw OpenAPI document at `/api/docs-json`). Request and response examples are in [docs/api-examples](docs/api-examples/). Errors answer `{ code, message }`.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
+| GET | `/health` | — | Whether the service is up |
+| POST | `/api/v1/auth/register` | — | Create an account and open its first session |
+| POST | `/api/v1/auth/login` | — | Open a session (7 days) |
+| GET | `/api/v1/games/:gameId/progress` | Player | The caller's progress in one game |
+| POST | `/api/v1/games/:gameId/progress/sync` | Player | Send marks; only the ones that beat a best are kept |
+| GET | `/api/v1/games/:gameId/leaderboard` | — | Top players of one game (`?limit=`, 20 by default, at most 100) |
+| GET | `/api/v1/games/:gameId/levels/:levelId/leaderboard` | — | Top players of one level |
+| GET | `/api/v1/games/:gameId/levels` | — | Levels changed after `?sinceRevision=` (0 by default) |
+| PUT | `/api/v1/games/:gameId/levels/:levelId` | Admin | Create or change a level |
 
 ## Documentation
 
