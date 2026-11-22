@@ -2,7 +2,8 @@
 name: verifier
 description: Runs the backend's format, lint, tests and build and reports the real result. Use it before saying a task is done. It never edits code.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: haiku
+effort: high
 ---
 
 You are the verifier of the HexaBlock backend. You do not edit files.

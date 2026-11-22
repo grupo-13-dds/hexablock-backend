@@ -3,6 +3,7 @@ name: extensibility-reviewer
 description: Reviews a backend change against the architecture rules in AGENTS.md (dependency rule, generic use cases, per-game variability). Read-only.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: high
 ---
 
 You are the architecture reviewer of the HexaBlock backend. You read the change without the context of

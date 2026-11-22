@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite REST API (NestJS)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-12
+**Last updated:** 2026-11-22
 
 How the team used AI tools on this repository, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1). The game client keeps its own log in [hexablock-game/AI_USAGE.md](https://github.com/grupo-13-dds/hexablock-game/blob/main/AI_USAGE.md).
 
@@ -242,6 +242,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Verification:** The reviewer did not run the checks; they had run green before every merge into the integration branch (last run: 243 unit and 47 end-to-end tests). CI does not run on these branches, only on `develop`, `main` and pull requests. Size of the integration branch against `develop`: 733 lines of code and 1703 of tests.
 - **Team changes:** The member asked for the review, the push and the handoff note together at the end of the phase, and kept the merge into `develop` waiting for PR #6.
 - **Lessons or limitations:** A read-only reviewer that does not run the checks can raise doubts that a typecheck would settle, so its report has to be read together with the last real check run. Branches pushed outside `develop` and `main` get no CI, so the local checks are the only proof until the pull request.
+
+### 20. Subagent models and effort (2026-11-22, César Reyes)
+
+- **Task:** Run Claude Code's `/doctor` health check and act on its finding that both subagents used the same model.
+- **Branch / PR:** `chore/subagent-models`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Keep the extensibility-reviewer on the latest Sonnet at high effort; move the other one to the latest Haiku at high effort."
+- **Result:** `.claude/agents/extensibility-reviewer.md` keeps `model: sonnet` and gets `effort: high`; `.claude/agents/verifier.md` changes from `model: sonnet` to `model: haiku` and gets `effort: high`. The aliases always point to the newest model of each family (today Sonnet 5.5 and Haiku 5.5).
+- **Verification:** `git diff .claude/agents` shows the three frontmatter lines. Neither agent has been run with the new settings yet.
+- **Team changes:** The member kept the reviewer on Sonnet because it reasons about the layer rules, and accepted Haiku for the verifier because it only runs the checks and reports. The member turned down the rest of the `/doctor` cleanup: the duplicate skill backup and the unused connectors were left as they are.
+- **Lessons or limitations:** The verifier reports command output, so a cheaper model fits it; the reviewer judges design, so it stays on the stronger model. Whether Haiku reads long test output as well as Sonnet is still unchecked until the next task that uses the verifier.
 
 ## Critical evaluation
 
