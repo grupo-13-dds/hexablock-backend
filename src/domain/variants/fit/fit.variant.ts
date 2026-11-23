@@ -6,19 +6,19 @@ import { GameId } from '../../shared/game-id.js';
 import { GameVariant } from '../game-variant.js';
 
 /**
- * Hexa Fit: levels with stars (assignment §1.5). The client records 1 to 3 stars and the time
- * of each won level (game spec FIT-12, FIT-14).
- * - In a level, more stars win, then less time.
+ * Hexa Fit: levels with stars (assignment §1.5). The client records 1 to 3 stars for each won level
+ * (game spec FIT-12, FIT-14). The time is optional, because the game client does not keep it yet.
+ * - In a level, more stars win; with equal stars, a mark with time beats one without, then less time wins.
  * - Overall, more stars added up win, then more levels won.
  * Its level content is not validated yet: the format is still to be agreed.
  */
-export const HEXA_FIT = new GameVariant(
-  GameId.of('hexa-fit'),
+export const FIT = new GameVariant(
+  GameId.of('fit'),
   'Hexa Fit',
   new LevelStarsProgressModel(
     MetricSchema.of([
       { metric: 'stars', min: 1, max: 3 },
-      { metric: 'elapsedMs', min: 0 },
+      { metric: 'elapsedMs', min: 0, optional: true },
     ]),
     Ranking.by(desc('stars'), asc('elapsedMs')),
     Ranking.by(desc('stars'), desc('levels')),

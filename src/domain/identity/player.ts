@@ -10,7 +10,7 @@ export class InvalidPlayerError extends DomainError {
   }
 }
 
-/** A flat copy of a player's state, for persistence (Memento). It holds no behavior. */
+/** A flat copy of a player's state, for persistence. It holds no behavior. */
 export interface PlayerSnapshot {
   readonly id: string;
   readonly email: string;

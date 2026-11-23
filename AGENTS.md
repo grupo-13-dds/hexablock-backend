@@ -37,7 +37,7 @@ Node.js 26 (see `.nvmrc`), npm.
 | `npm run test:cov` | Unit tests with coverage; fails below 80% in `src/domain` and `src/application` |
 | `npm run build` | Compile to `dist/` |
 
-CI (`.github/workflows/ci.yml`) runs commitlint, format check, lint, typecheck, depcruise, unit tests with coverage, e2e tests and build on every pull request. A commit hook (husky) runs commitlint locally.
+CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, depcruise, unit tests with coverage, e2e tests and build on every pull request and on every push to `develop` and `main`; commitlint runs on pull requests. A commit hook (husky) runs commitlint locally.
 
 ## Hard rules
 
@@ -54,6 +54,55 @@ CI (`.github/workflows/ci.yml`) runs commitlint, format check, lint, typecheck, 
 - Interfaces take an `I` prefix; type parameters are `T` plus their role (`TInput`, `TOutput`).
 - Tests are named `should_[expected]_when_[condition]` and written in Arrange–Act–Assert.
 - Log AI use in `AI_USAGE.md` in the same commit as the change it describes.
+
+## Branches
+
+```text
+<type>/<topic> ──push, then merge──▶ develop ──pull request + review──▶ main
+```
+
+- Each feature or fix gets its own branch from `develop`, named `<type>/<topic>` with a Conventional Commits type (for example `refactor/game-and-level-ids`).
+- The branch is pushed to GitHub, then merged into `develop` with a merge commit. The team tests the work together on `develop`.
+- `main` only receives pull requests from `develop`, and a member reviews each one. GitHub does not enforce this on a private repository with the Free plan, so it is a team rule.
+- Only `main` is protected: never commit or merge straight to `main`; every change reaches it through a reviewed pull request. `develop` has no such rule.
+- Before the pending total for `main` grows past the guideline in "Pull request size", suggest opening the `develop → main` pull request.
+
+## Pull request size
+
+These sizes are guidelines, not hard limits. The team reviews the numbers as the project grows.
+
+Size is the number of changed lines (added plus deleted) in production code and config. It leaves out `test/` (reported apart, so nobody writes fewer tests to fit), `package-lock.json`, generated files and `*.md`.
+
+| Scope | S | M | L | Suggest |
+|---|---|---|---|---|
+| Branch into `develop` | ≤ 100 | ≤ 250 | ≤ 400 | above ~400, split the branch |
+| Pending total for `main` (`main...develop`) | — | — | ≤ 1000 | above ~1000, open the `develop → main` pull request first |
+
+Size commands:
+
+```bash
+git diff --shortstat main...develop -- . ':!test' ':!package-lock.json' ':!*.md'   # code
+git diff --shortstat main...develop -- test                                        # tests, apart
+```
+
+At the start of every task, before proposing the plan, the agent does these steps without being asked:
+
+1. Runs the size commands and reports the pending total for `main`.
+2. Adds a size estimate (example below).
+3. Proposes the branches: one branch if the estimate fits; past ~400, a split into branches merged one after the other; if the pending total plus the estimate goes past ~1000, the `develop → main` pull request first, and the next branch after it is accepted.
+
+
+```text
+Size estimate
+| Layer         | Files | ~Lines |
+| domain        | 2     | 60     |
+| application   | 1     | 40     |
+| tests (apart) | 3     | 120    |
+Code total: ~100 → S
+Pending for main: 425 + 100 = 525 (guideline ~1000)
+```
+
+When the task is done, the agent runs the size commands again and writes one line with the estimate against the real size, so the team can calibrate. Initial setup, dependency changes and mass renames may go past the guideline; say so in the pull request description.
 
 ## Subagents (Claude Code)
 

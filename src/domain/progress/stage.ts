@@ -1,24 +1,24 @@
-import { LevelNumber } from '../shared/level-number.js';
+import { LevelId } from '../shared/level-id.js';
 
 /**
  * Where a mark was made: the whole game (`overall`) or one level.
- * Lines and Merge only have `overall`; Fit has one stage per level, plus an `overall` the server computes.
+ * Lines and Merge only have `overall`; Fit and Sort have one stage per level, plus an `overall` the server computes.
  * Immutable and compared by value.
  */
 export class Stage {
-  private constructor(private readonly level: LevelNumber | null) {}
+  private constructor(private readonly level: LevelId | null) {}
 
   static overall(): Stage {
     return new Stage(null);
   }
 
-  static level(number: LevelNumber): Stage {
-    return new Stage(number);
+  static level(id: LevelId): Stage {
+    return new Stage(id);
   }
 
-  /** Rebuilds a stage from its snapshot: a level number, or `null` for `overall`. */
-  static restore(level: number | null): Stage {
-    return level === null ? Stage.overall() : Stage.level(LevelNumber.of(level));
+  /** Rebuilds a stage from its snapshot: a level id, or `null` for `overall`. */
+  static restore(level: string | null): Stage {
+    return level === null ? Stage.overall() : Stage.level(LevelId.of(level));
   }
 
   isLevel(): boolean {
@@ -29,12 +29,12 @@ export class Stage {
     return this.key() === other.key();
   }
 
-  /** A text key, unique per stage, for maps: `overall` or `level:3`. */
+  /** A text key, unique per stage, for maps: `overall` or `level:<id>`. */
   key(): string {
-    return this.level === null ? 'overall' : `level:${String(this.level.toNumber())}`;
+    return this.level === null ? 'overall' : `level:${this.level.toString()}`;
   }
 
-  toSnapshot(): number | null {
-    return this.level === null ? null : this.level.toNumber();
+  toSnapshot(): string | null {
+    return this.level === null ? null : this.level.toString();
   }
 }

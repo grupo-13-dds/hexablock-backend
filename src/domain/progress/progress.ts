@@ -3,7 +3,7 @@ import { GameId } from '../shared/game-id.js';
 import { PlayerId } from '../shared/player-id.js';
 import type { IProgressModel } from './i-progress-model.js';
 import { Mark } from './mark.js';
-import type { MetricValues } from './metric.js';
+import type { MetricValues } from './metric-name.js';
 import { PersonalBest } from './personal-best.js';
 import { Stage } from './stage.js';
 
@@ -19,14 +19,14 @@ export interface StageMark {
   readonly mark: Mark;
 }
 
-/** A flat copy of one personal best, for persistence. `level` is `null` for the overall stage. */
+/** A flat copy of one personal best, for persistence. `level` is the level id, or `null` for the overall stage. */
 export interface PersonalBestSnapshot {
-  readonly level: number | null;
+  readonly level: string | null;
   readonly metrics: MetricValues;
   readonly achievedAt: Date;
 }
 
-/** A flat copy of a progress, for persistence (Memento). It holds no behavior. */
+/** A flat copy of a progress, for persistence. It holds no behavior. */
 export interface ProgressSnapshot {
   readonly playerId: string;
   readonly gameId: string;
