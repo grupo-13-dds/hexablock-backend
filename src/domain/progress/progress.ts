@@ -31,6 +31,8 @@ export interface ProgressSnapshot {
   readonly playerId: string;
   readonly gameId: string;
   readonly bests: readonly PersonalBestSnapshot[];
+  /** How many times it was saved; 0 for a progress never saved. See `Progress.version`. */
+  readonly version: number;
 }
 
 /**
@@ -42,19 +44,26 @@ export interface ProgressSnapshot {
  * - a best never gets worse: only a strictly better mark replaces it, whatever order the marks arrive in;
  * - every best was admitted by the game's progress model;
  * - when the model computes an overall mark, the overall best equals that computation.
+ *
+ * It also carries the version it was read with. It is no business rule: the repository compares it
+ * on save to notice that another save of the same progress came first.
  */
 export class Progress {
   private constructor(
     private readonly playerId: PlayerId,
     private readonly gameId: GameId,
     private readonly bests: Map<string, PersonalBest>,
+    private readonly version: number,
   ) {}
 
   static start(playerId: PlayerId, gameId: GameId): Progress {
-    return new Progress(playerId, gameId, new Map());
+    return new Progress(playerId, gameId, new Map(), 0);
   }
 
   static restore(snapshot: ProgressSnapshot): Progress {
+    if (!Number.isInteger(snapshot.version) || snapshot.version < 0) {
+      throw new InvalidProgressError('the version must be a whole number from 0');
+    }
     const bests = new Map<string, PersonalBest>();
     for (const best of snapshot.bests) {
       const stage = Stage.restore(best.level);
@@ -63,7 +72,12 @@ export class Progress {
       }
       bests.set(stage.key(), new PersonalBest(stage, Mark.of(best.metrics), best.achievedAt));
     }
-    return new Progress(PlayerId.of(snapshot.playerId), GameId.of(snapshot.gameId), bests);
+    return new Progress(
+      PlayerId.of(snapshot.playerId),
+      GameId.of(snapshot.gameId),
+      bests,
+      snapshot.version,
+    );
   }
 
   /**
@@ -117,6 +131,7 @@ export class Progress {
         metrics: best.mark.toValues(),
         achievedAt: best.achievedAt(),
       })),
+      version: this.version,
     };
   }
 }

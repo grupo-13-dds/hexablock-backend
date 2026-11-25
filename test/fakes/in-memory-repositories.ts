@@ -16,6 +16,7 @@ import type {
 import type { ILevelRepository } from '../../src/application/ports/i-level-repository.js';
 import type { IPlayerRepository } from '../../src/application/ports/i-player-repository.js';
 import type { IProgressRepository } from '../../src/application/ports/i-progress-repository.js';
+import { ConcurrentUpdateError } from '../../src/application/shared/application-error.js';
 
 export class InMemoryPlayerRepository implements IPlayerRepository {
   private readonly byEmail = new Map<string, PlayerSnapshot>();
@@ -49,9 +50,13 @@ export class InMemoryProgressRepository implements IProgressRepository {
     return Promise.resolve(snapshot === undefined ? null : Progress.restore(snapshot));
   }
 
+  /** Like the database: the save must carry the stored version, and it stores the next one. */
   save(progress: Progress): Promise<void> {
     const snapshot = progress.toSnapshot();
-    this.stored.set(key(snapshot.playerId, snapshot.gameId), snapshot);
+    const id = key(snapshot.playerId, snapshot.gameId);
+    const storedVersion = this.stored.get(id)?.version ?? 0;
+    if (snapshot.version !== storedVersion) return Promise.reject(new ConcurrentUpdateError());
+    this.stored.set(id, { ...snapshot, version: snapshot.version + 1 });
     return Promise.resolve();
   }
 }

@@ -1,0 +1,77 @@
+// Database schema of HexaBlock Suite. Tables and columns use snake_case; the generated client uses camelCase.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/infrastructure/persistence/generated"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PLAYER
+  ADMIN
+}
+
+/// One player account. Emails and usernames are unique, so two registrations at once cannot both win.
+model Player {
+  id           String         @id
+  email        String         @unique
+  username     String         @unique
+  passwordHash String         @map("password_hash")
+  role         Role
+  registeredAt DateTime       @map("registered_at") @db.Timestamptz(3)
+  bests        PersonalBest[]
+  progresses   Progress[]
+
+  @@map("players")
+}
+
+/// One progress: a player in one game, with the version of its last save. A save names the version it
+/// read, so of two syncs at once only the first one is saved and the other one is retried.
+model Progress {
+  playerId String @map("player_id")
+  gameId   String @map("game_id")
+  version  Int
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, gameId])
+  @@map("progresses")
+}
+
+/// One personal best: a player's best mark in one stage of one game. `level_id` null is the overall stage.
+/// The metrics are a JSON object, because each game declares its own metrics.
+model PersonalBest {
+  id         Int      @id @default(autoincrement())
+  playerId   String   @map("player_id")
+  gameId     String   @map("game_id")
+  levelId    String?  @map("level_id")
+  metrics    Json
+  achievedAt DateTime @map("achieved_at") @db.Timestamptz(3)
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([playerId, gameId])
+  @@index([gameId, levelId])
+  @@map("personal_bests")
+}
+
+/// One level of one game. Two admins saving at once cannot take the same order or revision.
+model Level {
+  gameId     String   @map("game_id")
+  levelId    String   @map("level_id")
+  order      Int
+  title      String
+  difficulty Int
+  published  Boolean
+  content    Json
+  revision   Int
+  updatedAt  DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@id([gameId, levelId])
+  @@unique([gameId, order])
+  @@unique([gameId, revision])
+  @@map("levels")
+}

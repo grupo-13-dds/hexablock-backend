@@ -16,6 +16,23 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # A throwaway PostgreSQL for the database tests; its credentials only live inside this job.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: hexablock
+          POSTGRES_PASSWORD: hexablock
+          POSTGRES_DB: hexablock
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hexablock"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://hexablock:hexablock@localhost:5432/hexablock
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,6 +69,12 @@ jobs:
 
       - name: End-to-end tests
         run: npm run test:e2e
+
+      - name: Database migrations
+        run: npm run db:migrate
+
+      - name: Database tests (Prisma repositories)
+        run: npm run test:db
 
       - name: Build
         run: npm run build

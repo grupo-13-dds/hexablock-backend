@@ -254,6 +254,61 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member kept the reviewer on Sonnet because it reasons about the layer rules, and accepted Haiku for the verifier because it only runs the checks and reports. The member turned down the rest of the `/doctor` cleanup: the duplicate skill backup and the unused connectors were left as they are.
 - **Lessons or limitations:** The verifier reports command output, so a cheaper model fits it; the reviewer judges design, so it stays on the stronger model. A first run on Haiku ran the seven checks, and its numbers matched the logs on disk: 85 modules with no violations, 243 unit and 47 end-to-end tests passed, 98.95% statement coverage. It took about 52 seconds and 18k tokens.
 
+### 21. PostgreSQL persistence with Prisma (2026-11-22, César Reyes)
+
+- **Task:** Store players, progress and levels in PostgreSQL behind the four persistence ports.
+- **Branch / PR:** `feat/postgres-persistence`, merged into `feat/infrastructure` (integration branch of phase 4, from `feat/interface-adapters`)
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Start phase 4: measure, propose the branches, and ask before each dependency and each name."
+- **Result:** Prisma 7.10.1 with the `pg` driver adapter; schema and first migration for `players`, `personal_bests` and `levels`, with the unique keys the ports ask for (email, username, `(gameId, levelId)`, `(gameId, order)`, `(gameId, revision)`). Metrics and level content are JSONB, because each game declares its own. Repositories in `src/infrastructure/persistence/`; JSON read back is checked into the domain types without casts. A second registration that loses the race gets `EMAIL_ALREADY_REGISTERED` or `USERNAME_TAKEN`. `docker-compose.yml`, `npm run db:migrate`, `npm run test:db` and a PostgreSQL service in CI.
+- **Verification:** Format, lint, typecheck, depcruise, unit tests (coverage 99%), e2e tests and build passed locally. The `test:db` suite did **not** run: the machine has no Docker or PostgreSQL, and CI does not run on these branches. Size: 434 lines of code (estimate ~390), 444 of tests.
+- **Team changes:** The member chose Prisma over Kysely, Docker Compose over testcontainers or a local install, and the layout of `AGENTS.md` (repositories in `src/infrastructure/`) over the design draft that put them with the interface adapters. The member approved the two Prisma install scripts that npm blocked.
+- **Lessons or limitations:** Prisma 7 needs a separate driver adapter and no longer reads `.env` by itself, so the scripts load it with `node --env-file-if-exists`. The generated client has internal import cycles, so dependency-cruiser checks imports into it but does not follow them. `npm audit` reports 3 high alerts in `effect`, which comes with the Prisma CLI and does not handle user data. Two syncs of the same player at once could lose an improvement (the last save won); entry 25 fixes it.
+
+### 22. JWT, password hashing, clock, ids and logger (2026-11-22, César Reyes)
+
+- **Task:** Real implementations of `ITokenService`, `IPasswordHasher`, `IClock`, `IIdGenerator` and `ILogger`.
+- **Branch / PR:** `feat/jwt-and-hashing`, merged into `feat/infrastructure`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Do everything that needs no design decision from me; ask about the rest."
+- **Result:** `JwtTokenService` signs HS256 tokens with the player id and role, valid 7 days, using the time the caller gives; `verify` throws a plain `Error` that `ActorGuard` turns into 401, and the secret must have at least 32 characters. `BcryptPasswordHasher` uses bcryptjs at cost 12. `SystemClock`, `UuidIdGenerator` (Node's `crypto`) and `JsonLineLogger` (one JSON line per entry) need no library.
+- **Verification:** 23 unit tests for these adapters (expired token, other secret, missing role or id, anonymous actor); every check passed locally. Size: 139 lines of code (estimate ~110), 214 of tests.
+- **Team changes:** The member set the session length to 7 days (no refresh token) and picked bcryptjs over native bcrypt and scrypt. The member first picked `jose`, then switched to `@nestjs/jwt` once it was clear that `jose` is async only and would change the `ITokenService` port.
+- **Lessons or limitations:** A library choice can force a port change; it has to be checked before installing, not after. bcrypt reads only the first 72 bytes of a password.
+
+### 23. Composition root (2026-11-22, César Reyes)
+
+- **Task:** Wire the four controllers to the real adapters and start the API from the environment.
+- **Branch / PR:** `feat/app-wiring`, merged into `feat/infrastructure`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) as in entry 22.
+- **Result:** `AppModule.register(config)` builds each adapter once, wraps every use case in the logging aspect, and also in the authorization aspect when it needs a session (`PLAYER` for progress, `ADMIN` for saving a level), and registers `ActorGuard` as `APP_GUARD` with `useFactory`. `main.ts` loads `.env` when it exists and stops at start when `DATABASE_URL` or `JWT_SECRET` is missing.
+- **Verification:** A new e2e suite starts the real module without a database (401, 403, 404 and 400 answers), and `test/db/app.db-spec.ts` replays the success examples of `docs/api-examples/` over PostgreSQL, JWT and bcrypt (not run yet, as in entry 21). A manual start of the built API answered `/health` and a 401 without a token. Size: 174 lines of code (estimate ~130), 297 of tests.
+- **Team changes:** The member accepted the config as a parameter of the module, so tests start the real wiring without environment variables. No endpoint creates an admin; the member chose a seed script, still to build.
+- **Lessons or limitations:** Prisma connects on the first query, so the wiring can be tested without a database as long as the request is refused before a repository runs. An unexpected error, such as a database that does not answer, still gets Nest's default 500 body instead of `{ code, message }`.
+
+### 24. Swagger page from a hand-written OpenAPI document (2026-11-22, César Reyes)
+
+- **Task:** Publish the API description, although the request bodies have no DTO classes.
+- **Branch / PR:** `feat/swagger-docs`, merged into `feat/infrastructure`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Use the option you recommend; DTOs stay as a future improvement."
+- **Result:** `@nestjs/swagger` 12.1.2 serves `src/infrastructure/docs/openapi.document.ts` at `/api/docs` (JSON at `/api/docs-json`). Limits come from the constants of the adapters, so they cannot drift. The README lists every endpoint. The install script of `@scarf/scarf` (install analytics) is denied.
+- **Verification:** An e2e test compares the documented paths with the routes Swagger scans from the controllers, and loads both pages; every check passed locally. Size: 297 lines of code (estimate ~120), 72 of tests.
+- **Team changes:** The member chose the hand-written document over decorators on the controllers, so phase 3 stays untouched, and left request and response DTOs as a future improvement that would only change the interface adapters and this file.
+- **Lessons or limitations:** The estimate missed by more than double: a full description of the bodies is long. A hand-written document can fall behind the bodies; the test catches missing or renamed routes but not a changed field.
+
+### 25. Level conflicts, syncs at the same time, and the first admin (2026-11-22, César Reyes)
+
+- **Task:** Close the three open points of phase 4: a level saved twice at once answered 500, two syncs of one player at once could lose an improvement, and no admin could be created.
+- **Branch / PR:** `fix/level-conflict`, `feat/progress-versioning` and `feat/seed-admin`, merged into `feat/infrastructure`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "The level case needs an error code; for two syncs at once, maybe idempotency helps; the admin comes from a seed script; DTOs stay for later."
+- **Result:** `LevelConflictError` (`LEVEL_CONFLICT`, 409) when the database rejects a level for its order or revision. `Progress` now carries the version it was read with, and a second migration adds the `progresses` table (filled from the bests already stored). The repository saves only when the version is unchanged, otherwise it throws `ConcurrentUpdateError`. A new aspect, `RetryOnConflictUseCaseDecorator`, runs the sync again up to 3 times; the `IProgressRepository` port documents the rule. `npm run db:seed-admin` gives ADMIN to the registered account in `ADMIN_EMAIL`. Swagger lists the two new 409 answers.
+- **Verification:** Every local check passed (281 unit and 55 e2e tests). The new database tests (two saves with the same version, two first saves) did not run yet, as in entry 21. Running the built seed script without variables printed its message and exited with code 1. Size: 27, 139 and 44 lines of code (estimates ~20, ~110, ~40); 7, 128 and 54 of tests.
+- **Team changes:** The member chose one error code for both level conflicts, a version with retry over accepting the loss or locking rows, and promoting an existing account over creating one from a password in the environment. The member raised idempotency for the sync problem.
+- **Lessons or limitations:** Idempotency (sending the same thing twice changes nothing) is not what lost the mark: that was a lost update, two different saves where the second overwrites the first. Idempotency is what makes the retry safe. The fix changed a port and the domain (`Progress` carries a version), which is why it waited for the member's choice.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -264,6 +319,7 @@ No code in this repository yet. The share will be computed from git: lines added
 
 | Entry | What the AI produced | How the team detected it | Correction |
 |---|---|---|---|
+| 22 | A choice of JWT libraries whose description of `jose` was cut off and contradicted itself, hiding that `jose` is async only | The AI noticed it after the member chose `jose`, and said so | Asked again with the real trade-off; the member chose `@nestjs/jwt` and the port stayed as it was |
 
 ### Team reflection
 

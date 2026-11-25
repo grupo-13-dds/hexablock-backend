@@ -174,18 +174,30 @@ The interface adapters only read the token and build the `Actor` (who makes the 
 ### Prerequisites
 
 - Node.js 26 (the version in `.nvmrc`) and npm.
-- TODO: the database, once the infrastructure layer adds it.
+- PostgreSQL 17. The simplest way is Docker: `docker-compose.yml` starts one with local-only credentials.
 
 ### Install and run
 
 ```bash
 git clone https://github.com/grupo-13-dds/hexablock-backend.git
 cd hexablock-backend
-npm ci
+npm ci                 # also generates the Prisma client
+cp .env.example .env   # local values
+docker compose up -d   # local PostgreSQL
+npm run db:migrate     # create the tables
 npm run start:dev
 ```
 
 The API listens on `http://localhost:3000`; `GET /health` answers `{"status":"ok"}`.
+
+### First admin
+
+No endpoint creates an admin. Register the account through the API, set its email in `ADMIN_EMAIL`, then:
+
+```bash
+npm run build
+npm run db:seed-admin   # gives ADMIN to the account in ADMIN_EMAIL; log in again to get an admin token
+```
 
 ## Environment Variables
 
@@ -194,6 +206,11 @@ Real values go in a local `.env` that is never committed; copy `.env.example` to
 | Variable | Purpose | Example |
 |---|---|---|
 | `PORT` | HTTP port the API listens on (default 3000) | `3000` |
+| `DATABASE_URL` | PostgreSQL connection used by the API, migrations and `npm run test:db` (required) | `postgresql://user:password@localhost:5432/hexablock` |
+| `JWT_SECRET` | Signs the session tokens (HS256); at least 32 random characters (required) | see `.env.example` |
+| `ADMIN_EMAIL` | Account that `npm run db:seed-admin` makes an admin (only for that command) | `ana@example.com` |
+
+The API reads `.env` by itself when the file exists and stops at start when a required variable is missing. Sessions last 7 days.
 
 ## Running Tests
 
@@ -202,16 +219,26 @@ npm run test:unit   # unit tests, no network or database (test/unit/)
 npm run test:e2e    # end-to-end tests over HTTP (test/e2e/)
 npm test            # both
 npm run test:cov    # unit tests with coverage
+npm run test:db     # Prisma repositories against PostgreSQL (test/db/); needs DATABASE_URL, migrated
 ```
 
-Tests run on [Vitest](https://vitest.dev). A suite that finds no tests fails, and coverage of `src/domain` and `src/application` must stay at 80% or more. TODO: integration tests against a real database, once it exists.
+Tests run on [Vitest](https://vitest.dev). A suite that finds no tests fails, and coverage of `src/domain` and `src/application` must stay at 80% or more. The database tests empty the tables they use, so point `DATABASE_URL` at a local database, never a shared one.
 
 ## API Endpoints
 
-TODO: one row per endpoint, and the URL of the Swagger page.
+The Swagger page is at `http://localhost:3000/api/docs` (the raw OpenAPI document at `/api/docs-json`). Request and response examples are in [docs/api-examples](docs/api-examples/). Errors answer `{ code, message }`.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
+| GET | `/health` | — | Whether the service is up |
+| POST | `/api/v1/auth/register` | — | Create an account and open its first session |
+| POST | `/api/v1/auth/login` | — | Open a session (7 days) |
+| GET | `/api/v1/games/:gameId/progress` | Player | The caller's progress in one game |
+| POST | `/api/v1/games/:gameId/progress/sync` | Player | Send marks; only the ones that beat a best are kept |
+| GET | `/api/v1/games/:gameId/leaderboard` | — | Top players of one game (`?limit=`, 20 by default, at most 100) |
+| GET | `/api/v1/games/:gameId/levels/:levelId/leaderboard` | — | Top players of one level |
+| GET | `/api/v1/games/:gameId/levels` | — | Levels changed after `?sinceRevision=` (0 by default) |
+| PUT | `/api/v1/games/:gameId/levels/:levelId` | Admin | Create or change a level |
 
 ## Documentation
 

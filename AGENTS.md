@@ -16,6 +16,8 @@ One folder per Clean Architecture layer. Subfolders inside each layer are **TBD*
 | `src/infrastructure/` | Infrastructure | Database, JWT, framework wiring, composition root (`app.module.ts`), entry point (`main.ts`) | everything inside |
 | `test/unit/` | — | Unit tests, mirroring `src/` | — |
 | `test/e2e/` | — | End-to-end tests over HTTP (`*.e2e-spec.ts`) | — |
+| `test/db/` | — | Tests of the Prisma repositories against a real PostgreSQL (`*.db-spec.ts`) | — |
+| `prisma/` | — | Database schema and migrations; the client is generated into `src/infrastructure/persistence/generated/` (not in git) | — |
 
 The project is ESM (NestJS 12 ships only ESM): relative imports end in `.js`, and tests run on Vitest (`vi.fn()`, not `jest.fn()`).
 
@@ -25,7 +27,11 @@ Node.js 26 (see `.nvmrc`), npm.
 
 | Command | What it does |
 |---|---|
-| `npm ci` | Install the exact dependency versions from `package-lock.json` |
+| `npm ci` | Install the exact dependency versions from `package-lock.json`, then generate the Prisma client |
+| `docker compose up -d` | Start the local PostgreSQL of `docker-compose.yml` |
+| `npm run db:migrate` | Apply the migrations in `prisma/migrations/` to `DATABASE_URL` (read from `.env`) |
+| `npm run db:generate` | Generate the Prisma client again after changing `prisma/schema.prisma` |
+| `npm run db:seed-admin` | After `npm run build`: give ADMIN to the registered account in `ADMIN_EMAIL` |
 | `npm run start:dev` | Run the API with reload on change (port `PORT`, default 3000) |
 | `npm run format` / `npm run format:check` | Format code with Prettier / check it |
 | `npm run lint` | ESLint, with the hard rules below turned into errors |
@@ -33,11 +39,12 @@ Node.js 26 (see `.nvmrc`), npm.
 | `npm run depcruise` | dependency-cruiser: fails when an import points outward |
 | `npm run test:unit` | Unit tests (Vitest); fails when no test is found |
 | `npm run test:e2e` | End-to-end tests (Vitest + supertest) |
+| `npm run test:db` | Database tests against `DATABASE_URL`, migrated; not part of `npm test` |
 | `npm test` | Unit, then end-to-end |
 | `npm run test:cov` | Unit tests with coverage; fails below 80% in `src/domain` and `src/application` |
 | `npm run build` | Compile to `dist/` |
 
-CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, depcruise, unit tests with coverage, e2e tests and build on every pull request and on every push to `develop` and `main`; commitlint runs on pull requests. A commit hook (husky) runs commitlint locally.
+CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, depcruise, unit tests with coverage, e2e tests, migrations plus database tests on a PostgreSQL service, and build on every pull request and on every push to `develop` and `main`; commitlint runs on pull requests. A commit hook (husky) runs commitlint locally.
 
 ## Hard rules
 
