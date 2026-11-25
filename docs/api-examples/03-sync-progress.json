@@ -1,0 +1,19 @@
+{
+  "title": "Sync Hexa Lines marks played offline: the best one is kept. Lines has no levels, so levelId is left out.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/games/lines/progress/sync",
+    "headers": { "Authorization": "Bearer token-for-player-1" },
+    "body": { "marks": [{ "metrics": { "score": 700 } }, { "metrics": { "score": 900 } }] }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "gameId": "lines",
+      "bests": [
+        { "levelId": null, "metrics": { "score": 900 }, "achievedAt": "2026-11-21T12:00:00.000Z" }
+      ],
+      "improved": [null]
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite REST API (NestJS)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-12
+**Last updated:** 2026-11-22
 
 How the team used AI tools on this repository, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1). The game client keeps its own log in [hexablock-game/AI_USAGE.md](https://github.com/grupo-13-dds/hexablock-game/blob/main/AI_USAGE.md).
 
@@ -154,6 +154,105 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member found 400 lines too small for the pending total for `main`, since that pull request gathers several branches, and chose about 1000 there while keeping 400 per branch. The member chose to leave tests out of the count, to keep the rule only in `AGENTS.md` (no script and no CI check), and to make it a recommendation, not a hard limit, because the team wants to evaluate it and it may change over the life of the repository. The member also chose to apply it after phase 2 and approved the branch name.
 - **Lessons or limitations:** One number does not fit both levels: a limit that suits a single branch is too tight for the pull request to `main`. Measuring the real history before choosing the numbers helped: two small refactors already added 425 lines, and after phase 2 the pending total was 1334, so the guideline recommended a pull request to `main` on the day it was written. The 100–400 figures come from industry studies, not from the course, so the team still has to check them against its own pull requests. Without a script or a CI check, the rule only works if the agent and the member remember to measure.
 - **Note (2026-11-21, branch `docs/pr-size-steps`):** The member pointed out that nobody should have to remember to measure. The section now lists three steps the agent does at the start of every task without being asked (run the size commands, estimate, propose the branches, splitting past ~400 and opening the `develop → main` pull request first past ~1000), and the agent measures again when the task is done. This still covers only work done by an agent; a `pre-push` hook was proposed for work done without one and is not decided.
+
+### 12. Integration branch while a pull request to `main` is open (2026-11-21, César Reyes)
+
+- **Task:** Keep working on phase 3 while PR #6 (`develop → main`) waits for review, without adding commits to that pull request.
+- **Branch / PR:** `docs/integration-branch`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "We won't wait for the pull request: we work in a main branch for this phase, with sub-branches merged into it, and merge it into `develop` once the pull request is accepted."
+- **Result:** One bullet in the "Branches" section of `AGENTS.md`: while a `develop → main` pull request is open, new work may go to an integration branch from `develop`; short branches start from it and merge back into it, and it merges into `develop` once that pull request is accepted. The AI pointed out why: PR #6's head is `develop`, so any merge into `develop` would grow the pull request under review.
+- **Verification:** Documentation only; no code changed. `git diff` shows one added line in `AGENTS.md`.
+- **Team changes:** The member chose to keep working instead of waiting for the review, in one integration branch for the phase with short branches merged into it, and asked for an English, meaningful name; the member chose `feat/interface-adapters` over `feat/phase-3`, the short wording of the rule, and the branch name `docs/integration-branch`. The member will tell the team, since the flow is a team rule.
+- **Lessons or limitations:** The branch rule written in entry 7 only covered one case, a branch per feature merged into `develop`, and did not foresee a pull request under review whose head is `develop`. The integration branch has a cost: the team cannot test this work together on `develop` until the pull request is accepted, and changes asked in that review have to be merged from `develop` into the integration branch.
+
+### 13. HTTP errors and the request actor (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, first part. Turn the errors of the domain and the application into HTTP responses, and build the `Actor` of each request from its token, before any real controller exists.
+- **Branch / PR:** `feat/http-errors-and-actor`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with the first branch: the actor from the token and the error kind mapping."
+- **Result:** `src/interface-adapters/http/` with `ERROR_STATUS` (validation 400, unauthenticated 401, forbidden 403, not-found 404, conflict 409, unsupported 422), `ErrorResponseFilter` (answers `{ code, message }`), `ActorGuard` (no header: anonymous; a header that is not `Bearer <token>` or a token that does not verify: 401) and the `@RequestActor()` parameter decorator. The filter is registered in `app.module.ts`; the guard waits for phase 4, when `ITokenService` and `IClock` have real implementations.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (70 modules, no violations), `test:cov` (171 tests passed), `test:e2e` (5 passed, 4 of them over HTTP with a test-only controller) and `build` all green. Size: estimated ~100 lines of code, real 106; tests 301.
+- **Team changes:** The member chose the status table (`unsupported` answers 422, so it is told apart from `validation`), the error body `{ code, message }`, a guard plus a parameter decorator over a class that each controller calls, a 401 for an `Authorization` header that is not `Bearer <token>`, the `/api/v1/games/:gameId/...` routes, the caps of phase 3 (leaderboard `limit` 20 by default and 100 at most, 100 marks per sync) and the folder `http/`, and approved every name. The member accepted three things the AI added without asking: the decorator fails with 500 when the guard did not run, a test-only `ProbeController`, and that this layer is tested but outside the coverage threshold.
+- **Lessons or limitations:** The token port did not say which error `verify` throws, so the adapter turns any of its errors into 401; that would also hide a bug in the real token service. The coverage threshold only measures `src/domain` and `src/application`, so the interface adapters depend on their own tests being written. A part that needs real implementations, like the guard, can be written and tested with fakes before phase 4 wires it.
+
+### 14. Register and login over HTTP (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, second part. Expose `RegisterPlayer` and `Login` as REST endpoints, checking the shape of the JSON body before the use case runs.
+- **Branch / PR:** `feat/auth-endpoints`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with the identity branch."
+- **Result:** `AuthController` with `POST /api/v1/auth/register` (201) and `POST /api/v1/auth/login` (200), both answering the session view. `API_V1` holds the route prefix. `objectBody()` and `textField()` in `http/json-body.ts` check only the shape of a body and throw `InvalidInputError` (400); the values are still checked by the domain and the use cases. `toRegisterPlayerInput()` and `toLoginInput()` turn a body into a use case input. The use cases reach the controller through the injection tokens `REGISTER_PLAYER` and `LOGIN`; the controller is not registered in `app.module.ts` until phase 4 provides the real ports. No new dependency: the member chose hand-written checks over class-validator.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (75 modules, no violations), `test:cov` (189 tests passed), `test:e2e` (12 passed; the auth tests run the real use cases over in-memory ports) and `build` all green. Size: estimated ~140 lines of code, real 88; tests 307.
+- **Team changes:** The member chose hand-written shape checks over class-validator, so no dependency was added; `/api/v1/auth/register` and `/api/v1/auth/login` over REST resources such as `/players` and `/sessions`; and the prefix as a constant in each controller over a global prefix, so the end-to-end tests hit the real routes. The member approved every name and accepted three the AI picked without asking (`isJsonArray`, the private fields `registerPlayer` and `logIn`, and the test constant `ANA`).
+- **Lessons or limitations:** The estimate was too high (~140 lines, real 88), because the domain and the use cases already check the values and the adapter only checks the shape. Hand-written checks need care with types: `Array.isArray` does not narrow readonly arrays away, so a small type guard was needed. Without class-validator, Swagger in phase 4 will need the request shapes described on their own.
+
+### 15. Progress over HTTP (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, third part. Expose `GetProgress` and `SyncProgress` as REST endpoints, with the cap on marks per sync.
+- **Branch / PR:** `feat/progress-endpoints`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with the progress branch."
+- **Result:** `ProgressController` with `GET /api/v1/games/:gameId/progress` and `POST /api/v1/games/:gameId/progress/sync`, both 200 (a sync merges into the saved progress and creates nothing). `toSyncProgressInput()` reads `{ marks: [{ levelId?, metrics }] }`, refuses more than `MAX_MARKS_PER_SYNC` (100) marks, and its messages say where a problem is (`"marks[1].metrics.score" must be a number`). `json-body.ts` gained `arrayField()`, `nullableTextField()` and `numberField()`, and every helper takes an optional label for its message. Tokens `GET_PROGRESS` and `SYNC_PROGRESS`; the controller is not registered until phase 4.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (78 modules, no violations), `test:cov` (213 tests passed), `test:e2e` (18 passed; the progress tests run the real use cases and games inside the authorization aspect over in-memory ports) and `build` all green. Size: estimated ~125 lines of code, real 136; tests 374.
+- **Team changes:** The member chose the routes `/progress` and `/progress/sync` over `/progress/me`, a missing `levelId` meaning the whole game (`null`) so Lines and Merge can leave it out, and an empty sync answering 200 with the saved progress, since the use case already allows it and refusing it would be a new rule. The member approved every name and accepted the additions the AI made without asking (the `label` parameter on the approved body helpers, the private fields `getProgress` and `syncProgress`, and the test names `TOKEN`, `ACTOR` and `sync`).
+- **Lessons or limitations:** The shape checks and the value checks are split on purpose: the adapter says whether `score` is a number, the domain says whether it is a whole number from 0, so a mark like `1.5` still answers 400 but with the domain's code (`INVALID_MARK`). The authorization aspect, not the controller, answers 401 without a session, so the end-to-end test had to wrap the use cases in it to prove that. A helper that was approved one branch earlier had to change in the next one, which a design up front for the whole layer could have avoided.
+
+### 16. Leaderboard over HTTP (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, fourth part. Expose `GetLeaderboard`, overall and per level, with the default and the cap of `limit`.
+- **Branch / PR:** `feat/leaderboard-endpoints`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with the leaderboard."
+- **Result:** `LeaderboardController` with `GET /api/v1/games/:gameId/leaderboard` and `GET /api/v1/games/:gameId/levels/:levelId/leaderboard`, both public. `toGetLeaderboardInput()` reads `?limit=`: missing means `DEFAULT_LEADERBOARD_LIMIT` (20), more than `MAX_LEADERBOARD_LIMIT` (100) or anything but whole digits answers 400; zero is left to the use case, which already refuses it. Token `GET_LEADERBOARD`; the controller is not registered until phase 4.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (81 modules, no violations), `test:cov` (224 tests passed), `test:e2e` (26 passed; the leaderboard tests run the real use case and games over 30 fake Lines players) and `build` all green. The checks ran in one command instead of the `verifier` agent, to spend less of the plan. Size: estimated ~75 lines of code, real 72; tests 195.
+- **Team changes:** The member chose one route for the overall leaderboard and one per level over a single route with `?levelId=`, and approved every name; the AI picked `WHOLE_NUMBER`, `toLimit`, the private field `getLeaderboard` and the test helper `linesBest` without asking.
+- **Lessons or limitations:** A query value can arrive as a list (`?limit=5&limit=6`), so the adapter types it as text or a list and refuses the list. Lint caught that the end-to-end test read the untyped response body; the assertions now go through `toHaveProperty`. A game without levels answers 422 on the per-level route, which is the `unsupported` code chosen in entry 13.
+
+### 17. Levels over HTTP (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, fifth part. Expose `ListLevels` and `UpsertLevel` as REST endpoints.
+- **Branch / PR:** `feat/levels-endpoints`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with levels."
+- **Result:** `LevelsController` with `GET /api/v1/games/:gameId/levels?sinceRevision=` (public; missing means 0, every level) and `PUT /api/v1/games/:gameId/levels/:levelId` (admins, decided by the authorization aspect; 200 whether the level was created or changed). `toUpsertLevelInput()` reads `{ order, title, difficulty, published, content }`, takes the level id from the URL and ignores one in the body. The query check moved to `http/query.ts` as `wholeNumberQuery()`, now shared with the leaderboard, and `json-body.ts` gained `booleanField()`. Tokens `LIST_LEVELS` and `UPSERT_LEVEL`; the controller is not registered until phase 4.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (85 modules, no violations), `test:cov` (243 tests passed), `test:e2e` (32 passed; an admin, a player and an anonymous caller over the real use cases and games) and `build` all green. Size: estimated ~110 lines of code, real 131; tests 296.
+- **Team changes:** The member chose `PUT` with the level id in the URL over `POST` with the id in the body, because sending the same level twice leaves it the same, and a missing `sinceRevision` meaning 0. The member approved every name and accepted what the AI decided without asking: a `levelId` in the body is ignored, the leaderboard parameter became `rawLimit`, and the private fields and test names.
+- **Lessons or limitations:** The estimate was low (~110, real 131) because moving the query check out of the leaderboard also changed that file. Sharing a helper as soon as a second caller needs it kept one rule for "a whole number in the URL" instead of two copies. Hexa Fit and Hexa Sort still accept any level content (`PendingLevelContentPolicy`), so the endpoint only checks that `content` is an object until the content format is agreed with the game client.
+
+### 18. API examples checked by a test (2026-11-21, César Reyes)
+
+- **Task:** Phase 3, last part. Write the API contract as JSON examples the game team can read, and make a test fail when the API stops answering what they say.
+- **Branch / PR:** `docs/api-examples`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Go on with the JSON examples of the contract."
+- **Result:** `docs/api-examples/` with 14 files, each `{ title, request, response }`: the 8 endpoints on their happy path and one error per kind (400, 401, 403, 404, 409, 422), all answering `{ code, message }`. `test/e2e/api-examples.e2e-spec.ts` wires every controller to the real use cases and games over in-memory ports, runs the examples in file order on the same app, and compares the exact status and body; it also fails when the folder holds a file it does not import. `tsconfig.json` got `resolveJsonModule`, so the test imports each file with its exact type.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (85 modules, no violations), `test:cov` (243 tests passed), `test:e2e` (47 passed, 15 of them from the examples) and `build` all green; `dist/` does not include `docs/`. The AI changed one example's status from 404 to 400 and the test failed on that file, then restored it. Size: estimated ~300 lines, real 234 (233 of JSON and 1 of `tsconfig.json`); test 232.
+- **Team changes:** The member chose `docs/api-examples/` over `test/contract/`, so the game team finds the examples with the documentation even though they count toward the pull request size; happy paths plus one error per kind over happy paths only; and importing the files with one line of `tsconfig.json` over reading them as `unknown`, so rule 5 holds in tests too. The member approved every name and accepted what the AI wrote without asking: the titles, the empty Fit level content, and the names inside the test.
+- **Lessons or limitations:** `JSON.parse` returns `any`, so reading a JSON file from disk clashes with rule 5; importing it lets TypeScript infer its type, at the cost of one import per file. The tokens and ids come from fakes and the leaderboard rows are seeded, because the in-memory leaderboard does not read synced progress; each title says so, and phase 4 has to keep the examples true with the real JWT and database. A test that passes on the first run proves little until it is seen failing.
+
+### 19. Phase 3 layer review before the pull request (2026-11-21, César Reyes)
+
+- **Task:** Check the whole of phase 3 against the architecture rules before it goes to `develop`, and publish its branches.
+- **Branch / PR:** `docs/ai-usage-phase-3-review`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5), with the `extensibility-reviewer` agent.
+- **Prompt:** (paraphrase) "Run the layer review, push the branches and update my handoff note."
+- **Result:** The reviewer read `git diff develop...feat/interface-adapters` and found nothing blocking: the adapters import only the application, the domain and Nest; no code branches on `gameId`; controllers reach use cases only through `IUseCase` and injection tokens; no `any`, `unknown` or casts; time comes through `IClock`; a new game needs no change in the adapters. Its two minor notes were already known or not a problem: the controllers, `ActorGuard` and the tokens are not wired in `app.module.ts` yet (phase 4), and `ERROR_STATUS` covers the domain kinds because `ApplicationErrorKind` includes them. The integration branch and its seven short branches were pushed to GitHub.
+- **Verification:** The reviewer did not run the checks; they had run green before every merge into the integration branch (last run: 243 unit and 47 end-to-end tests). CI does not run on these branches, only on `develop`, `main` and pull requests. Size of the integration branch against `develop`: 733 lines of code and 1703 of tests.
+- **Team changes:** The member asked for the review, the push and the handoff note together at the end of the phase, and kept the merge into `develop` waiting for PR #6.
+- **Lessons or limitations:** A read-only reviewer that does not run the checks can raise doubts that a typecheck would settle, so its report has to be read together with the last real check run. Branches pushed outside `develop` and `main` get no CI, so the local checks are the only proof until the pull request.
+
+### 20. Subagent models and effort (2026-11-22, César Reyes)
+
+- **Task:** Run Claude Code's `/doctor` health check and act on its finding that both subagents used the same model.
+- **Branch / PR:** `chore/subagent-models`, merged into `feat/interface-adapters`
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Keep the extensibility-reviewer on the latest Sonnet at high effort; move the other one to the latest Haiku at high effort."
+- **Result:** `.claude/agents/extensibility-reviewer.md` keeps `model: sonnet` and gets `effort: high`; `.claude/agents/verifier.md` changes from `model: sonnet` to `model: haiku` and gets `effort: high`. The aliases always point to the newest model of each family (today Sonnet 5.5 and Haiku 5.5).
+- **Verification:** `git diff .claude/agents` shows the three frontmatter lines. Neither agent has been run with the new settings yet.
+- **Team changes:** The member kept the reviewer on Sonnet because it reasons about the layer rules, and accepted Haiku for the verifier because it only runs the checks and reports. The member turned down the rest of the `/doctor` cleanup: the duplicate skill backup and the unused connectors were left as they are.
+- **Lessons or limitations:** The verifier reports command output, so a cheaper model fits it; the reviewer judges design, so it stays on the stronger model. A first run on Haiku ran the seven checks, and its numbers matched the logs on disk: 85 modules with no violations, 243 unit and 47 end-to-end tests passed, 98.95% statement coverage. It took about 52 seconds and 18k tokens.
 
 ## Critical evaluation
 

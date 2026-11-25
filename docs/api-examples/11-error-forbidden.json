@@ -1,0 +1,13 @@
+{
+  "title": "403 forbidden: a player tries an admin action.",
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/games/fit/levels/fit-2",
+    "headers": { "Authorization": "Bearer token-for-player-1" },
+    "body": { "order": 2, "title": "Second", "difficulty": 1, "published": false, "content": {} }
+  },
+  "response": {
+    "status": 403,
+    "body": { "code": "FORBIDDEN", "message": "This action needs the role ADMIN." }
+  }
+}

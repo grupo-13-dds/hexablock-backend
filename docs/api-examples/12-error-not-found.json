@@ -1,0 +1,8 @@
+{
+  "title": "404 not found: the game does not exist.",
+  "request": { "method": "GET", "path": "/api/v1/games/chess/leaderboard" },
+  "response": {
+    "status": 404,
+    "body": { "code": "UNKNOWN_GAME", "message": "There is no game \"chess\"." }
+  }
+}
