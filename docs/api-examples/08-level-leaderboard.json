@@ -1,0 +1,25 @@
+{
+  "title": "Leaderboard of one Hexa Fit level, public: more stars first. The entries come from two seeded players.",
+  "request": { "method": "GET", "path": "/api/v1/games/fit/levels/fit-1/leaderboard" },
+  "response": {
+    "status": 200,
+    "body": {
+      "gameId": "fit",
+      "levelId": "fit-1",
+      "entries": [
+        {
+          "position": 1,
+          "username": "ana",
+          "metrics": { "stars": 3, "elapsedMs": 40000 },
+          "achievedAt": "2026-11-20T18:00:00.000Z"
+        },
+        {
+          "position": 2,
+          "username": "ben",
+          "metrics": { "stars": 2, "elapsedMs": 55000 },
+          "achievedAt": "2026-11-20T18:00:00.000Z"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "title": "401 unauthenticated: this route needs a session and no token was sent.",
+  "request": { "method": "GET", "path": "/api/v1/games/lines/progress" },
+  "response": {
+    "status": 401,
+    "body": { "code": "NOT_AUTHENTICATED", "message": "This action needs a session." }
+  }
+}

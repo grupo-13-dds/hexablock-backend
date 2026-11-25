@@ -1,0 +1,29 @@
+{
+  "title": "An admin creates or changes a Hexa Fit level. The content format is still to be agreed with the game client, so content is empty here.",
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/games/fit/levels/fit-1",
+    "headers": { "Authorization": "Bearer admin-token" },
+    "body": {
+      "order": 1,
+      "title": "First steps",
+      "difficulty": 2,
+      "published": true,
+      "content": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "gameId": "fit",
+      "levelId": "fit-1",
+      "order": 1,
+      "title": "First steps",
+      "difficulty": 2,
+      "published": true,
+      "revision": 1,
+      "updatedAt": "2026-11-21T12:00:00.000Z",
+      "content": {}
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Overall leaderboard of Hexa Lines, public. The entries come from two seeded players.",
+  "request": { "method": "GET", "path": "/api/v1/games/lines/leaderboard?limit=2" },
+  "response": {
+    "status": 200,
+    "body": {
+      "gameId": "lines",
+      "levelId": null,
+      "entries": [
+        {
+          "position": 1,
+          "username": "ana",
+          "metrics": { "score": 900 },
+          "achievedAt": "2026-11-20T18:00:00.000Z"
+        },
+        {
+          "position": 2,
+          "username": "ben",
+          "metrics": { "score": 700 },
+          "achievedAt": "2026-11-20T18:00:00.000Z"
+        }
+      ]
+    }
+  }
+}
