@@ -1,6 +1,6 @@
 // Enforces the dependency rule of AGENTS.md: imports only point inward.
 // domain <- application <- interface-adapters <- infrastructure
-// (the persistence adapters also import the generated Prisma client type they adapt)
+// (the persistence adapters also import the generated Prisma client: its types and its error classes)
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -39,6 +39,17 @@ module.exports = {
         pathNot: '^src/interface-adapters/persistence/',
       },
       to: { path: '^src/infrastructure/persistence/generated/' },
+    },
+    {
+      name: 'controllers-do-not-know-persistence',
+      comment:
+        'Only the composition root wires the repositories: the rest of the interface adapters reach them through the application ports, never by importing src/interface-adapters/persistence/.',
+      severity: 'error',
+      from: {
+        path: '^src/interface-adapters/',
+        pathNot: '^src/interface-adapters/persistence/',
+      },
+      to: { path: '^src/interface-adapters/persistence/' },
     },
     {
       name: 'no-circular',

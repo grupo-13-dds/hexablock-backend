@@ -153,6 +153,16 @@ describe('FitLevelContentPolicy', () => {
       reason: '"brackets" needs four whole numbers',
     },
     {
+      name: 'a_bracket_is_too_large_to_be_read_exactly',
+      content: fit01With('brackets', { ...BRACKETS, secondTimeLimitSeconds: 1e20 }),
+      reason: '"brackets" needs four whole numbers',
+    },
+    {
+      name: 'a_cell_is_too_large_to_be_read_exactly',
+      content: fit01With('figure', [[2 ** 53, 0]]),
+      reason: 'a cell of "figure" must be [q, r] with whole numbers',
+    },
+    {
       // Game spec FIT-02: the minimum moves are at least the number of pieces.
       name: 'the_minimum_moves_are_below_the_pieces',
       content: fit01With('brackets', { ...BRACKETS, minimumMoves: 1 }),

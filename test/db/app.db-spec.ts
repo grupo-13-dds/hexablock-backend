@@ -116,7 +116,7 @@ describe('API over PostgreSQL', () => {
       .post('/api/v1/games/merge/progress/sync')
       .set('Authorization', auth)
       .send({ marks: [{ metrics: { score: 1200 } }] });
-    await request(app.getHttpServer())
+    const second = await request(app.getHttpServer())
       .post('/api/v1/games/merge/progress/sync')
       .set('Authorization', auth)
       .send({ marks: [{ metrics: { score: 800 } }] });
@@ -126,7 +126,9 @@ describe('API over PostgreSQL', () => {
       .get('/api/v1/games/merge/progress')
       .set('Authorization', auth);
 
-    // Assert
+    // Assert: the second sync updates the saved row and answers, even with nothing improved.
+    expect(second.status).toBe(200);
+    expect(second.body).toMatchObject({ improved: [] });
     expect(read.status).toBe(200);
     expect(read.body).toMatchObject({
       gameId: 'merge',
