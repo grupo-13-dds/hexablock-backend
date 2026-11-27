@@ -90,4 +90,44 @@ describe('AppModule wiring', () => {
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: 'INVALID_EMAIL' });
   });
+
+  it('should_answer_400_with_code_and_message_when_the_body_is_malformed_json', async () => {
+    // Act
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{"email": "ana@example.com",');
+
+    // Assert
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      code: 'MALFORMED_REQUEST',
+      message: 'The request could not be read: check its JSON body.',
+    });
+  });
+
+  it('should_answer_404_with_code_and_message_when_no_route_matches', async () => {
+    // Act
+    const response = await request(app.getHttpServer()).get('/api/v1/nowhere');
+
+    // Assert
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      code: 'ROUTE_NOT_FOUND',
+      message: 'No endpoint answers this method and path.',
+    });
+  });
+
+  it('should_answer_500_without_internals_when_the_database_cannot_be_reached', async () => {
+    // Act: the leaderboard needs no session, so its use case reaches the unreachable database.
+    const response = await request(app.getHttpServer()).get('/api/v1/games/lines/leaderboard');
+
+    // Assert
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({
+      code: 'INTERNAL_ERROR',
+      message: 'Something went wrong on the server. Try again later.',
+    });
+    expect(response.text).not.toContain(TEST_CONFIG.databaseUrl);
+  });
 });

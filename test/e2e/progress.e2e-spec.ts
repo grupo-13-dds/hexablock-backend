@@ -23,7 +23,7 @@ import {
   GET_PROGRESS,
   SYNC_PROGRESS,
 } from '../../src/interface-adapters/progress/progress.tokens.js';
-import { FixedClock } from '../fakes/fake-services.js';
+import { FixedClock, SpyLogger } from '../fakes/fake-services.js';
 import { InMemoryProgressRepository } from '../fakes/in-memory-repositories.js';
 
 const TOKEN = 'Bearer ana-token';
@@ -49,7 +49,7 @@ describe('/api/v1/games/:gameId/progress', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [ProgressController],
       providers: [
-        { provide: APP_FILTER, useClass: ErrorResponseFilter },
+        { provide: APP_FILTER, useValue: new ErrorResponseFilter(new SpyLogger()) },
         { provide: APP_GUARD, useFactory: (): ActorGuard => new ActorGuard(tokens, clock) },
         {
           provide: GET_PROGRESS,

@@ -20,7 +20,7 @@ import { ActorGuard } from '../../src/interface-adapters/http/actor.guard.js';
 import { ErrorResponseFilter } from '../../src/interface-adapters/http/error-response.filter.js';
 import { LevelsController } from '../../src/interface-adapters/levels/levels.controller.js';
 import { LIST_LEVELS, UPSERT_LEVEL } from '../../src/interface-adapters/levels/levels.tokens.js';
-import { FixedClock } from '../fakes/fake-services.js';
+import { FixedClock, SpyLogger } from '../fakes/fake-services.js';
 import { InMemoryLevelRepository } from '../fakes/in-memory-repositories.js';
 
 const ADMIN = 'Bearer admin-token';
@@ -49,7 +49,7 @@ describe('/api/v1/games/:gameId/levels', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [LevelsController],
       providers: [
-        { provide: APP_FILTER, useClass: ErrorResponseFilter },
+        { provide: APP_FILTER, useValue: new ErrorResponseFilter(new SpyLogger()) },
         { provide: APP_GUARD, useFactory: (): ActorGuard => new ActorGuard(tokens, clock) },
         { provide: LIST_LEVELS, useValue: new ListLevelsUseCase(levels, catalog) },
         {

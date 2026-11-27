@@ -69,24 +69,28 @@ const sinceRevision: ParameterObject = {
 const bearer = [{ bearer: [] }];
 
 const ERRORS: Readonly<Record<number, string>> = {
-  400: 'Invalid data',
+  400: 'Invalid data, or a body that is not valid JSON (`MALFORMED_REQUEST`)',
   401: 'No session, or an invalid or expired token',
   403: 'The session does not have the needed role',
   404: 'Unknown game',
   409: 'Conflict with existing data',
   422: 'The game does not support this, such as levels in Lines',
+  500: 'Unexpected server failure (`INTERNAL_ERROR`); the message never holds details',
 };
 
 function body(schema: Schema): RequestBodyObject {
   return { required: true, content: { 'application/json': { schema } } };
 }
 
-/** The success response and the errors an operation can answer, all errors with `{ code, message }`. */
+/**
+ * The success response and the errors an operation can answer, all errors with `{ code, message }`.
+ * Every operation can also fail unexpectedly, so 500 is always listed.
+ */
 function responses(status: number, schema: Schema, errors: readonly number[]): ResponsesObject {
   const result: ResponsesObject = {
     [String(status)]: { description: 'Success', content: { 'application/json': { schema } } },
   };
-  for (const error of errors) {
+  for (const error of [...errors, 500]) {
     result[String(error)] = {
       description: ERRORS[error] ?? 'Error',
       content: { 'application/json': { schema: ref('Error') } },
@@ -193,7 +197,7 @@ export const OPENAPI_DOCUMENT: OpenAPIObject = {
     title: 'HexaBlock Suite API',
     version: '1',
     description:
-      'Accounts, progress per game, leaderboards and editable levels. Errors answer `{ code, message }`.',
+      'Accounts, progress per game, leaderboards and editable levels. Every error answers `{ code, message }`: the rules of the API, malformed JSON (400 `MALFORMED_REQUEST`), an unknown route (404 `ROUTE_NOT_FOUND`) and unexpected failures (500 `INTERNAL_ERROR`) alike.',
   },
   components: {
     schemas: SCHEMAS,

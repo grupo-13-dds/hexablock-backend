@@ -16,7 +16,7 @@ import { PlayerId } from '../../src/domain/shared/player-id.js';
 import { ActorGuard } from '../../src/interface-adapters/http/actor.guard.js';
 import { ErrorResponseFilter } from '../../src/interface-adapters/http/error-response.filter.js';
 import { RequestActor } from '../../src/interface-adapters/http/request-actor.decorator.js';
-import { FixedClock } from '../fakes/fake-services.js';
+import { FixedClock, SpyLogger } from '../fakes/fake-services.js';
 
 const tokens: ITokenService = {
   issue(): AccessToken {
@@ -50,7 +50,7 @@ describe('Actor over HTTP', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [ProbeController],
       providers: [
-        { provide: APP_FILTER, useClass: ErrorResponseFilter },
+        { provide: APP_FILTER, useValue: new ErrorResponseFilter(new SpyLogger()) },
         {
           provide: APP_GUARD,
           useFactory: (): ActorGuard =>

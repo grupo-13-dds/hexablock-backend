@@ -226,7 +226,18 @@ Tests run on [Vitest](https://vitest.dev). A suite that finds no tests fails, an
 
 ## API Endpoints
 
-The Swagger page is at `http://localhost:3000/api/docs` (the raw OpenAPI document at `/api/docs-json`). Request and response examples are in [docs/api-examples](docs/api-examples/). Errors answer `{ code, message }`.
+The Swagger page is at `http://localhost:3000/api/docs` (the raw OpenAPI document at `/api/docs-json`). Request and response examples are in [docs/api-examples](docs/api-examples/).
+
+Every error answers the same body, `{ "code": "...", "message": "..." }`: `code` is stable, so the client branches on it; `message` is for people. One filter, `ErrorResponseFilter` in the interface adapters, builds every error response; the domain and the application only throw their own errors and know nothing about HTTP or Nest.
+
+| Where the error comes from | Status | `code` |
+|---|---|---|
+| A rule of the domain or the application | From the error's kind: 400, 401, 403, 404, 409 or 422 | The error's own, such as `INVALID_EMAIL` or `UNKNOWN_GAME` |
+| A body that is not valid JSON | 400 | `MALFORMED_REQUEST` |
+| A method and path no endpoint answers | 404 | `ROUTE_NOT_FOUND` |
+| A body over the size limit, or in a format the API does not read | 413, 415 | `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` |
+| Any other refusal raised by Nest | Its own 4xx | `REQUEST_REJECTED` |
+| Anything unexpected, such as a database that does not answer | 500 | `INTERNAL_ERROR`, with a generic message; no stack trace or detail reaches the client, and the log keeps only the error's name |
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
