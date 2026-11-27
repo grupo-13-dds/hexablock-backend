@@ -86,6 +86,7 @@ classDiagram
   LevelStarsProgressModel ..|> IProgressModel
   CompletedLevelsProgressModel ..|> IProgressModel
   LevelDefinition o-- ILevelContent
+  FitLevelContentPolicy ..|> ILevelContentPolicy
   PendingLevelContentPolicy ..|> ILevelContentPolicy
   GameVariant o-- IProgressModel
   LevelBasedGameVariant --|> GameVariant
@@ -99,7 +100,7 @@ classDiagram
 | Hexa Fit (`fit`) | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs` (optional); overall (computed): `stars` summed, `levels` won | level: more stars, then a mark with time over one without, then less time; overall: more stars, then more levels |
 | Hexa Sort (`sort`) | `CompletedLevelsProgressModel` | per level: `completed` (always 1); overall (computed): `levels` completed | level: the first completion stays; overall: more levels |
 
-The `gameId` and level ids are the same as the game client's. Fit's and Sort's level content is accepted as sent for now (`PendingLevelContentPolicy`), until its format is agreed with the game client.
+The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. Sort's content is still accepted as sent (`PendingLevelContentPolicy`), because the game client has no Sort levels and so no agreed format yet.
 
 ### Use cases
 
@@ -147,7 +148,7 @@ Ports, all in [`src/application/ports`](src/application/ports): `IPlayerReposito
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
-| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`, `CompletedLevelsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` holds `IProgressModel` and `LevelDefinition.restore()` receives `ILevelContentPolicy`, so a new game brings its own strategy without changing them (OCP). Only games with levels own an `ILevelContentPolicy`, so every policy can do what the interface promises and none throws "not supported" (LSP) |
+| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`, `CompletedLevelsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`FitLevelContentPolicy`, `PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` holds `IProgressModel` and `LevelDefinition.restore()` receives `ILevelContentPolicy`, so a new game brings its own strategy without changing them (OCP). Only games with levels own an `ILevelContentPolicy`, so every policy can do what the interface promises and none throws "not supported" (LSP) |
 | Decorator | Structural | [`LoggingUseCaseDecorator`](src/application/aspects/logging.use-case-decorator.ts), [`AuthorizationUseCaseDecorator`](src/application/aspects/authorization.use-case-decorator.ts) | Each aspect implements `IUseCase` and wraps another one, so logging and access checks are added around any use case without changing it (OCP, SRP) |
 
 TODO: the patterns of the outer layers as they land.

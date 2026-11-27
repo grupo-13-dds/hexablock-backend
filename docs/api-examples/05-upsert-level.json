@@ -1,5 +1,5 @@
 {
-  "title": "An admin creates or changes a Hexa Fit level. The content format is still to be agreed with the game client, so content is empty here.",
+  "title": "An admin creates or changes a Hexa Fit level. The content is checked in the format the game client reads (here level fit-01 of the client's fit.json); content that breaks it answers 400 INVALID_LEVEL.",
   "request": {
     "method": "PUT",
     "path": "/api/v1/games/fit/levels/fit-1",
@@ -9,7 +9,32 @@
       "title": "First steps",
       "difficulty": 2,
       "published": true,
-      "content": {}
+      "content": {
+        "figure": [
+          [0, 0],
+          [0, 1],
+          [0, 2],
+          [1, 2],
+          [2, 2]
+        ],
+        "pieces": [
+          [
+            [0, 0],
+            [1, -1],
+            [2, -2]
+          ],
+          [
+            [0, 0],
+            [0, 1]
+          ]
+        ],
+        "brackets": {
+          "minimumMoves": 2,
+          "secondMoveLimit": 5,
+          "firstTimeLimitSeconds": 30,
+          "secondTimeLimitSeconds": 60
+        }
+      }
     }
   },
   "response": {
@@ -23,7 +48,32 @@
       "published": true,
       "revision": 1,
       "updatedAt": "2026-11-21T12:00:00.000Z",
-      "content": {}
+      "content": {
+        "figure": [
+          [0, 0],
+          [0, 1],
+          [0, 2],
+          [1, 2],
+          [2, 2]
+        ],
+        "pieces": [
+          [
+            [0, 0],
+            [1, -1],
+            [2, -2]
+          ],
+          [
+            [0, 0],
+            [0, 1]
+          ]
+        ],
+        "brackets": {
+          "minimumMoves": 2,
+          "secondMoveLimit": 5,
+          "firstTimeLimitSeconds": 30,
+          "secondTimeLimitSeconds": 60
+        }
+      }
     }
   }
 }

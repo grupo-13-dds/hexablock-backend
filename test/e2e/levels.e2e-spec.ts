@@ -22,10 +22,17 @@ import { LevelsController } from '../../src/interface-adapters/levels/levels.con
 import { LIST_LEVELS, UPSERT_LEVEL } from '../../src/interface-adapters/levels/levels.tokens.js';
 import { FixedClock, SpyLogger } from '../fakes/fake-services.js';
 import { InMemoryLevelRepository } from '../fakes/in-memory-repositories.js';
+import { FIT_01_CONTENT } from '../fixtures/fit-levels.js';
 
 const ADMIN = 'Bearer admin-token';
 const PLAYER = 'Bearer player-token';
-const LEVEL = { order: 1, title: 'First steps', difficulty: 2, published: true, content: {} };
+const LEVEL = {
+  order: 1,
+  title: 'First steps',
+  difficulty: 2,
+  published: true,
+  content: FIT_01_CONTENT,
+};
 
 const tokens: ITokenService = {
   issue(): AccessToken {
@@ -90,7 +97,7 @@ describe('/api/v1/games/:gameId/levels', () => {
       published: true,
       revision: 1,
       updatedAt: '2026-11-21T12:00:00.000Z',
-      content: {},
+      content: FIT_01_CONTENT,
     });
   });
 
@@ -159,6 +166,27 @@ describe('/api/v1/games/:gameId/levels', () => {
     // Assert
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: 'LEVEL_ORDER_GAP' });
+  });
+
+  it('should_answer_400_with_code_and_message_when_fit_content_breaks_the_format', async () => {
+    // Arrange
+    const server = app.getHttpServer();
+    const pieces = [[[0, 0]], [[0, 0]]];
+
+    // Act
+    const response = await request(server)
+      .put('/api/v1/games/fit/levels/fit-1')
+      .set('Authorization', ADMIN)
+      .send({ ...LEVEL, content: { ...FIT_01_CONTENT, pieces } });
+    const listed = await request(server).get('/api/v1/games/fit/levels');
+
+    // Assert
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      code: 'INVALID_LEVEL',
+      message: 'Invalid level: the pieces cover 2 cells but the figure has 5.',
+    });
+    expect(listed.body).toMatchObject({ latestRevision: 0, levels: [] });
   });
 
   it('should_answer_422_when_the_game_has_no_levels', async () => {
