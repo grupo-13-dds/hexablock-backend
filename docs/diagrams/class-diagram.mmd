@@ -1,5 +1,5 @@
 ---
-title: HexaBlock backend - class diagram - updated 2026-11-26
+title: HexaBlock backend - class diagram - updated 2026-11-27
 ---
 classDiagram
   direction LR
@@ -218,16 +218,25 @@ classDiagram
   SyncProgressUseCase --> IClock
   SyncProgressUseCase ..> Progress
   GetProgressUseCase --> IProgressRepository
+  GetProgressUseCase --> GameCatalog
   GetLeaderboardUseCase --> ILeaderboardReader
+  GetLeaderboardUseCase --> GameCatalog
   ListLevelsUseCase --> ILevelRepository
+  ListLevelsUseCase --> GameCatalog
   UpsertLevelUseCase --> ILevelRepository
+  UpsertLevelUseCase --> GameCatalog
+  UpsertLevelUseCase --> IClock
   UpsertLevelUseCase ..> LevelDefinition
   RegisterPlayerUseCase --> IPlayerRepository
   RegisterPlayerUseCase --> IPasswordHasher
   RegisterPlayerUseCase --> IIdGenerator
   RegisterPlayerUseCase --> ITokenService
+  RegisterPlayerUseCase --> IClock
   RegisterPlayerUseCase ..> Player
   LoginUseCase --> IPlayerRepository
+  LoginUseCase --> IPasswordHasher
+  LoginUseCase --> ITokenService
+  LoginUseCase --> IClock
 
   %% Interface adapters
   ProgressController --> IUseCase : execute
@@ -235,6 +244,7 @@ classDiagram
   LeaderboardController --> IUseCase : execute
   AuthController --> IUseCase : execute
   ActorGuard --> ITokenService
+  ActorGuard --> IClock
   ErrorResponseFilter --> ILogger
   PrismaPlayerRepository ..|> IPlayerRepository
   PrismaProgressRepository ..|> IProgressRepository
