@@ -11,9 +11,8 @@ import {
   LevelOrderGapError,
 } from '../../../../src/application/shared/application-error.js';
 import { InvalidLevelError } from '../../../../src/domain/levels/level-definition.js';
-import { GameHasNoLevelsError } from '../../../../src/domain/levels/no-levels-policy.js';
 import { PlayerId } from '../../../../src/domain/shared/player-id.js';
-import { GameCatalog } from '../../../../src/domain/variants/game-catalog.js';
+import { GameCatalog, GameHasNoLevelsError } from '../../../../src/domain/variants/game-catalog.js';
 import { REGISTERED_VARIANTS } from '../../../../src/domain/variants/registered-variants.js';
 import { FixedClock } from '../../../fakes/fake-services.js';
 import { InMemoryLevelRepository } from '../../../fakes/in-memory-repositories.js';

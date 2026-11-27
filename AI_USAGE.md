@@ -333,6 +333,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 28. Only games with levels have a level content policy (2026-11-26, César Reyes)
+
+- **Task:** Remove the two Liskov warning signs around level content: `NoLevelsPolicy`, a strategy whose `parse()` threw "this game has no levels", and `supportsLevels()`, which use cases asked before using the policy.
+- **Branch / PR:** `refactor/level-games-own-their-levels` (draft pull request, stacked on `fix/one-error-response-shape`)
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Only level-based games (Fit, Sort) own a level content policy; games without levels have none. Level use cases get the policy through a typed lookup on the catalog that answers 'this game has no levels' as a typed error, keeping the 422. No nullable returns, no type checks, no throwing Null Object; a new game is still one file plus one line. You choose the names."
+- **Result:** `NoLevelsPolicy` and `supportsLevels()` are gone; `ILevelContentPolicy` only has `parse()`. `GameVariant` lost its policy, and a new subclass, `LevelBasedGameVariant`, adds it; Fit and Sort are built with it. `GameCatalog` now takes `GameVariantLists` (`withoutLevels`, `withLevels`), so it knows which games have levels without asking them, and gained `findLevelBased(gameId)`, which answers `UnknownGameError` (404) for an unknown id and `GameHasNoLevelsError` (422, moved next to it) for a game without levels. `ListLevelsUseCase`, `UpsertLevelUseCase` and the per-level leaderboard use it. `registered-variants.ts` keeps one line per game, in the list that fits. The per-level leaderboard of a game without levels now answers `GAME_HAS_NO_LEVELS` instead of `STAGE_NOT_SUPPORTED`; the status stays 422. README: domain text, class diagram, use-case text and the Strategy row.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (111 modules, no violations), `test:cov` (295 tests, 99.19% statements), `test:e2e` (60 tests) and `build` passed locally. New unit cases for `findLevelBased` (found, no levels, unknown) and for a game registered in both lists; a new e2e test (PUT a Merge level answers 422 `GAME_HAS_NO_LEVELS`) and the leaderboard e2e test now checks the code. `test:db` did **not** run (no Docker on this machine); CI runs it. Size: 79 lines of code, 123 of tests.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

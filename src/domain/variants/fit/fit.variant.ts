@@ -3,7 +3,7 @@ import { LevelStarsProgressModel } from '../../progress/level-stars-progress-mod
 import { MetricSchema } from '../../progress/metric-schema.js';
 import { asc, desc, Ranking } from '../../progress/ranking.js';
 import { GameId } from '../../shared/game-id.js';
-import { GameVariant } from '../game-variant.js';
+import { LevelBasedGameVariant } from '../level-based-game-variant.js';
 
 /**
  * Hexa Fit: levels with stars (assignment §1.5). The client records 1 to 3 stars for each won level
@@ -12,7 +12,7 @@ import { GameVariant } from '../game-variant.js';
  * - Overall, more stars added up win, then more levels won.
  * Its level content is not validated yet: the format is still to be agreed.
  */
-export const FIT = new GameVariant(
+export const FIT = new LevelBasedGameVariant(
   GameId.of('fit'),
   'Hexa Fit',
   new LevelStarsProgressModel(

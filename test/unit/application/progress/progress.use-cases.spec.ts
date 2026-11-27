@@ -4,7 +4,6 @@ import { GetProgressUseCase } from '../../../../src/application/progress/get-pro
 import { SyncProgressUseCase } from '../../../../src/application/progress/sync-progress.use-case.js';
 import { Actor } from '../../../../src/application/shared/actor.js';
 import { NotAuthenticatedError } from '../../../../src/application/shared/application-error.js';
-import { NoLevelsPolicy } from '../../../../src/domain/levels/no-levels-policy.js';
 import { HighScoreProgressModel } from '../../../../src/domain/progress/high-score-progress-model.js';
 import { InvalidMarkError } from '../../../../src/domain/progress/mark.js';
 import { MetricSchema } from '../../../../src/domain/progress/metric-schema.js';
@@ -89,9 +88,8 @@ describe('SyncProgressUseCase and GetProgressUseCase', () => {
         MetricSchema.of([{ metric: 'moves', min: 1 }]),
         Ranking.by(asc('moves')),
       ),
-      new NoLevelsPolicy(),
     );
-    const { sync } = setUp(new GameCatalog([puzzle]));
+    const { sync } = setUp(new GameCatalog({ withoutLevels: [puzzle], withLevels: [] }));
 
     // Act
     await sync.execute({

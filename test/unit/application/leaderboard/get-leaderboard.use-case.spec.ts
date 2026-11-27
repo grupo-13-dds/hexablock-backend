@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GetLeaderboardUseCase } from '../../../../src/application/leaderboard/get-leaderboard.use-case.js';
 import { InvalidInputError } from '../../../../src/application/shared/application-error.js';
-import { StageNotSupportedError } from '../../../../src/domain/progress/progress-model-errors.js';
-import { GameCatalog } from '../../../../src/domain/variants/game-catalog.js';
+import { GameCatalog, GameHasNoLevelsError } from '../../../../src/domain/variants/game-catalog.js';
 import { REGISTERED_VARIANTS } from '../../../../src/domain/variants/registered-variants.js';
 import {
   InMemoryLeaderboardReader,
@@ -82,13 +81,13 @@ describe('GetLeaderboardUseCase', () => {
     expect(view.entries[0]?.achievedAt).toBe(EARLY.toISOString());
   });
 
-  it('should_fail_with_stage_not_supported_when_level_leaderboard_is_requested_for_high_score_game', async () => {
+  it('should_fail_with_game_has_no_levels_when_level_leaderboard_is_requested_for_a_game_without_levels', async () => {
     // Arrange
     const useCase = leaderboard([]);
 
     // Act and Assert
     await expect(useCase.execute({ gameId: 'lines', levelId: 'x', limit: 10 })).rejects.toThrow(
-      StageNotSupportedError,
+      GameHasNoLevelsError,
     );
   });
 
