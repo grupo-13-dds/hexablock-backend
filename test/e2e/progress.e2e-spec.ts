@@ -53,12 +53,13 @@ const tokens: ITokenService = {
 
 describe('/api/v1/games/:gameId/progress', () => {
   let app: INestApplication<Server>;
+  let clock: FixedClock;
 
   beforeEach(async () => {
     // Real use cases and the real games, wrapped in the authorization aspect, over in-memory ports.
     const progresses = new InMemoryProgressRepository();
     const catalog = new GameCatalog(REGISTERED_VARIANTS);
-    const clock = new FixedClock(new Date('2026-11-21T12:00:00Z'));
+    clock = new FixedClock(new Date('2026-11-21T12:00:00Z'));
     const moduleRef = await Test.createTestingModule({
       controllers: [ProgressController],
       providers: [
@@ -197,12 +198,14 @@ describe('/api/v1/games/:gameId/progress', () => {
       // Arrange
       const server = app.getHttpServer();
       await syncMarks(server, 'merge', [{ metrics: { score: 300 } }, { metrics: { score: 1200 } }]);
-      await syncMarks(server, 'merge', [{ metrics: { score: 800 } }]);
+      clock.advance(60_000);
+      const second = await syncMarks(server, 'merge', [{ metrics: { score: 800 } }]);
 
       // Act
       const response = await readProgress(server, 'merge');
 
-      // Assert
+      // Assert: the best keeps the time of the first sync, a minute before the second.
+      expect(second.status).toBe(200);
       expect(response.status).toBe(200);
       expect(response.body).toEqual({
         gameId: 'merge',
@@ -241,7 +244,7 @@ describe('/api/v1/games/:gameId/progress', () => {
 
       // Assert
       expect(response.status).toBe(422);
-      expect(response.body).toMatchObject({ code: 'STAGE_NOT_SUPPORTED' });
+      expect(response.body).toMatchObject({ code: 'GAME_HAS_NO_LEVELS' });
     });
 
     it('should_keep_merge_and_lines_apart_when_the_player_syncs_both', async () => {

@@ -74,7 +74,8 @@ describe('RetryOnConflictUseCaseDecorator', () => {
   });
 
   it('should_log_one_success_when_logging_wraps_a_retry_that_recovers', async () => {
-    // Arrange: the order of the composition root, logging outside retry, so a recovered race is one request.
+    // Arrange: logging outside retry, as app.module.ts wires it, so a recovered race is one request.
+    // This test builds its own chain: it does not check the composition root itself.
     const clock = new FixedClock(new Date('2026-11-21T10:00:00Z'));
     const logger = new SpyLogger();
     const inner = new FlakyUseCase([new ConcurrentUpdateError()]);
