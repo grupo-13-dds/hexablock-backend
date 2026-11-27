@@ -2,7 +2,8 @@ import type { AppConfig } from '../../src/infrastructure/config.js';
 
 /**
  * Config for tests that start the real AppModule without a database. Prisma connects on the first
- * query only, so this unreachable URL is never used by tests that stop before the database.
+ * query only, so tests that stop before the database never use this URL. One test in
+ * app-module.e2e-spec.ts relies on it being unreachable, to get a 500.
  */
 export const TEST_CONFIG: AppConfig = {
   port: 0,

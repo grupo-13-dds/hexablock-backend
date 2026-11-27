@@ -39,7 +39,7 @@ TODO: how Clean Architecture is applied in this repository, with the layer diagr
 |---|---|---|
 | `src/domain/` | Domain (Entities) | nothing |
 | `src/application/` | Application (Use Cases) | domain |
-| `src/interface-adapters/` | Interface Adapters: HTTP controllers and the repository implementations (`persistence/`) | application, domain; `persistence/` also the generated Prisma client it adapts |
+| `src/interface-adapters/` | Interface Adapters: HTTP controllers and the repository implementations (`persistence/`) | application, domain; `persistence/` also the generated Prisma client it adapts (its types and its error classes) |
 | `src/infrastructure/` | Frameworks and Infrastructure: database connection, JWT, password hashing, composition root | everything inside |
 
 The repositories sit with the interface adapters because they translate between the application's ports and the database (assignment §3.4, layer 3); the Prisma client they call, its schema and the connection stay in infrastructure. `npm run depcruise` fails the build when an import breaks this table.
@@ -100,7 +100,7 @@ classDiagram
 | Hexa Fit (`fit`) | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs` (optional); overall (computed): `stars` summed, `levels` won | level: more stars, then a mark with time over one without, then less time; overall: more stars, then more levels |
 | Hexa Sort (`sort`) | `CompletedLevelsProgressModel` | per level: `completed` (always 1); overall (computed): `levels` completed | level: the first completion stays; overall: more levels |
 
-The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. Sort's content is still accepted as sent (`PendingLevelContentPolicy`), because the game client has no Sort levels and so no agreed format yet.
+The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. A Fit level saved before this check with other content, such as `{}`, now fails when the levels are read: delete it from a local database or save it again with valid content (no server is deployed yet, so no real data is affected). Sort's content is still accepted as sent (`PendingLevelContentPolicy`), because the game client has no Sort levels and so no agreed format yet.
 
 ### Use cases
 
@@ -239,7 +239,7 @@ Every error answers the same body, `{ "code": "...", "message": "..." }`: `code`
 | A method and path no endpoint answers | 404 | `ROUTE_NOT_FOUND` |
 | A body over the size limit, or in a format the API does not read | 413, 415 | `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` |
 | Any other refusal raised by Nest | Its own 4xx | `REQUEST_REJECTED` |
-| Anything unexpected, such as a database that does not answer | 500 | `INTERNAL_ERROR`, with a generic message; no stack trace or detail reaches the client, and the log keeps only the error's name |
+| Anything unexpected, such as a database that does not answer | 500 | `INTERNAL_ERROR`, with a generic message; no stack trace or detail reaches the client; the server log keeps the error's name and its stack |
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|

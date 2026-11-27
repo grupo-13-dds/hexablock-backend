@@ -6,7 +6,7 @@ REST API for HexaBlock Suite: users with JWT, progress per `gameId`, leaderboard
 
 ## Repository map
 
-One folder per Clean Architecture layer. Subfolders inside each layer are **TBD** (decided with the design).
+One folder per Clean Architecture layer. Subfolders inside each layer are **TBD** (decided with the design), except `src/interface-adapters/persistence/`, which holds the repository implementations.
 
 | Folder | Layer | Holds | May depend on |
 |---|---|---|---|

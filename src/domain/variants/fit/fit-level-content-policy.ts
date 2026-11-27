@@ -138,8 +138,12 @@ function isJsonList(value: JsonObject | readonly JsonValue[]): value is readonly
   return Array.isArray(value);
 }
 
+/**
+ * A whole number both sides read the same: a safe integer, since a larger one (1e20) is rounded here
+ * and read as a decimal by the game client, which then drops the level.
+ */
 function isWholeNumber(value: JsonValue | undefined): value is number {
-  return typeof value === 'number' && Number.isInteger(value);
+  return typeof value === 'number' && Number.isSafeInteger(value);
 }
 
 function cellToJson(cell: HexCell): JsonValue {

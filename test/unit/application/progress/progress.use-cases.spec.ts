@@ -10,7 +10,11 @@ import { MetricSchema } from '../../../../src/domain/progress/metric-schema.js';
 import { asc, Ranking } from '../../../../src/domain/progress/ranking.js';
 import { GameId } from '../../../../src/domain/shared/game-id.js';
 import { PlayerId } from '../../../../src/domain/shared/player-id.js';
-import { GameCatalog, UnknownGameError } from '../../../../src/domain/variants/game-catalog.js';
+import {
+  GameCatalog,
+  GameHasNoLevelsError,
+  UnknownGameError,
+} from '../../../../src/domain/variants/game-catalog.js';
 import { GameVariant } from '../../../../src/domain/variants/game-variant.js';
 import { REGISTERED_VARIANTS } from '../../../../src/domain/variants/registered-variants.js';
 import { FixedClock } from '../../../fakes/fake-services.js';
@@ -115,6 +119,17 @@ describe('SyncProgressUseCase and GetProgressUseCase', () => {
     await expect(sync.execute({ actor: PLAYER, gameId: 'chess', marks: [] })).rejects.toThrow(
       UnknownGameError,
     );
+  });
+
+  it('should_fail_with_game_has_no_levels_when_a_level_mark_is_sent_for_a_game_without_levels', async () => {
+    // Arrange
+    const { sync } = setUp();
+    const levelMark = { levelId: 'lines-1', metrics: { score: 100 } };
+
+    // Act and Assert
+    await expect(
+      sync.execute({ actor: PLAYER, gameId: 'lines', marks: [levelMark] }),
+    ).rejects.toThrow(GameHasNoLevelsError);
   });
 
   it('should_reject_marks_when_they_break_the_game_schema', async () => {
