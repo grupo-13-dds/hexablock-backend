@@ -237,7 +237,7 @@ Every error answers the same body, `{ "code": "...", "message": "..." }`: `code`
 | A method and path no endpoint answers | 404 | `ROUTE_NOT_FOUND` |
 | A body over the size limit, or in a format the API does not read | 413, 415 | `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` |
 | Any other refusal raised by Nest | Its own 4xx | `REQUEST_REJECTED` |
-| Anything unexpected, such as a database that does not answer | 500 | `INTERNAL_ERROR`, with a generic message; no stack trace or detail reaches the client, and the log keeps only the error's name |
+| Anything unexpected, such as a database that does not answer | 500 | `INTERNAL_ERROR`, with a generic message; no stack trace or detail reaches the client; the server log keeps the error's name and its stack |
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|

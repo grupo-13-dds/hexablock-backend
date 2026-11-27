@@ -13,8 +13,9 @@ import { AppModule } from '../../src/infrastructure/app.module.js';
 import { JwtTokenService } from '../../src/infrastructure/security/jwt-token-service.js';
 import { TEST_CONFIG } from './test-config.js';
 
-// The real composition root. Every request here is refused before any use case reads the database,
-// so no PostgreSQL is needed; the full flow over a real database is in test/db/app.db-spec.ts.
+// The real composition root. Every request here but the last is refused before any use case reads
+// the database, so no PostgreSQL is needed. The last one relies on TEST_CONFIG's URL being
+// unreachable. The full flow over a real database is in test/db/app.db-spec.ts.
 describe('AppModule wiring', () => {
   let app: INestApplication<Server>;
   const playerToken = new JwtTokenService(TEST_CONFIG.jwtSecret).issue(
@@ -92,23 +93,29 @@ describe('AppModule wiring', () => {
   });
 
   it('should_answer_400_with_code_and_message_when_the_body_is_malformed_json', async () => {
+    // Arrange
+    const cutOffJson = '{"email": "ana@example.com",';
+
     // Act
     const response = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .set('Content-Type', 'application/json')
-      .send('{"email": "ana@example.com",');
+      .send(cutOffJson);
 
     // Assert
     expect(response.status).toBe(400);
     expect(response.body).toEqual({
       code: 'MALFORMED_REQUEST',
-      message: 'The request could not be read: check its JSON body.',
+      message: 'The request could not be read.',
     });
   });
 
   it('should_answer_404_with_code_and_message_when_no_route_matches', async () => {
+    // Arrange
+    const unknownPath = '/api/v1/nowhere';
+
     // Act
-    const response = await request(app.getHttpServer()).get('/api/v1/nowhere');
+    const response = await request(app.getHttpServer()).get(unknownPath);
 
     // Assert
     expect(response.status).toBe(404);
@@ -119,8 +126,11 @@ describe('AppModule wiring', () => {
   });
 
   it('should_answer_500_without_internals_when_the_database_cannot_be_reached', async () => {
-    // Act: the leaderboard needs no session, so its use case reaches the unreachable database.
-    const response = await request(app.getHttpServer()).get('/api/v1/games/lines/leaderboard');
+    // Arrange: the leaderboard needs no session, so its use case reaches the unreachable database.
+    const publicPath = '/api/v1/games/lines/leaderboard';
+
+    // Act
+    const response = await request(app.getHttpServer()).get(publicPath);
 
     // Assert
     expect(response.status).toBe(500);
