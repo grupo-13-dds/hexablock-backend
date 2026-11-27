@@ -1,8 +1,9 @@
 # HexaBlock Suite — Backend
 
+[![CI](https://github.com/grupo-13-dds/hexablock-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/grupo-13-dds/hexablock-backend/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-TODO: the CI build badge and one badge per kind of test (unit, integration), once each exists.
+The CI badge covers every check: format, lint, types, layer rules, unit tests with coverage, end-to-end tests, database tests on PostgreSQL and build.
 
 ## Contents
 
@@ -11,6 +12,7 @@ TODO: the CI build badge and one badge per kind of test (unit, integration), onc
 - [Design Patterns](#design-patterns)
 - [SOLID Principles](#solid-principles)
 - [AOP](#aop)
+- [Generic Engine and Extensibility](#generic-engine-and-extensibility)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
 - [Running Tests](#running-tests)
@@ -27,11 +29,24 @@ The REST API of HexaBlock Suite, a mobile app with hexagonal puzzle games built 
 
 The game client lives in its own repository: [grupo-13-dds/hexablock-game](https://github.com/grupo-13-dds/hexablock-game).
 
-Status: project set up (NestJS 12, layer folders, checks and CI), domain layer built (players, progress, levels, game variants) and application layer built (use cases, ports, logging and authorization aspects). Adapters and the database are next. Each TODO is filled in as the code lands.
+Status: the four layers are built and wired. Every endpoint below works over PostgreSQL (Prisma), with JWT sessions, bcrypt password hashes, one error shape, three aspects and Swagger docs. Hexa Fit level content is checked in the client's format; Hexa Sort's waits for an agreed format.
 
 ## Architecture
 
-TODO: how Clean Architecture is applied in this repository, with the layer diagram embedded (image in this README, editable source in `docs/`).
+The code follows Clean Architecture: four folders, one per layer, and every import points inward, toward the domain. The domain and the application are plain TypeScript; NestJS, Prisma, JWT and bcrypt only appear in the two outer layers. The application declares what it needs from the outside as ports (interfaces), and the outer layers implement them; the arrows of "implements" point inward too, which is how the dependency rule holds while the database sits outside.
+
+![Clean Architecture layers of the backend](docs/diagrams/layers-diagram.png)
+
+Colours: domain yellow, application purple, ports green (the abstract coupling between the use cases and their adapters), interface adapters and frameworks blue. Source: [`docs/diagrams/layers-diagram.mmd`](docs/diagrams/layers-diagram.mmd).
+
+<details>
+<summary>Full class diagram (every layer, with pattern roles)</summary>
+
+![Class diagram of the backend](docs/diagrams/class-diagram.png)
+
+Source: [`docs/diagrams/class-diagram.mmd`](docs/diagrams/class-diagram.mmd). Open the [PNG](docs/diagrams/class-diagram.png) to zoom in.
+
+</details>
 
 ### Folder → layer
 
@@ -43,6 +58,10 @@ TODO: how Clean Architecture is applied in this repository, with the layer diagr
 | `src/infrastructure/` | Frameworks and Infrastructure: database connection, JWT, password hashing, composition root | everything inside |
 
 The repositories sit with the interface adapters because they translate between the application's ports and the database (assignment §3.4, layer 3); the Prisma client they call, its schema and the connection stay in infrastructure. `npm run depcruise` fails the build when an import breaks this table.
+
+### NestJS decorators in the interface adapters
+
+The controllers carry NestJS decorators (`@Controller`, `@Get`, `@Inject`, `@Body`…). That is deliberate and stays in layer 3: a controller is thin routing. It reads the path, the body and the request's `Actor`, turns them into a plain input and calls `IUseCase.execute()`; it holds no rule and checks no permission. The patterns and aspects live one layer in: the three GoF decorators of the [AOP](#aop) section are in `src/application/aspects/` and import nothing from Nest (`grep -rl "@nestjs" src/domain src/application` finds no file, and `npm run depcruise` fails the build if one appears). Swapping NestJS for another HTTP framework would rewrite the controllers, the guard, the error filter and the request decorator in `src/interface-adapters/`, plus the composition root (`app.module.ts`), `main.ts` and the Swagger setup in `src/infrastructure/`; `JwtTokenService` uses `@nestjs/jwt` as its library and `DatabaseConnection` uses Nest's shutdown hook, so those two would change their library, not their port. No use case, port, aspect or domain class would change.
 
 ### Domain model
 
@@ -146,30 +165,90 @@ Ports, all in [`src/application/ports`](src/application/ports): `IPlayerReposito
 
 ## Design Patterns
 
-| Pattern | Category | Where | Why here |
-|---|---|---|---|
-| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`, `CompletedLevelsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`FitLevelContentPolicy`, `PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` holds `IProgressModel` and `LevelDefinition.restore()` receives `ILevelContentPolicy`, so a new game brings its own strategy without changing them (OCP). Only games with levels own an `ILevelContentPolicy`, so every policy can do what the interface promises and none throws "not supported" (LSP) |
-| Decorator | Structural | [`LoggingUseCaseDecorator`](src/application/aspects/logging.use-case-decorator.ts), [`AuthorizationUseCaseDecorator`](src/application/aspects/authorization.use-case-decorator.ts) | Each aspect implements `IUseCase` and wraps another one, so logging and access checks are added around any use case without changing it (OCP, SRP) |
+The backend's patterns are behavioural and structural. Creational patterns are not claimed here: the Abstract Factory the assignment requires for the engine's variability lives in the game client, where the engine is (see the [game client's Design Patterns section](https://github.com/grupo-13-dds/hexablock-game#design-patterns)). Both repositories use the same vocabulary.
 
-TODO: the patterns of the outer layers as they land.
+| Pattern | Category | Where | Problem it solves | Test that proves it |
+|---|---|---|---|---|
+| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts): [`HighScoreProgressModel`](src/domain/progress/high-score-progress-model.ts), [`LevelStarsProgressModel`](src/domain/progress/level-stars-progress-model.ts), [`CompletedLevelsProgressModel`](src/domain/progress/completed-levels-progress-model.ts) | The four games keep progress differently (a high score, stars per level, completed levels). `Progress.absorb()` receives the game's model and never asks which game it is, so a new way of keeping progress is a new class, not an `if` | [`progress-models.spec.ts`](test/unit/domain/progress/progress-models.spec.ts); [`progress.use-cases.spec.ts`](test/unit/application/progress/progress.use-cases.spec.ts) syncs a made-up test game through the real use case |
+| Strategy | Behavioral | [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts): [`FitLevelContentPolicy`](src/domain/variants/fit/fit-level-content-policy.ts) | Each game with levels checks its own level format. `FitLevelContentPolicy` is the one real strategy today. [`PendingLevelContentPolicy`](src/domain/levels/pending-level-content-policy.ts), used by Sort, is a **temporary placeholder** that accepts any JSON object until a Sort format is agreed; it behaves like a Null Object, it is not a second real strategy | [`fit-level-content-policy.spec.ts`](test/unit/domain/variants/fit/fit-level-content-policy.spec.ts), [`level-content-policies.spec.ts`](test/unit/domain/levels/level-content-policies.spec.ts) |
+| Decorator | Structural | [`LoggingUseCaseDecorator`](src/application/aspects/logging.use-case-decorator.ts), [`AuthorizationUseCaseDecorator`](src/application/aspects/authorization.use-case-decorator.ts), [`RetryOnConflictUseCaseDecorator`](src/application/aspects/retry-on-conflict.use-case-decorator.ts) over [`IUseCase<TInput, TOutput>`](src/application/shared/i-use-case.ts) | Logging, access checks and retries are needed around many use cases. Each aspect implements `IUseCase` and wraps another one, so it is added in the composition root without touching any use case (see [AOP](#aop)) | [`aspects.spec.ts`](test/unit/application/aspects/aspects.spec.ts), [`retry-on-conflict.spec.ts`](test/unit/application/aspects/retry-on-conflict.spec.ts) (including the nesting order) |
+| Adapter | Structural | Target = a port; adaptee = a library. [`BcryptPasswordHasher`](src/infrastructure/security/bcrypt-password-hasher.ts) adapts `bcryptjs` to `IPasswordHasher`; [`JwtTokenService`](src/infrastructure/security/jwt-token-service.ts) adapts `@nestjs/jwt` to `ITokenService`; the four classes in [`src/interface-adapters/persistence`](src/interface-adapters/persistence) adapt the generated `PrismaClient` to `IPlayerRepository`, `IProgressRepository`, `ILevelRepository` and `ILeaderboardReader` | The use cases speak in domain terms (`Progress`, `PlayerId`); the libraries speak in rows, salts and claims. Each adapter translates one way of talking into the other, so a library can be replaced behind its port | [`security-adapters.spec.ts`](test/unit/infrastructure/security/security-adapters.spec.ts); the [`test/db/`](test/db/) suites run the Prisma adapters against PostgreSQL |
+| Repository *(architectural, Fowler / DDD; not GoF)* | — | The ports [`IPlayerRepository`](src/application/ports/i-player-repository.ts), [`IProgressRepository`](src/application/ports/i-progress-repository.ts), [`ILevelRepository`](src/application/ports/i-level-repository.ts) | The use cases load and save whole domain objects without knowing there is a database | [`in-memory-repositories.ts`](test/fakes/in-memory-repositories.ts) stands in for PostgreSQL in every use-case and end-to-end test, and the same use cases pass with both |
+
+### Decorator: three questions the design answers
+
+- **How does authorization know the caller?** The HTTP layer does not decide anything: [`ActorGuard`](src/interface-adapters/http/actor.guard.ts) verifies the token (or marks the request anonymous) and the controller puts that `Actor` in the use case's input. `AuthorizationUseCaseDecorator` requires `TInput extends IActorRequest`, so it reads `input.actor`, and the compiler refuses it on an input without an actor, such as login's.
+- **Which conflict does the retry recognize?** Only `ConcurrentUpdateError`, which [`PrismaProgressRepository`](src/interface-adapters/persistence/prisma-progress.repository.ts) throws when another sync of the same player saved first (the saved progress carries a version). Any other error passes through on the first attempt. Retrying is safe because a sync is idempotent: see [Generic Engine and Extensibility](#generic-engine-and-extensibility).
+- **Why this nesting order?** In [`app.module.ts`](src/infrastructure/app.module.ts) a sync is `Logging(Retry(Authorization(SyncProgressUseCase)))`. Logging is outermost, so a refused request is logged too and a race that the retry recovers is logged once, as one request. Authorization is innermost, so the retry never repeats a request that has no session.
+
+### `GameCatalog`: a design decision, not a pattern
+
+[`GameCatalog`](src/domain/variants/game-catalog.ts) is the only place where a `gameId` picks behaviour. The strategies are chosen at run time from the request's `gameId`, so they cannot be injected at composition time; the catalog itself is what gets injected into the use cases. It keeps games with levels in their own typed list, so `findLevelBased(gameId)` returns a `LevelBasedGameVariant` without any type check. Each `variants/<game>/<game>.variant.ts` builds its strategies inline into one constant `GameVariant`, which keeps a game's family together; that is not a factory, and the README does not call it one.
+
+### Patterns considered and not used
+
+| Pattern | Why not |
+|---|---|
+| Builder | Levels arrive as JSON and are validated by the game's content policy; there is no step-by-step construction to hide |
+| Observer / event bus | Nothing reacts to a saved mark yet: the leaderboard is read from the saved bests |
+| Command | Each request is one use case call; there is no undo, queue or history of requests to keep |
+| Singleton | NestJS's dependency injection already builds each provider once; a hand-made Singleton would hide a global |
+| Facade | The controllers already talk to one use case each; there is no tangled subsystem to put a front on |
+| State | No server-side object changes behaviour with its state; the game client owns the game state |
+| CQRS | One model serves reads and writes at this size; the leaderboard has its own read port (`ILeaderboardReader`) and that is enough |
+| Memento | `toSnapshot()` / `restore()` exist for persistence only; nothing stores them to undo, so the label stays off |
 
 ## SOLID Principles
 
-TODO: one real example from this repository per principle (class or module, and why).
-
-| Principle | Example in this repository |
-|---|---|
+| Principle | Example in this repository | Why it holds |
+|---|---|---|
+| Single Responsibility | [`SyncProgressUseCase`](src/application/progress/sync-progress.use-case.ts) only orchestrates: it finds the game, loads the progress, asks `Progress.absorb()` and saves. The rule "a best never gets worse" lives in [`Progress`](src/domain/progress/progress.ts), logging in `LoggingUseCaseDecorator`, the HTTP error shape in [`ErrorResponseFilter`](src/interface-adapters/http/error-response.filter.ts) | Each class has one reason to change: a new ranking rule touches the domain, a new log format touches the aspect, a new error body touches the filter |
+| Open/Closed | A fifth game is one file plus one line (see [Generic Engine and Extensibility](#generic-engine-and-extensibility)); a new cross-cutting concern is a new decorator wired in `app.module.ts` | No use case, controller or repository changes to add either |
+| Liskov Substitution | [`LevelBasedGameVariant`](src/domain/variants/level-based-game-variant.ts) stands wherever a `GameVariant` is expected, and every `ILevelContentPolicy` can really parse a level. This replaced a `NoLevelsPolicy` whose `parse()` threw "this game has no levels" and a `supportsLevels()` question callers had to ask first: a subtype that refuses the contract was the LSP smell. Now a game without levels simply has no policy, and `GameCatalog.findLevelBased()` answers `GAME_HAS_NO_LEVELS` (422) | No caller asks a strategy whether it works before using it |
+| Interface Segregation | The ports are small and split by need: [`ILeaderboardReader`](src/application/ports/i-leaderboard-reader.ts) is a read-only query apart from [`IProgressRepository`](src/application/ports/i-progress-repository.ts); `IClock` and `IIdGenerator` are separate. [`GetLeaderboardUseCase`](src/application/leaderboard/get-leaderboard.use-case.ts) receives only the reader and the catalog | A use case depends on no method it does not call, and a fake for a test implements only what that test needs |
+| Dependency Inversion | Every use case depends on ports declared in `src/application/ports`, never on Prisma, bcrypt or JWT. [`app.module.ts`](src/infrastructure/app.module.ts) injects the real adapters; the tests inject [`in-memory-repositories.ts`](test/fakes/in-memory-repositories.ts) and [`fake-services.ts`](test/fakes/fake-services.ts) | The high-level policy owns the interfaces and the details implement them; `npm run depcruise` enforces the direction |
 
 ## AOP
 
-Two aspects, built with the Decorator pattern on the use cases and no AOP library:
+Three aspects, built with the Decorator pattern on the use cases and no AOP library:
 
 | Aspect | Class | Applies to | What it does |
 |---|---|---|---|
 | Logging and duration | `LoggingUseCaseDecorator` | Every use case | Logs the use case's name, its result and its duration from `IClock`: `info` on success, `warn` with the error `code` on an expected refusal, `error` on anything unexpected. Never the input, so no password or token reaches the logs |
 | Security and authorization | `AuthorizationUseCaseDecorator` | Sync and get progress (a session), upsert level (the `ADMIN` role) | Without a session throws `NotAuthenticatedError`, without the role `ForbiddenError`, and the use case never runs |
+| Concurrency | `RetryOnConflictUseCaseDecorator` | Sync progress | When another sync of the same player saved first (`ConcurrentUpdateError`), runs the sync again on the newer data, up to 3 attempts in total. Safe only because a sync is idempotent |
 
-The interface adapters only read the token and build the `Actor` (who makes the request); deciding who may do what is the authorization aspect's job. Its constraint `TInput extends IActorRequest` makes the compiler refuse it on a use case whose input has no actor, such as login. Logging goes outside authorization, so refused requests are logged too. Since the use cases are generic, each aspect covers the four games at once.
+The interface adapters only read the token and build the `Actor` (who makes the request); deciding who may do what is the authorization aspect's job. Its constraint `TInput extends IActorRequest` makes the compiler refuse it on a use case whose input has no actor, such as login. Logging goes outside the other two, so refused requests are logged too and a recovered race is logged once; the [Design Patterns](#design-patterns) section explains the order. Since the use cases are generic, each aspect covers the four games at once.
+
+## Generic Engine and Extensibility
+
+The game engine itself lives in the client. The backend's generic core is smaller: one generic contract for every action and one description per game.
+
+- **`IUseCase<TInput, TOutput>`** ([`i-use-case.ts`](src/application/shared/i-use-case.ts)): every use case implements it with its own input and output, for example `SyncProgressUseCase implements IUseCase<SyncProgressInput, ProgressView>`. The aspects are generic over the same two parameters, so one aspect wraps any use case. `AuthorizationUseCaseDecorator` adds the bound `TInput extends IActorRequest`: it may only wrap a use case whose input carries an `Actor`.
+- **`GameVariant`** ([`game-variant.ts`](src/domain/variants/game-variant.ts)): a game's id, name and `IProgressModel`. **`LevelBasedGameVariant`** ([`level-based-game-variant.ts`](src/domain/variants/level-based-game-variant.ts)) adds its `ILevelContentPolicy`. The seven use cases are the same for every game: none has a branch per game.
+
+### A fifth game = one file + one line
+
+A hypothetical game with a high score would need a new file, `src/domain/variants/<game>/<game>.variant.ts`, and one more entry in [`registered-variants.ts`](src/domain/variants/registered-variants.ts):
+
+```ts
+export const EXAMPLE = new GameVariant(GameId.of('example'), 'Example game',
+  new HighScoreProgressModel(MetricSchema.of([{ metric: 'score', min: 0 }]), Ranking.by(desc('score'))));
+// registered-variants.ts: withoutLevels: [LINES, MERGE, EXAMPLE],
+```
+
+A game with levels uses `LevelBasedGameVariant` with its own `ILevelContentPolicy` and goes in `withLevels`. A game that keeps progress in a new way adds one `IProgressModel` class. No use case, controller, repository or table changes: progress is stored per `gameId` with open metric names. [`progress.use-cases.spec.ts`](test/unit/application/progress/progress.use-cases.spec.ts) proves it with a made-up test game.
+
+### Best mark wins, idempotent sync
+
+The client keeps playing offline and sends its marks when it can; on every app open it sends everything again. The server keeps, in each stage, the best mark under the game's ranking, so the result does not depend on how often or in which order the marks arrive.
+
+| Saved best of `fit-01` | Client sends | New best | `improved` |
+|---|---|---|---|
+| 2 stars, 40 000 ms | 2 stars, 30 000 ms and 1 star, 5 000 ms | 2 stars, 30 000 ms (equal stars, less time) | `["fit-01", null]` |
+| 2 stars, 30 000 ms | the same marks again | unchanged | `[]` |
+
+Because a repeated sync changes nothing, the client may retry freely and the server may retry a sync that lost a race. Proved by [`progress.spec.ts`](test/unit/domain/progress/progress.spec.ts) (marks in any order end with the same best) and the Merge and Fit cases of [`progress.e2e-spec.ts`](test/e2e/progress.e2e-spec.ts).
 
 ## Getting Started
 
@@ -258,10 +337,14 @@ Every error answers the same body, `{ "code": "...", "message": "..." }`: `code`
 | Document | What it holds |
 |---|---|
 | [AI_USAGE.md](AI_USAGE.md) | How the team used AI tools, entry by entry, and the critical evaluation |
+| [docs/diagrams/](docs/diagrams/) | The layer and class diagrams: Mermaid sources (`.mmd`), their PNG images and the shared `mermaid-config.json` |
+| [docs/api-examples/](docs/api-examples/) | One request and response per endpoint, replayed by the end-to-end tests |
+
+The PNGs are rendered with the Mermaid CLI: `npx -y @mermaid-js/mermaid-cli@12.0.0 -i docs/diagrams/<name>.mmd -o docs/diagrams/<name>.png -c docs/diagrams/mermaid-config.json -b white -s 2`. Commit each `.mmd` with its `.png`.
 
 ## AI Usage Documentation
 
-No code in this repository yet. Every AI-assisted change is logged in [AI_USAGE.md](AI_USAGE.md), with the tool, the prompt, the result, what the team changed and how it was verified.
+The team used Claude Code (Anthropic) to write most of this repository's code, tests and documentation, with a member orchestrating every session and reviewing every pull request. Every AI-assisted change is logged in [AI_USAGE.md](AI_USAGE.md), with the tool, the prompt, the result, what the team changed and how it was verified; it also holds the AI-assisted share computed from git and the critical evaluation.
 
 ## Contributing
 

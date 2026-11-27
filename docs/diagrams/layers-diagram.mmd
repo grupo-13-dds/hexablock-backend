@@ -1,0 +1,60 @@
+---
+title: HexaBlock backend - Clean Architecture layers - updated 2026-11-26
+---
+flowchart LR
+  subgraph OUTER["Interface adapters + frameworks and drivers (src/interface-adapters, src/infrastructure)"]
+    direction TB
+    subgraph IA["Interface adapters"]
+      direction TB
+      CTRL["ProgressController · LevelsController<br/>LeaderboardController · AuthController<br/>(thin routing, Nest decorators)"]
+      HTTP["ActorGuard · ErrorResponseFilter<br/>request mappers"]
+      REPO["PrismaPlayerRepository · PrismaProgressRepository<br/>PrismaLevelRepository · PrismaLeaderboardReader"]
+    end
+    subgraph FW["Frameworks and drivers"]
+      direction TB
+      MAIN["main.ts · AppModule<br/>(composition root)"]
+      SEC["JwtTokenService · BcryptPasswordHasher"]
+      SYS["SystemClock · UuidIdGenerator · JsonLineLogger"]
+      DB[("PrismaClient · PostgreSQL")]
+    end
+  end
+
+  subgraph APP["Application (src/application)"]
+    direction TB
+    UC["7 use cases, each an IUseCase&lt;TInput, TOutput&gt;<br/>SyncProgress · GetProgress · GetLeaderboard<br/>ListLevels · UpsertLevel · RegisterPlayer · Login"]
+    ASP["Aspects (Decorator over IUseCase)<br/>Logging · Authorization · RetryOnConflict"]
+    PORTS{{"Ports (abstract coupling)<br/>IPlayerRepository · IProgressRepository<br/>ILevelRepository · ILeaderboardReader<br/>IPasswordHasher · ITokenService<br/>IClock · IIdGenerator · ILogger"}}
+  end
+
+  subgraph DOM["Domain (src/domain)"]
+    direction TB
+    ENT["Player · Progress · LevelDefinition<br/>Mark · Stage · Ranking · MetricSchema"]
+    VAR["GameCatalog · GameVariant · LevelBasedGameVariant<br/>IProgressModel · ILevelContentPolicy (Strategy)"]
+  end
+
+  CTRL -->|"calls IUseCase.execute"| UC
+  HTTP -->|"ITokenService, ILogger"| PORTS
+  REPO -.->|implements| PORTS
+  SEC -.->|implements| PORTS
+  SYS -.->|implements| PORTS
+  REPO --> DB
+  MAIN -->|"wires adapters into use cases"| UC
+  ASP -->|wraps| UC
+  UC --> PORTS
+  UC --> ENT
+  UC --> VAR
+
+  classDef domain fill:#FFF2B3,stroke:#9C8A3B,color:#222
+  classDef application fill:#E3D4F5,stroke:#7A5BA6,color:#222
+  classDef port fill:#C9EBC9,stroke:#4E8A4E,color:#222
+  classDef outer fill:#C6DDF8,stroke:#4A74A8,color:#222
+
+  class ENT,VAR domain
+  class UC,ASP application
+  class PORTS port
+  class CTRL,HTTP,REPO,MAIN,SEC,SYS,DB outer
+  style DOM fill:#FFF8D6,stroke:#9C8A3B
+  style APP fill:#F1E9FA,stroke:#7A5BA6
+  style OUTER fill:#E6F0FC,stroke:#4A74A8
+  style IA fill:#E6F0FC,stroke:#4A74A8,stroke-dasharray: 4 3
+  style FW fill:#E6F0FC,stroke:#4A74A8,stroke-dasharray: 4 3

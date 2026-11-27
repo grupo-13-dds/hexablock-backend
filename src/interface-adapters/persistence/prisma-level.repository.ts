@@ -11,6 +11,8 @@ import { toJsonObject } from './stored-json.js';
  * Levels in the `levels` table. Its keys keep `(gameId, levelId)`, `(gameId, order)` and
  * `(gameId, revision)` unique, so of two admins saving at once only one write succeeds; the other
  * gets `LevelConflictError`.
+ *
+ * Adapter pattern: adapts the generated `PrismaClient` (the adaptee) to the `ILevelRepository` port (the target).
  */
 export class PrismaLevelRepository implements ILevelRepository {
   constructor(private readonly db: PrismaClient) {}
