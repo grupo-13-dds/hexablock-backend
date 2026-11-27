@@ -1,7 +1,7 @@
 import { DomainError } from '../shared/domain-error.js';
 import type { GameId } from '../shared/game-id.js';
 import { type GameVariant, InvalidGameVariantError } from './game-variant.js';
-import type { LevelBasedGameVariant } from './level-based-game-variant.js';
+import { LevelBasedGameVariant } from './level-based-game-variant.js';
 
 export class UnknownGameError extends DomainError {
   constructor(gameId: GameId) {
@@ -33,6 +33,15 @@ export class GameCatalog {
 
   constructor(lists: GameVariantLists) {
     const byId = new Map<string, GameVariant>();
+    // TypeScript accepts a game with levels in `withoutLevels`, since it is a GameVariant too; there
+    // its levels would answer GAME_HAS_NO_LEVELS, so the catalog refuses it when it is built.
+    for (const variant of lists.withoutLevels) {
+      if (variant instanceof LevelBasedGameVariant) {
+        throw new InvalidGameVariantError(
+          `"${variant.id.toString()}" has levels: put it in withLevels`,
+        );
+      }
+    }
     for (const variant of [...lists.withoutLevels, ...lists.withLevels]) {
       const key = variant.id.toString();
       if (byId.has(key)) throw new InvalidGameVariantError(`"${key}" is registered twice`);
