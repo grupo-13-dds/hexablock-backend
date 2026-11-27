@@ -98,6 +98,14 @@ describe('GameCatalog', () => {
     );
   });
 
+  it('should_reject_catalog_when_a_game_with_levels_is_registered_without_levels', () => {
+    // Arrange
+    const lists = { withoutLevels: [LINES, FIT], withLevels: [] };
+
+    // Act and Assert
+    expect(() => new GameCatalog(lists)).toThrow(InvalidGameVariantError);
+  });
+
   it('should_reject_variant_when_its_display_name_is_empty', () => {
     // Arrange, Act and Assert
     expect(() => new GameVariant(GameId.of('test-game'), ' ', LINES.progressModel)).toThrow(
