@@ -20,8 +20,17 @@ interface IErrorReply {
 
 /** The part of the HTTP response this filter writes to. */
 interface IJsonResponse {
+  /** Whether part of the response was already sent, so no error body can follow. */
+  readonly headersSent: boolean;
   status(code: number): { json(body: IErrorResponse): void };
+  end(): void;
 }
+
+/**
+ * Anything JavaScript lets a request throw: usually an `Error`, but a library may throw a string,
+ * `null` or any other value, and the filter must still answer.
+ */
+type Thrown = object | string | number | boolean | bigint | symbol | null | undefined;
 
 /**
  * The errors Nest and its HTTP server raise before a controller runs, such as malformed JSON or an
@@ -31,7 +40,7 @@ interface IJsonResponse {
 const FRAMEWORK_ERRORS: ReadonlyMap<number, IErrorResponse> = new Map([
   [
     HttpStatus.BAD_REQUEST,
-    { code: 'MALFORMED_REQUEST', message: 'The request could not be read: check its JSON body.' },
+    { code: 'MALFORMED_REQUEST', message: 'The request could not be read.' },
   ],
   [
     HttpStatus.NOT_FOUND,
@@ -66,21 +75,32 @@ const INTERNAL_ERROR: IErrorReply = {
  * Turns every error that leaves a request into one response shape, `{ code, message }`:
  * - domain and application errors keep their own code, and their `kind` picks the status;
  * - errors Nest raises (malformed JSON, unknown route…) keep their status and get a code of this API;
- * - anything else answers 500 with a generic message, and is logged by name only, so no stack
- *   trace, query or connection string reaches the client or the logs.
+ * - anything else answers 500 with a generic message. The server log gets its name and its stack
+ *   so the failure can be found; the client never sees either.
+ *
+ * The reply is sent before the log is written, so a failing logger cannot keep the client waiting,
+ * and a response already being sent is only ended, since no error body can follow it.
  *
  * Only this adapter knows about Nest's exceptions; the domain and the application never do.
  */
 @Catch()
-export class ErrorResponseFilter implements ExceptionFilter<Error> {
+export class ErrorResponseFilter implements ExceptionFilter<Thrown> {
   constructor(private readonly logger: ILogger) {}
 
-  catch(error: Error, host: ArgumentsHost): void {
+  catch(error: Thrown, host: ArgumentsHost): void {
+    const response = host.switchToHttp().getResponse<IJsonResponse>();
     const reply = this.replyFor(error);
-    host.switchToHttp().getResponse<IJsonResponse>().status(reply.status).json(reply.body);
+    if (response.headersSent) {
+      response.end();
+    } else {
+      response.status(reply.status).json(reply.body);
+    }
+    if (reply === INTERNAL_ERROR) {
+      this.logUnexpected(error);
+    }
   }
 
-  private replyFor(error: Error): IErrorReply {
+  private replyFor(error: Thrown): IErrorReply {
     if (error instanceof DomainError || error instanceof ApplicationError) {
       return {
         status: ERROR_STATUS[error.kind],
@@ -91,10 +111,18 @@ export class ErrorResponseFilter implements ExceptionFilter<Error> {
       const status = error.getStatus();
       return { status, body: FRAMEWORK_ERRORS.get(status) ?? REJECTED_REQUEST };
     }
-    this.logger.error('http.unexpected-error', {
-      code: INTERNAL_ERROR.body.code,
-      error: error.name,
-    });
     return INTERNAL_ERROR;
+  }
+
+  private logUnexpected(error: Thrown): void {
+    const fields =
+      error instanceof Error
+        ? { code: INTERNAL_ERROR.body.code, error: error.name, stack: error.stack ?? error.name }
+        : { code: INTERNAL_ERROR.body.code, error: `thrown ${typeof error}` };
+    try {
+      this.logger.error('http.unexpected-error', fields);
+    } catch {
+      // The client already has its answer; a logger that fails has nowhere left to report.
+    }
   }
 }

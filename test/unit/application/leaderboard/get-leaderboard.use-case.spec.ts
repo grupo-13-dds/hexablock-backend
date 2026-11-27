@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { GetLeaderboardUseCase } from '../../../../src/application/leaderboard/get-leaderboard.use-case.js';
 import { InvalidInputError } from '../../../../src/application/shared/application-error.js';
-import { GameCatalog, GameHasNoLevelsError } from '../../../../src/domain/variants/game-catalog.js';
+import {
+  GameCatalog,
+  GameHasNoLevelsError,
+  UnknownGameError,
+} from '../../../../src/domain/variants/game-catalog.js';
 import { REGISTERED_VARIANTS } from '../../../../src/domain/variants/registered-variants.js';
 import {
   InMemoryLeaderboardReader,
@@ -88,6 +92,16 @@ describe('GetLeaderboardUseCase', () => {
     // Act and Assert
     await expect(useCase.execute({ gameId: 'lines', levelId: 'x', limit: 10 })).rejects.toThrow(
       GameHasNoLevelsError,
+    );
+  });
+
+  it('should_fail_with_unknown_game_when_the_game_does_not_exist_and_the_level_id_is_invalid', async () => {
+    // Arrange
+    const useCase = leaderboard([]);
+
+    // Act and Assert
+    await expect(useCase.execute({ gameId: 'chess', levelId: '', limit: 10 })).rejects.toThrow(
+      UnknownGameError,
     );
   });
 

@@ -32,11 +32,29 @@ import { SpyLogger } from '../../../fakes/fake-services.js';
 interface ISentResponse {
   status: number | null;
   body: IErrorResponse | null;
+  ended: boolean;
 }
 
-function respond(error: Error, logger: SpyLogger = new SpyLogger()): ISentResponse {
-  const sent: ISentResponse = { status: null, body: null };
+type Thrown = Error | string | null | undefined;
+
+/** A logger that fails on every entry, as a broken stdout would. */
+class FailingLogger extends SpyLogger {
+  override error(): void {
+    throw new Error('stdout closed');
+  }
+}
+
+function respond(
+  error: Thrown,
+  logger: SpyLogger = new SpyLogger(),
+  headersSent = false,
+): ISentResponse {
+  const sent: ISentResponse = { status: null, body: null, ended: false };
   const response = {
+    headersSent,
+    end(): void {
+      sent.ended = true;
+    },
     status(code: number): { json(body: IErrorResponse): void } {
       sent.status = code;
       return {
@@ -146,10 +164,10 @@ describe('ErrorResponseFilter', () => {
     });
   });
 
-  it('should_log_the_error_name_without_its_message_when_the_error_is_unexpected', () => {
+  it('should_log_the_error_name_and_its_stack_when_the_error_is_unexpected', () => {
     // Arrange
     const logger = new SpyLogger();
-    const error = new TypeError('password=hunter2 in the query');
+    const error = new TypeError('the pool is closed');
 
     // Act
     respond(error, logger);
@@ -159,9 +177,48 @@ describe('ErrorResponseFilter', () => {
       {
         level: 'error',
         event: 'http.unexpected-error',
-        fields: { code: 'INTERNAL_ERROR', error: 'TypeError' },
+        fields: { code: 'INTERNAL_ERROR', error: 'TypeError', stack: error.stack },
       },
     ]);
+  });
+
+  it.each([
+    { name: 'null', thrown: null, logged: 'thrown object' },
+    { name: 'undefined', thrown: undefined, logged: 'thrown undefined' },
+    { name: 'string', thrown: 'boom', logged: 'thrown string' },
+  ])('should_answer_500_and_log_its_type_when_a_$name_is_thrown', ({ thrown, logged }) => {
+    // Arrange
+    const logger = new SpyLogger();
+
+    // Act
+    const sent = respond(thrown, logger);
+
+    // Assert
+    expect(sent.status).toBe(500);
+    expect(logger.entries[0]?.fields).toEqual({ code: 'INTERNAL_ERROR', error: logged });
+  });
+
+  it('should_only_end_the_response_when_its_headers_were_already_sent', () => {
+    // Arrange
+    const error = new Error('the stream broke');
+
+    // Act
+    const sent = respond(error, new SpyLogger(), true);
+
+    // Assert
+    expect(sent.ended).toBe(true);
+    expect(sent.status).toBeNull();
+  });
+
+  it('should_still_answer_500_when_the_logger_fails', () => {
+    // Arrange
+    const logger = new FailingLogger();
+
+    // Act
+    const sent = respond(new Error('the database is down'), logger);
+
+    // Assert
+    expect(sent.body?.code).toBe('INTERNAL_ERROR');
   });
 
   it('should_log_nothing_when_the_error_is_expected', () => {
