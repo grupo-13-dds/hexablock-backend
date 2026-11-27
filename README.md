@@ -100,7 +100,7 @@ classDiagram
 | Hexa Fit (`fit`) | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs` (optional); overall (computed): `stars` summed, `levels` won | level: more stars, then a mark with time over one without, then less time; overall: more stars, then more levels |
 | Hexa Sort (`sort`) | `CompletedLevelsProgressModel` | per level: `completed` (always 1); overall (computed): `levels` completed | level: the first completion stays; overall: more levels |
 
-The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. Sort's content is still accepted as sent (`PendingLevelContentPolicy`), because the game client has no Sort levels and so no agreed format yet.
+The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. A Fit level saved before this check with other content, such as `{}`, now fails when the levels are read: delete it from a local database or save it again with valid content (no server is deployed yet, so no real data is affected). Sort's content is still accepted as sent (`PendingLevelContentPolicy`), because the game client has no Sort levels and so no agreed format yet.
 
 ### Use cases
 
