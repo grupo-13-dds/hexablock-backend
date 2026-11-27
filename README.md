@@ -39,7 +39,7 @@ TODO: how Clean Architecture is applied in this repository, with the layer diagr
 |---|---|---|
 | `src/domain/` | Domain (Entities) | nothing |
 | `src/application/` | Application (Use Cases) | domain |
-| `src/interface-adapters/` | Interface Adapters: HTTP controllers and the repository implementations (`persistence/`) | application, domain; `persistence/` also the generated Prisma client it adapts |
+| `src/interface-adapters/` | Interface Adapters: HTTP controllers and the repository implementations (`persistence/`) | application, domain; `persistence/` also the generated Prisma client it adapts (its types and its error classes) |
 | `src/infrastructure/` | Frameworks and Infrastructure: database connection, JWT, password hashing, composition root | everything inside |
 
 The repositories sit with the interface adapters because they translate between the application's ports and the database (assignment §3.4, layer 3); the Prisma client they call, its schema and the connection stay in infrastructure. `npm run depcruise` fails the build when an import breaks this table.
