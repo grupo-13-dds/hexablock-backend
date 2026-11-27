@@ -1,7 +1,7 @@
 // Entry point of `npm run db:seed-admin`: makes the account in ADMIN_EMAIL an admin.
 // It runs from dist/, so build first; npm passes .env through --env-file-if-exists.
+import { PrismaPlayerRepository } from '../../interface-adapters/persistence/prisma-player.repository.js';
 import { createPrismaClient } from '../persistence/prisma-client.js';
-import { PrismaPlayerRepository } from '../persistence/prisma-player.repository.js';
 import { promoteToAdmin } from './promote-to-admin.js';
 
 async function seedAdmin(): Promise<void> {

@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite REST API (NestJS)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-22
+**Last updated:** 2026-11-26
 
 How the team used AI tools on this repository, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1). The game client keeps its own log in [hexablock-game/AI_USAGE.md](https://github.com/grupo-13-dds/hexablock-game/blob/main/AI_USAGE.md).
 
@@ -264,6 +264,7 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Verification:** Format, lint, typecheck, depcruise, unit tests (coverage 99%), e2e tests and build passed locally. The `test:db` suite did **not** run: the machine has no Docker or PostgreSQL, and CI does not run on these branches. Size: 434 lines of code (estimate ~390), 444 of tests.
 - **Team changes:** The member chose Prisma over Kysely, Docker Compose over testcontainers or a local install, and the layout of `AGENTS.md` (repositories in `src/infrastructure/`) over the design draft that put them with the interface adapters. The member approved the two Prisma install scripts that npm blocked.
 - **Lessons or limitations:** Prisma 7 needs a separate driver adapter and no longer reads `.env` by itself, so the scripts load it with `node --env-file-if-exists`. The generated client has internal import cycles, so dependency-cruiser checks imports into it but does not follow them. `npm audit` reports 3 high alerts in `effect`, which comes with the Prisma CLI and does not handle user data. Two syncs of the same player at once could lose an improvement (the last save won); entry 25 fixes it.
+- **Note (2026-11-26):** The repositories moved to `src/interface-adapters/persistence/`; see entry 26.
 
 ### 22. JWT, password hashing, clock, ids and logger (2026-11-22, César Reyes)
 
@@ -308,6 +309,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Verification:** Every local check passed (281 unit and 55 e2e tests). The new database tests (two saves with the same version, two first saves) did not run yet, as in entry 21. Running the built seed script without variables printed its message and exited with code 1. Size: 27, 139 and 44 lines of code (estimates ~20, ~110, ~40); 7, 128 and 54 of tests.
 - **Team changes:** The member chose one error code for both level conflicts, a version with retry over accepting the loss or locking rows, and promoting an existing account over creating one from a password in the environment. The member raised idempotency for the sync problem.
 - **Lessons or limitations:** Idempotency (sending the same thing twice changes nothing) is not what lost the mark: that was a lost update, two different saves where the second overwrites the first. Idempotency is what makes the retry safe. The fix changed a port and the domain (`Progress` carries a version), which is why it waited for the member's choice.
+
+### 26. Repository implementations moved to the interface adapters (2026-11-26, César Reyes)
+
+- **Task:** Put the Prisma repositories and the leaderboard reader in layer 3, where the assignment's §3.4 lists repository implementations, instead of in `src/infrastructure/` (the choice of entry 21).
+- **Branch / PR:** `refactor/repositories-in-interface-adapters` (draft pull request)
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Move the repository implementations to interface-adapters; the Prisma client, schema, JWT and bcrypt stay in infrastructure; update the layer rules, the tests and every doc that says where repositories live. You choose the names; open draft pull requests, never merge."
+- **Result:** `prisma-player.repository.ts`, `prisma-progress.repository.ts`, `prisma-level.repository.ts`, `prisma-leaderboard.reader.ts` and their two helpers (`prisma-errors.ts`, `stored-json.ts`) moved with `git mv` to `src/interface-adapters/persistence/`; no code changed beyond the import paths. `database-connection.ts`, `prisma-client.ts` and the generated client stay in `src/infrastructure/persistence/`. dependency-cruiser: interface adapters still may not import infrastructure, except the generated Prisma client, and a new rule, `only-persistence-adapters-know-the-prisma-client`, keeps that exception to `src/interface-adapters/persistence/`. The unit test of `stored-json.ts` moved with it; the `test/db/` suites only changed their imports. `AGENTS.md` and the README's folder table say where each part lives.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (111 modules, no violations), `test:cov` (281 tests, 99.18% statements), `test:e2e` (55 tests) and `build` passed locally. Two throwaway imports, one from `http/` into the generated client and one from `persistence/` into `prisma-client.ts`, each failed depcruise with the expected rule, and were deleted. The built seed script still starts (it prints its message without variables). `test:db` and the migrations did **not** run: no Docker on this machine, so only CI runs them. Size: 42 lines of code, 16 of tests.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
 
 ## Critical evaluation
 

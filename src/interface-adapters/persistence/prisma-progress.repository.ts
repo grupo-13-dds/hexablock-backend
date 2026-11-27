@@ -3,7 +3,7 @@ import { ConcurrentUpdateError } from '../../application/shared/application-erro
 import { Progress } from '../../domain/progress/progress.js';
 import type { GameId } from '../../domain/shared/game-id.js';
 import type { PlayerId } from '../../domain/shared/player-id.js';
-import type { PrismaClient } from './generated/client.js';
+import type { PrismaClient } from '../../infrastructure/persistence/generated/client.js';
 import { isUniqueViolation } from './prisma-errors.js';
 import { toMetricValues } from './stored-json.js';
 

@@ -8,7 +8,7 @@ import { Email } from '../../src/domain/identity/email.js';
 import { Player } from '../../src/domain/identity/player.js';
 import { Username } from '../../src/domain/identity/username.js';
 import { PlayerId } from '../../src/domain/shared/player-id.js';
-import { PrismaPlayerRepository } from '../../src/infrastructure/persistence/prisma-player.repository.js';
+import { PrismaPlayerRepository } from '../../src/interface-adapters/persistence/prisma-player.repository.js';
 import { connect, emptyTables } from './database.js';
 
 const NOW = new Date('2026-11-22T10:00:00Z');

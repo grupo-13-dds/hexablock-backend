@@ -39,10 +39,10 @@ TODO: how Clean Architecture is applied in this repository, with the layer diagr
 |---|---|---|
 | `src/domain/` | Domain (Entities) | nothing |
 | `src/application/` | Application (Use Cases) | domain |
-| `src/interface-adapters/` | Interface Adapters | application, domain |
-| `src/infrastructure/` | Frameworks and Infrastructure (composition root) | everything inside |
+| `src/interface-adapters/` | Interface Adapters: HTTP controllers and the repository implementations (`persistence/`) | application, domain; `persistence/` also the generated Prisma client it adapts |
+| `src/infrastructure/` | Frameworks and Infrastructure: database connection, JWT, password hashing, composition root | everything inside |
 
-`npm run depcruise` fails the build when an import breaks this table.
+The repositories sit with the interface adapters because they translate between the application's ports and the database (assignment §3.4, layer 3); the Prisma client they call, its schema and the connection stay in infrastructure. `npm run depcruise` fails the build when an import breaks this table.
 
 ### Domain model
 
@@ -140,7 +140,7 @@ classDiagram
   note for IUseCase "bind [TInput = SyncProgressInput, TOutput = ProgressView] in SyncProgressUseCase"
 ```
 
-Ports, all in [`src/application/ports`](src/application/ports): `IPlayerRepository`, `IProgressRepository`, `ILevelRepository`, `ILeaderboardReader`, `IPasswordHasher`, `ITokenService`, `IClock`, `IIdGenerator`, `ILogger`. Their implementations (database, JWT, password hashing) come with the outer layers.
+Ports, all in [`src/application/ports`](src/application/ports): `IPlayerRepository`, `IProgressRepository`, `ILevelRepository`, `ILeaderboardReader`, `IPasswordHasher`, `ITokenService`, `IClock`, `IIdGenerator`, `ILogger`. The repository and reader implementations are in [`src/interface-adapters/persistence`](src/interface-adapters/persistence); JWT, password hashing, the clock, ids and the logger are in `src/infrastructure/`.
 
 ## Design Patterns
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   toJsonObject,
   toMetricValues,
-} from '../../../../src/infrastructure/persistence/stored-json.js';
+} from '../../../../src/interface-adapters/persistence/stored-json.js';
 
 describe('stored JSON', () => {
   it('should_keep_nested_values_when_json_is_an_object', () => {
