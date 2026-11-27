@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import { LoggingUseCaseDecorator } from '../../../../src/application/aspects/logging.use-case-decorator.js';
 import { RetryOnConflictUseCaseDecorator } from '../../../../src/application/aspects/retry-on-conflict.use-case-decorator.js';
 import {
   ConcurrentUpdateError,
   NotAuthenticatedError,
 } from '../../../../src/application/shared/application-error.js';
 import type { IUseCase } from '../../../../src/application/shared/i-use-case.js';
+import { FixedClock, SpyLogger } from '../../../fakes/fake-services.js';
 
 /** Fails with the given errors, one per call, then answers 'done'. */
 class FlakyUseCase implements IUseCase<string, string> {
@@ -69,5 +71,27 @@ describe('RetryOnConflictUseCaseDecorator', () => {
       new RetryOnConflictUseCaseDecorator(inner).execute('input'),
     ).rejects.toBeInstanceOf(NotAuthenticatedError);
     expect(inner.calls).toBe(1);
+  });
+
+  it('should_log_one_success_when_logging_wraps_a_retry_that_recovers', async () => {
+    // Arrange: the order of the composition root, logging outside retry, so a recovered race is one request.
+    const clock = new FixedClock(new Date('2026-11-21T10:00:00Z'));
+    const logger = new SpyLogger();
+    const inner = new FlakyUseCase([new ConcurrentUpdateError()]);
+    const chain = new LoggingUseCaseDecorator(
+      new RetryOnConflictUseCaseDecorator(inner),
+      'SyncProgress',
+      logger,
+      clock,
+    );
+
+    // Act
+    const result = await chain.execute('input');
+
+    // Assert
+    expect(result).toBe('done');
+    expect(inner.calls).toBe(2);
+    expect(logger.entries).toHaveLength(1);
+    expect(logger.entries[0]).toMatchObject({ level: 'info', fields: { useCase: 'SyncProgress' } });
   });
 });

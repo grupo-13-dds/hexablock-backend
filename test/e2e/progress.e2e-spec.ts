@@ -28,6 +28,19 @@ import { InMemoryProgressRepository } from '../fakes/in-memory-repositories.js';
 
 const TOKEN = 'Bearer ana-token';
 
+/** Sends `marks` to the sync endpoint of `gameId` with ana's session. */
+function syncMarks(server: Server, gameId: string, marks: readonly object[]): request.Test {
+  return request(server)
+    .post(`/api/v1/games/${gameId}/progress/sync`)
+    .set('Authorization', TOKEN)
+    .send({ marks });
+}
+
+/** Reads ana's saved progress in `gameId`. */
+function readProgress(server: Server, gameId: string): request.Test {
+  return request(server).get(`/api/v1/games/${gameId}/progress`).set('Authorization', TOKEN);
+}
+
 const tokens: ITokenService = {
   issue(): AccessToken {
     throw new Error('not used');
@@ -177,5 +190,162 @@ describe('/api/v1/games/:gameId/progress', () => {
     // Assert
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: 'INVALID_MARK' });
+  });
+
+  describe('Hexa Merge (high score)', () => {
+    it('should_restore_the_highest_score_when_the_player_reads_after_two_syncs', async () => {
+      // Arrange
+      const server = app.getHttpServer();
+      await syncMarks(server, 'merge', [{ metrics: { score: 300 } }, { metrics: { score: 1200 } }]);
+      await syncMarks(server, 'merge', [{ metrics: { score: 800 } }]);
+
+      // Act
+      const response = await readProgress(server, 'merge');
+
+      // Assert
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        gameId: 'merge',
+        bests: [
+          { levelId: null, metrics: { score: 1200 }, achievedAt: '2026-11-21T12:00:00.000Z' },
+        ],
+        improved: [],
+      });
+    });
+
+    it('should_report_no_improvement_when_the_same_score_is_synced_again', async () => {
+      // Arrange: the client re-sends everything it has on every app open, so a repeat must be harmless.
+      const server = app.getHttpServer();
+      await syncMarks(server, 'merge', [{ metrics: { score: 1200 } }]);
+
+      // Act
+      const response = await syncMarks(server, 'merge', [{ metrics: { score: 1200 } }]);
+
+      // Assert
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        gameId: 'merge',
+        bests: [{ levelId: null, metrics: { score: 1200 } }],
+        improved: [],
+      });
+    });
+
+    it('should_answer_422_when_a_merge_mark_names_a_level', async () => {
+      // Arrange
+      const server = app.getHttpServer();
+
+      // Act
+      const response = await syncMarks(server, 'merge', [
+        { levelId: 'level-1', metrics: { score: 10 } },
+      ]);
+
+      // Assert
+      expect(response.status).toBe(422);
+      expect(response.body).toMatchObject({ code: 'STAGE_NOT_SUPPORTED' });
+    });
+
+    it('should_keep_merge_and_lines_apart_when_the_player_syncs_both', async () => {
+      // Arrange
+      const server = app.getHttpServer();
+      await syncMarks(server, 'lines', [{ metrics: { score: 900 } }]);
+      await syncMarks(server, 'merge', [{ metrics: { score: 50 } }]);
+
+      // Act
+      const lines = await readProgress(server, 'lines');
+      const merge = await readProgress(server, 'merge');
+
+      // Assert
+      expect(lines.body).toMatchObject({ bests: [{ metrics: { score: 900 } }] });
+      expect(merge.body).toMatchObject({ bests: [{ metrics: { score: 50 } }] });
+    });
+  });
+
+  describe('Hexa Fit (stars per level)', () => {
+    it('should_restore_each_level_best_and_the_overall_when_the_player_reads_after_syncs', async () => {
+      // Arrange: fit-01 improves on time with equal stars; fit-02 gets a worse mark that is ignored.
+      const server = app.getHttpServer();
+      await syncMarks(server, 'fit', [
+        { levelId: 'fit-01', metrics: { stars: 2, elapsedMs: 40000 } },
+        { levelId: 'fit-02', metrics: { stars: 3 } },
+      ]);
+      await syncMarks(server, 'fit', [
+        { levelId: 'fit-01', metrics: { stars: 2, elapsedMs: 30000 } },
+        { levelId: 'fit-02', metrics: { stars: 1, elapsedMs: 5000 } },
+      ]);
+
+      // Act
+      const response = await readProgress(server, 'fit');
+
+      // Assert
+      expect(response.status).toBe(200);
+      expect(response.body).toHaveProperty('bests.length', 3);
+      expect(response.body).toMatchObject({ gameId: 'fit', improved: [] });
+      expect(response.body).toHaveProperty(
+        'bests',
+        expect.arrayContaining([
+          expect.objectContaining({ levelId: 'fit-01', metrics: { stars: 2, elapsedMs: 30000 } }),
+          expect.objectContaining({ levelId: 'fit-02', metrics: { stars: 3 } }),
+          expect.objectContaining({ levelId: null, metrics: { stars: 5, levels: 2 } }),
+        ]),
+      );
+    });
+
+    it('should_report_the_level_and_the_overall_as_improved_when_a_level_gets_more_stars', async () => {
+      // Arrange
+      const server = app.getHttpServer();
+      await syncMarks(server, 'fit', [{ levelId: 'fit-01', metrics: { stars: 1 } }]);
+
+      // Act
+      const response = await syncMarks(server, 'fit', [
+        { levelId: 'fit-01', metrics: { stars: 3 } },
+      ]);
+
+      // Assert
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ improved: ['fit-01', null] });
+    });
+
+    it('should_report_no_improvement_when_the_same_fit_marks_are_synced_again', async () => {
+      // Arrange
+      const server = app.getHttpServer();
+      const marks = [{ levelId: 'fit-01', metrics: { stars: 2, elapsedMs: 30000 } }];
+      await syncMarks(server, 'fit', marks);
+
+      // Act
+      const response = await syncMarks(server, 'fit', marks);
+
+      // Assert
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ improved: [] });
+    });
+
+    it('should_answer_422_when_a_fit_mark_has_no_level', async () => {
+      // Arrange: the overall mark of Fit is computed by the server, never sent.
+      const server = app.getHttpServer();
+
+      // Act
+      const response = await syncMarks(server, 'fit', [{ metrics: { stars: 3 } }]);
+
+      // Assert
+      expect(response.status).toBe(422);
+      expect(response.body).toMatchObject({ code: 'STAGE_NOT_SUPPORTED' });
+    });
+
+    it('should_answer_400_and_save_nothing_when_a_fit_mark_has_more_than_3_stars', async () => {
+      // Arrange
+      const server = app.getHttpServer();
+
+      // Act
+      const response = await syncMarks(server, 'fit', [
+        { levelId: 'fit-01', metrics: { stars: 2 } },
+        { levelId: 'fit-02', metrics: { stars: 4 } },
+      ]);
+      const saved = await readProgress(server, 'fit');
+
+      // Assert
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({ code: 'INVALID_MARK' });
+      expect(saved.body).toMatchObject({ bests: [] });
+    });
   });
 });

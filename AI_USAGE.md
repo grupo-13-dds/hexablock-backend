@@ -355,6 +355,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 30. Save and restore of Hexa Merge and Hexa Fit progress over HTTP (2026-11-26, César Reyes)
+
+- **Task:** Prove over HTTP that Merge (a high score) and Fit (stars per level, optional time) progress is saved by a sync and restored by a read, as the existing Lines tests do.
+- **Branch / PR:** `test/save-and-restore-merge-and-fit` (draft pull request, stacked on `feat/validate-fit-level-content`)
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Mirror the Lines progress e2e test for Merge (score) and Fit (stars plus optional `elapsedMs`, per level). Follow the test conventions. Add tests that prove a pattern claim only where they are missing and cheap."
+- **Result:** `test/e2e/progress.e2e-spec.ts` gains two small helpers (`syncMarks`, `readProgress`) and nine cases over the real use cases, the real games and the in-memory repository. Merge: the highest of several scores is restored, a repeated sync reports no improvement (the client re-sends everything on app open), a mark with a level answers 422 `STAGE_NOT_SUPPORTED`, and Merge and Lines progress stay apart. Fit: each level's best and the computed overall (stars summed, levels won) are restored, equal stars with less time win, a worse mark is ignored, a level with more stars reports the level and the overall as improved, a repeat reports nothing, a mark without a level answers 422, and 4 stars answers 400 `INVALID_MARK` and saves nothing. `test/db/app.db-spec.ts` gains the same Merge and Fit save and restore over PostgreSQL. One unit case proves the composition root's nesting order: logging outside retry, so a sync that loses one race is logged once, as a success.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (112 modules, no violations), `test:cov` (318 tests, 99.27% statements), `test:e2e` (70 tests) and `build` passed locally. `test:db` did **not** run (no Docker on this machine); CI runs it. No production code changed. Size: 0 lines of code, 255 of tests.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
