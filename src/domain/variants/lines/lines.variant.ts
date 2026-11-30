@@ -1,4 +1,3 @@
-import { NoLevelsPolicy } from '../../levels/no-levels-policy.js';
 import { HighScoreProgressModel } from '../../progress/high-score-progress-model.js';
 import { MetricSchema } from '../../progress/metric-schema.js';
 import { desc, Ranking } from '../../progress/ranking.js';
@@ -13,5 +12,4 @@ export const LINES = new GameVariant(
     MetricSchema.of([{ metric: 'score', min: 0 }]),
     Ranking.by(desc('score')),
   ),
-  new NoLevelsPolicy(),
 );

@@ -119,6 +119,7 @@ describe('/api/v1/games/:gameId/leaderboard', () => {
 
     // Assert
     expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({ code: 'GAME_HAS_NO_LEVELS' });
   });
 
   it('should_answer_404_when_the_game_does_not_exist', async () => {

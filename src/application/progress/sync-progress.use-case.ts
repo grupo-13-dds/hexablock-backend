@@ -35,12 +35,16 @@ export class SyncProgressUseCase implements IUseCase<SyncProgressInput, Progress
   ) {}
 
   async execute(input: SyncProgressInput): Promise<ProgressView> {
-    const variant = this.catalog.find(GameId.of(input.gameId));
+    const game = this.catalog.find(GameId.of(input.gameId));
     const playerId = input.actor.playerId();
     const marks: StageMark[] = input.marks.map((mark) => ({
       stage: Stage.restore(mark.levelId),
       mark: Mark.of(mark.metrics),
     }));
+    // A level mark needs a game with levels: the same GAME_HAS_NO_LEVELS as the level leaderboard.
+    const variant = marks.some((mark) => mark.stage.isLevel())
+      ? this.catalog.findLevelBased(game.id)
+      : game;
 
     const progress =
       (await this.progresses.find(playerId, variant.id)) ?? Progress.start(playerId, variant.id);

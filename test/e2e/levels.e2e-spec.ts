@@ -172,4 +172,19 @@ describe('/api/v1/games/:gameId/levels', () => {
     expect(response.status).toBe(422);
     expect(response.body).toMatchObject({ code: 'GAME_HAS_NO_LEVELS' });
   });
+
+  it('should_answer_422_when_an_admin_puts_a_level_in_a_game_without_levels', async () => {
+    // Arrange
+    const server = app.getHttpServer();
+
+    // Act
+    const response = await request(server)
+      .put('/api/v1/games/merge/levels/merge-1')
+      .set('Authorization', ADMIN)
+      .send(LEVEL);
+
+    // Assert
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({ code: 'GAME_HAS_NO_LEVELS' });
+  });
 });

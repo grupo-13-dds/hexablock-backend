@@ -24,7 +24,8 @@ export interface UpsertLevelInput extends IActorRequest {
 /**
  * Creates a level, or changes the one with the same id, and stamps it with the game's next revision.
  * A new level must take the next place (orders 1, 2, 3… without gaps); an existing one keeps its place.
- * The game's content policy checks `content`, so a game without levels refuses it. Admins only.
+ * Only a game with levels has a content policy to check `content`; `GameCatalog.findLevelBased()` refuses
+ * the others. Admins only.
  */
 export class UpsertLevelUseCase implements IUseCase<UpsertLevelInput, LevelView> {
   constructor(
@@ -34,7 +35,7 @@ export class UpsertLevelUseCase implements IUseCase<UpsertLevelInput, LevelView>
   ) {}
 
   async execute(input: UpsertLevelInput): Promise<LevelView> {
-    const variant = this.catalog.find(GameId.of(input.gameId));
+    const variant = this.catalog.findLevelBased(GameId.of(input.gameId));
     const draft: LevelDraft = {
       id: LevelId.of(input.levelId),
       order: LevelOrder.of(input.order),

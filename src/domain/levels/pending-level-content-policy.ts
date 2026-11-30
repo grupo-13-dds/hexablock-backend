@@ -20,10 +20,6 @@ class UncheckedLevelContent implements ILevelContent {
  * Strategy pattern: a concrete strategy of `ILevelContentPolicy`.
  */
 export class PendingLevelContentPolicy implements ILevelContentPolicy {
-  supportsLevels(): boolean {
-    return true;
-  }
-
   parse(raw: JsonObject): ILevelContent {
     return new UncheckedLevelContent(structuredClone(raw));
   }

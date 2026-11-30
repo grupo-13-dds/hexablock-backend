@@ -17,10 +17,12 @@ import {
   NotAuthenticatedError,
   UsernameTakenError,
 } from '../../../../src/application/shared/application-error.js';
-import { GameHasNoLevelsError } from '../../../../src/domain/levels/no-levels-policy.js';
 import { InvalidPlayerIdError } from '../../../../src/domain/shared/player-id.js';
 import { GameId } from '../../../../src/domain/shared/game-id.js';
-import { UnknownGameError } from '../../../../src/domain/variants/game-catalog.js';
+import {
+  GameHasNoLevelsError,
+  UnknownGameError,
+} from '../../../../src/domain/variants/game-catalog.js';
 import {
   ErrorResponseFilter,
   type IErrorResponse,

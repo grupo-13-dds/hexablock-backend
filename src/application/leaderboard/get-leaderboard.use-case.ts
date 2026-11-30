@@ -1,5 +1,4 @@
 import { Mark } from '../../domain/progress/mark.js';
-import { StageNotSupportedError } from '../../domain/progress/progress-model-errors.js';
 import type { Ranking } from '../../domain/progress/ranking.js';
 import { Stage } from '../../domain/progress/stage.js';
 import { GameId } from '../../domain/shared/game-id.js';
@@ -31,11 +30,11 @@ export class GetLeaderboardUseCase implements IUseCase<GetLeaderboardInput, Lead
     if (!Number.isInteger(input.limit) || input.limit < 1) {
       throw new InvalidInputError('the limit must be a whole number from 1');
     }
-    const variant = this.catalog.find(GameId.of(input.gameId));
+    // An unknown game answers first, whatever the level id; then a level's leaderboard needs a
+    // game with levels, and the typed lookup refuses the others with GAME_HAS_NO_LEVELS.
+    const game = this.catalog.find(GameId.of(input.gameId));
     const stage = Stage.restore(input.levelId);
-    if (stage.isLevel() && !variant.levelContent.supportsLevels()) {
-      throw new StageNotSupportedError(stage);
-    }
+    const variant = stage.isLevel() ? this.catalog.findLevelBased(game.id) : game;
     const ranking = variant.progressModel.rankingFor(stage);
 
     const rows = await this.reader.bestsAt({ gameId: variant.id, stage });

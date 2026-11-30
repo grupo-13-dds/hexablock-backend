@@ -56,7 +56,7 @@ Three main classes, each saved and loaded whole through `toSnapshot()` and `rest
 
 Keeping a game's level orders without gaps (1, 2, 3…) and giving each change the next revision need all the levels of the game, so they belong to the use case that stores levels, not to one level.
 
-What changes per game sits behind two Strategy interfaces, grouped per game in a `GameVariant`. `GameCatalog` is the only place where a `gameId` picks behavior. Metrics are open: each game declares the metric names it uses in its `MetricSchema`, so a new metric only touches that game's file.
+What changes per game sits behind two Strategy interfaces, grouped per game in a `GameVariant`. Only a game with levels (Fit, Sort) is a `LevelBasedGameVariant`, which adds its `ILevelContentPolicy`; Lines and Merge have no policy at all, so no policy has to refuse a level. `GameCatalog` is the only place where a `gameId` picks behavior: `find(gameId)` gives any game, and `findLevelBased(gameId)` gives a game with its level policy or refuses one without levels with `GAME_HAS_NO_LEVELS` (422). Metrics are open: each game declares the metric names it uses in its `MetricSchema`, so a new metric only touches that game's file.
 
 ```mermaid
 classDiagram
@@ -70,10 +70,11 @@ classDiagram
   class MetricSchema { +assertConforms(mark) }
   class LevelDefinition { +create(gameId, draft, revision, now) +revise() +wasChangedAfter(revision) +toSnapshot() }
   class IProgressModel { <<interface>> +assertAdmits(stage, mark) +rankingFor(stage) +summarize(bests) }
-  class ILevelContentPolicy { <<interface>> +supportsLevels() +parse(json) }
+  class ILevelContentPolicy { <<interface>> +parse(json) }
   class ILevelContent { <<interface>> +toJson() }
   class GameVariant
-  class GameCatalog { +find(gameId) }
+  class LevelBasedGameVariant
+  class GameCatalog { +find(gameId) +findLevelBased(gameId) }
 
   Progress *-- "0..*" PersonalBest
   PersonalBest *-- Stage
@@ -85,10 +86,10 @@ classDiagram
   LevelStarsProgressModel ..|> IProgressModel
   CompletedLevelsProgressModel ..|> IProgressModel
   LevelDefinition o-- ILevelContent
-  NoLevelsPolicy ..|> ILevelContentPolicy
   PendingLevelContentPolicy ..|> ILevelContentPolicy
   GameVariant o-- IProgressModel
-  GameVariant o-- ILevelContentPolicy
+  LevelBasedGameVariant --|> GameVariant
+  LevelBasedGameVariant o-- ILevelContentPolicy
   GameCatalog o-- "1..*" GameVariant
 ```
 
@@ -102,7 +103,7 @@ The `gameId` and level ids are the same as the game client's. Fit's and Sort's l
 
 ### Use cases
 
-Seven use cases, every one an `IUseCase<TInput, TOutput>` and none per game: each finds the game with `GameCatalog.find(gameId)` and uses that game's strategies. They take plain inputs, turn them into domain values (`GameId.of`, `Mark.of`…), talk to the outside only through ports, and return plain views.
+Seven use cases, every one an `IUseCase<TInput, TOutput>` and none per game: each finds the game with `GameCatalog.find(gameId)`, or with `GameCatalog.findLevelBased(gameId)` when it works on levels, and uses that game's strategies. They take plain inputs, turn them into domain values (`GameId.of`, `Mark.of`…), talk to the outside only through ports, and return plain views.
 
 | Use case | What it does | Who may call it |
 |---|---|---|
@@ -146,7 +147,7 @@ Ports, all in [`src/application/ports`](src/application/ports): `IPlayerReposito
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
-| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`, `CompletedLevelsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`NoLevelsPolicy`, `PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` holds `IProgressModel` and `LevelDefinition.restore()` receives `ILevelContentPolicy`, so a new game brings its own strategy without changing them (OCP) |
+| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts) (`HighScoreProgressModel`, `LevelStarsProgressModel`, `CompletedLevelsProgressModel`), [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts) (`PendingLevelContentPolicy`) | Games keep progress and read levels differently; `Progress` holds `IProgressModel` and `LevelDefinition.restore()` receives `ILevelContentPolicy`, so a new game brings its own strategy without changing them (OCP). Only games with levels own an `ILevelContentPolicy`, so every policy can do what the interface promises and none throws "not supported" (LSP) |
 | Decorator | Structural | [`LoggingUseCaseDecorator`](src/application/aspects/logging.use-case-decorator.ts), [`AuthorizationUseCaseDecorator`](src/application/aspects/authorization.use-case-decorator.ts) | Each aspect implements `IUseCase` and wraps another one, so logging and access checks are added around any use case without changing it (OCP, SRP) |
 
 TODO: the patterns of the outer layers as they land.

@@ -1,4 +1,3 @@
-import { GameHasNoLevelsError } from '../../domain/levels/no-levels-policy.js';
 import { GameId } from '../../domain/shared/game-id.js';
 import type { GameCatalog } from '../../domain/variants/game-catalog.js';
 import type { ILevelRepository } from '../ports/i-level-repository.js';
@@ -14,7 +13,8 @@ export interface ListLevelsInput {
 
 /**
  * The levels of a game that changed after `sinceRevision`, in order, unpublished ones included
- * so the client can hide them. Anyone may call it.
+ * so the client can hide them. A game without levels is refused by `GameCatalog.findLevelBased()`.
+ * Anyone may call it.
  */
 export class ListLevelsUseCase implements IUseCase<ListLevelsInput, LevelsView> {
   constructor(
@@ -26,8 +26,7 @@ export class ListLevelsUseCase implements IUseCase<ListLevelsInput, LevelsView> 
     if (!Number.isInteger(input.sinceRevision) || input.sinceRevision < 0) {
       throw new InvalidInputError('the revision must be a whole number from 0');
     }
-    const variant = this.catalog.find(GameId.of(input.gameId));
-    if (!variant.levelContent.supportsLevels()) throw new GameHasNoLevelsError();
+    const variant = this.catalog.findLevelBased(GameId.of(input.gameId));
 
     const stored = await this.levels.findByGame(variant.id, variant.levelContent);
     const snapshots = stored.map((level) => level.toSnapshot());
