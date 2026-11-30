@@ -14,6 +14,7 @@ import { REGISTERED_VARIANTS } from '../../src/domain/variants/registered-varian
 import { ErrorResponseFilter } from '../../src/interface-adapters/http/error-response.filter.js';
 import { LeaderboardController } from '../../src/interface-adapters/leaderboard/leaderboard.controller.js';
 import { GET_LEADERBOARD } from '../../src/interface-adapters/leaderboard/leaderboard.tokens.js';
+import { SpyLogger } from '../fakes/fake-services.js';
 import { InMemoryLeaderboardReader, type StoredBest } from '../fakes/in-memory-repositories.js';
 
 function linesBest(player: number, score: number): StoredBest {
@@ -42,7 +43,7 @@ describe('/api/v1/games/:gameId/leaderboard', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [LeaderboardController],
       providers: [
-        { provide: APP_FILTER, useClass: ErrorResponseFilter },
+        { provide: APP_FILTER, useValue: new ErrorResponseFilter(new SpyLogger()) },
         { provide: GET_LEADERBOARD, useValue: useCase },
       ],
     }).compile();

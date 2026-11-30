@@ -18,6 +18,7 @@ import {
   FakeTokenService,
   FixedClock,
   SequentialIdGenerator,
+  SpyLogger,
 } from '../fakes/fake-services.js';
 import { InMemoryPlayerRepository } from '../fakes/in-memory-repositories.js';
 
@@ -35,7 +36,7 @@ describe('POST /api/v1/auth', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [AuthController],
       providers: [
-        { provide: APP_FILTER, useClass: ErrorResponseFilter },
+        { provide: APP_FILTER, useValue: new ErrorResponseFilter(new SpyLogger()) },
         {
           provide: REGISTER_PLAYER,
           useValue: new RegisterPlayerUseCase(

@@ -104,7 +104,7 @@ export class AppModule {
         LevelsController,
       ],
       providers: [
-        { provide: APP_FILTER, useClass: ErrorResponseFilter },
+        { provide: APP_FILTER, useValue: new ErrorResponseFilter(logger) },
         { provide: APP_GUARD, useFactory: (): ActorGuard => new ActorGuard(tokens, clock) },
         { provide: DatabaseConnection, useValue: database },
         ...useCases,

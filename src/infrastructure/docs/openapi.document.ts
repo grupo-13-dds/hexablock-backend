@@ -69,24 +69,33 @@ const sinceRevision: ParameterObject = {
 const bearer = [{ bearer: [] }];
 
 const ERRORS: Readonly<Record<number, string>> = {
-  400: 'Invalid data',
+  400: 'Invalid data, or a body that is not valid JSON (`MALFORMED_REQUEST`)',
   401: 'No session, or an invalid or expired token',
   403: 'The session does not have the needed role',
   404: 'Unknown game',
   409: 'Conflict with existing data',
+  413: 'The request body is too large (`PAYLOAD_TOO_LARGE`)',
+  415: 'The request body is not JSON (`UNSUPPORTED_MEDIA_TYPE`)',
   422: 'The game does not support this, such as levels in Lines',
+  500: 'Unexpected server failure (`INTERNAL_ERROR`); the message never holds details',
 };
 
 function body(schema: Schema): RequestBodyObject {
   return { required: true, content: { 'application/json': { schema } } };
 }
 
-/** The success response and the errors an operation can answer, all errors with `{ code, message }`. */
+/** The errors every operation that takes a request body can also answer. */
+const BODY_ERRORS: readonly number[] = [413, 415];
+
+/**
+ * The success response and the errors an operation can answer, all errors with `{ code, message }`.
+ * Every operation can also fail unexpectedly, so 500 is always listed.
+ */
 function responses(status: number, schema: Schema, errors: readonly number[]): ResponsesObject {
   const result: ResponsesObject = {
     [String(status)]: { description: 'Success', content: { 'application/json': { schema } } },
   };
-  for (const error of errors) {
+  for (const error of [...errors, 500]) {
     result[String(error)] = {
       description: ERRORS[error] ?? 'Error',
       content: { 'application/json': { schema: ref('Error') } },
@@ -193,7 +202,7 @@ export const OPENAPI_DOCUMENT: OpenAPIObject = {
     title: 'HexaBlock Suite API',
     version: '1',
     description:
-      'Accounts, progress per game, leaderboards and editable levels. Errors answer `{ code, message }`.',
+      'Accounts, progress per game, leaderboards and editable levels. Every error answers `{ code, message }`: the rules of the API, malformed JSON (400 `MALFORMED_REQUEST`), an unknown route (404 `ROUTE_NOT_FOUND`) and unexpected failures (500 `INTERNAL_ERROR`) alike.',
   },
   components: {
     schemas: SCHEMAS,
@@ -212,7 +221,7 @@ export const OPENAPI_DOCUMENT: OpenAPIObject = {
         tags: ['auth'],
         summary: 'Create an account and open its first session',
         requestBody: body(ref('RegisterBody')),
-        responses: responses(201, ref('Session'), [400, 409]),
+        responses: responses(201, ref('Session'), [400, 409, ...BODY_ERRORS]),
       },
     },
     [`/${API_V1}/auth/login`]: {
@@ -220,7 +229,7 @@ export const OPENAPI_DOCUMENT: OpenAPIObject = {
         tags: ['auth'],
         summary: 'Open a session; it lasts 7 days',
         requestBody: body(ref('LoginBody')),
-        responses: responses(200, ref('Session'), [400, 401]),
+        responses: responses(200, ref('Session'), [400, 401, ...BODY_ERRORS]),
       },
     },
     [`${games}/progress`]: {
@@ -239,7 +248,7 @@ export const OPENAPI_DOCUMENT: OpenAPIObject = {
         security: bearer,
         parameters: [gameId],
         requestBody: body(ref('SyncBody')),
-        responses: responses(200, ref('Progress'), [400, 401, 404, 409, 422]),
+        responses: responses(200, ref('Progress'), [400, 401, 404, 409, 422, ...BODY_ERRORS]),
       },
     },
     [`${games}/leaderboard`]: {
@@ -273,7 +282,7 @@ export const OPENAPI_DOCUMENT: OpenAPIObject = {
         security: bearer,
         parameters: [gameId, levelId],
         requestBody: body(ref('LevelBody')),
-        responses: responses(200, ref('Level'), [400, 401, 403, 404, 409, 422]),
+        responses: responses(200, ref('Level'), [400, 401, 403, 404, 409, 422, ...BODY_ERRORS]),
       },
     },
   },

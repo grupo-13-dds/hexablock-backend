@@ -1,0 +1,8 @@
+{
+  "title": "404 route not found: no endpoint answers this method and path. Errors raised before a controller runs, such as this one or malformed JSON (400 MALFORMED_REQUEST), answer { code, message } too; an unexpected failure answers 500 INTERNAL_ERROR.",
+  "request": { "method": "GET", "path": "/api/v1/games/lines/progres" },
+  "response": {
+    "status": 404,
+    "body": { "code": "ROUTE_NOT_FOUND", "message": "No endpoint answers this method and path." }
+  }
+}

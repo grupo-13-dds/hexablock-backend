@@ -23,6 +23,7 @@ import forbidden from '../../docs/api-examples/11-error-forbidden.json' with { t
 import notFound from '../../docs/api-examples/12-error-not-found.json' with { type: 'json' };
 import conflict from '../../docs/api-examples/13-error-conflict.json' with { type: 'json' };
 import unsupported from '../../docs/api-examples/14-error-unsupported.json' with { type: 'json' };
+import routeNotFound from '../../docs/api-examples/15-error-route-not-found.json' with { type: 'json' };
 import { AuthorizationUseCaseDecorator } from '../../src/application/aspects/authorization.use-case-decorator.js';
 import { LoginUseCase } from '../../src/application/identity/login.use-case.js';
 import { RegisterPlayerUseCase } from '../../src/application/identity/register-player.use-case.js';
@@ -50,7 +51,12 @@ import {
   GET_PROGRESS,
   SYNC_PROGRESS,
 } from '../../src/interface-adapters/progress/progress.tokens.js';
-import { FakePasswordHasher, FixedClock, SequentialIdGenerator } from '../fakes/fake-services.js';
+import {
+  FakePasswordHasher,
+  FixedClock,
+  SequentialIdGenerator,
+  SpyLogger,
+} from '../fakes/fake-services.js';
 import {
   InMemoryLeaderboardReader,
   InMemoryLevelRepository,
@@ -87,6 +93,7 @@ const EXAMPLES: Readonly<Record<string, IApiExample>> = {
   '12-error-not-found': notFound,
   '13-error-conflict': conflict,
   '14-error-unsupported': unsupported,
+  '15-error-route-not-found': routeNotFound,
 };
 
 const NOW = new Date('2026-11-21T12:00:00Z');
@@ -153,7 +160,7 @@ describe('docs/api-examples', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [AuthController, ProgressController, LeaderboardController, LevelsController],
       providers: [
-        { provide: APP_FILTER, useClass: ErrorResponseFilter },
+        { provide: APP_FILTER, useValue: new ErrorResponseFilter(new SpyLogger()) },
         { provide: APP_GUARD, useFactory: (): ActorGuard => new ActorGuard(tokens, clock) },
         {
           provide: REGISTER_PLAYER,
