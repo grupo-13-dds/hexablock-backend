@@ -375,7 +375,9 @@ The team used Claude Code (Anthropic) to write most of this repository's code, t
 
 - CI runs on every pull request: commit messages (commitlint), format, lint, type check, layer rules (dependency-cruiser), unit tests with an 80% coverage threshold on domain and application, end-to-end tests and build. A local commit hook checks the message too.
 
-TODO: the allowed commit scopes and who reviews pull requests.
+- César Reyes and César Sánchez review each other's pull requests.
+
+TODO: the allowed commit scopes.
 
 ## Team
 
