@@ -15,6 +15,7 @@ import { PlayerId } from '../../../../src/domain/shared/player-id.js';
 import { GameCatalog, GameHasNoLevelsError } from '../../../../src/domain/variants/game-catalog.js';
 import { REGISTERED_VARIANTS } from '../../../../src/domain/variants/registered-variants.js';
 import { FixedClock } from '../../../fakes/fake-services.js';
+import { FIT_01_CONTENT } from '../../../fixtures/fit-levels.js';
 import { InMemoryLevelRepository } from '../../../fakes/in-memory-repositories.js';
 
 const ADMIN = Actor.player(PlayerId.of('admin-1'), 'ADMIN');
@@ -29,7 +30,7 @@ function level(order: number, overrides: Partial<UpsertLevelInput> = {}): Upsert
     title: `Level ${String(order)}`,
     difficulty: 1,
     published: true,
-    content: { layout: '..' },
+    content: FIT_01_CONTENT,
     ...overrides,
   };
 }
@@ -81,6 +82,17 @@ describe('UpsertLevelUseCase and ListLevelsUseCase', () => {
 
     // Act and Assert
     await expect(upsert.execute(level(2, { levelId: 'fit-1' }))).rejects.toThrow(InvalidLevelError);
+  });
+
+  it('should_reject_level_and_save_nothing_when_fit_content_breaks_the_format', async () => {
+    // Arrange
+    const { upsert, list } = setUp();
+
+    // Act and Assert
+    await expect(upsert.execute(level(1, { content: { figure: [] } }))).rejects.toThrow(
+      InvalidLevelError,
+    );
+    expect((await list.execute({ gameId: 'fit', sinceRevision: 0 })).levels).toHaveLength(0);
   });
 
   it('should_reject_level_when_game_has_no_levels', async () => {

@@ -347,6 +347,18 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 29. Hexa Fit level content checked in the client's format (2026-11-26, César Reyes)
+
+- **Task:** Replace Fit's temporary `PendingLevelContentPolicy`, which accepted any JSON, with a policy that checks the level format already agreed with the game client.
+- **Branch / PR:** `feat/validate-fit-level-content` (draft pull request, stacked on `refactor/level-games-own-their-levels`)
+- **Tool:** Claude Code (Opus 5.5).
+- **Prompt:** (paraphrase) "Implement Fit's level content policy with the format the game already reads: its `fit.json`, its JSON level catalog and Fit mapper, and its spec `fit.md`. Read the game repo only. Validate the structure and the invariants the spec states, invent nothing; invalid content goes through the existing validation error. Sort stays pending. You choose the names."
+- **Result:** `FitLevelContentPolicy` (in `src/domain/variants/fit/`) refuses with `InvalidLevelError` (400 `INVALID_LEVEL`) exactly what the game's `FitLevelJsonMapper` refuses: `figure` and each piece must be non-empty lists of distinct `[q, r]` whole-number cells, `pieces` a non-empty list, the pieces must cover as many cells as the figure and `minimumMoves` must be at least the pieces (FIT-02), `brackets` needs four whole numbers with `secondMoveLimit` not below `minimumMoves` and the time limits 0 or more, the second not below the first (FIT-01, FIT-13). Whether the pieces really tile the figure is not checked, as FIT-02 leaves it to the designer. It keeps the content as a typed value and serves it back in the same format; fields outside the format are not kept. Fit now uses it; Sort keeps `PendingLevelContentPolicy`, with a comment saying why (the client has no Sort levels, so no format). The test fixture is level `fit-01` of the client's `fit.json`; the API examples `05` and `06` use it, the OpenAPI document describes Fit's content, and the README says what is checked.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (112 modules, no violations), `test:cov` (317 tests, 99.27% statements; the new policy 100%), `test:e2e` (61 tests, the API examples included) and `build` passed locally. 21 unit cases for the policy (the real level, extra fields, a copy on read, the lowest allowed limits, and 17 invalid samples), one use-case test (invalid content saves nothing) and one e2e test (PUT with invalid Fit content answers 400 `{ code, message }` and saves nothing). `test:db` did **not** run (no Docker on this machine); CI runs it, and its level test reads the updated example `05`. Only `fit-01` is in the tests; a throwaway script run once against the built policy accepted all 15 levels of the client's `fit.json` and served each back unchanged. Size: 238 lines of code (83 of them the two JSON examples), 263 of tests.
+- **Review fixes (2026-11-27):** an AI code review (Claude Code `/code-review medium`) found two risks. Whole numbers were checked with `Number.isInteger`, which accepts `1e20`; the game client reads it as a decimal and drops the level, and values above 2^53 are rounded here. The check is now `Number.isSafeInteger`, with two new test cases. Also, a Fit level saved before this policy with other content (such as `{}`) now makes reading the levels fail. No server is deployed, so the member chose to document it in the README instead of a migration or a lenient read.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

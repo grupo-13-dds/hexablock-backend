@@ -164,7 +164,11 @@ const SCHEMAS: Record<string, SchemaObject> = {
       title: { type: 'string', minLength: 1, maxLength: 60 },
       difficulty: { type: 'integer', minimum: 1, maximum: 5 },
       published: { type: 'boolean' },
-      content: { type: 'object', description: 'The section specific to the game.' },
+      content: {
+        type: 'object',
+        description:
+          'The section specific to the game. Hexa Fit: { figure, pieces, brackets } in the format the game client reads (see docs/api-examples/05-upsert-level.json); content that breaks it answers 400 INVALID_LEVEL.',
+      },
     },
     ['order', 'title', 'difficulty', 'published', 'content'],
   ),
