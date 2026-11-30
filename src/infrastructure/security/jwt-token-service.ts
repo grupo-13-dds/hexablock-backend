@@ -15,6 +15,8 @@ const ALGORITHM = 'HS256';
  * Session tokens as JWT signed with HS256. The token carries the player id (`sub`) and the role.
  * Both the issue and the expiry use the `now` the caller gives, never the system clock.
  * `verify` throws a plain `Error` for any token it does not accept; the HTTP guard turns it into a 401.
+ *
+ * Adapter pattern: adapts `@nestjs/jwt`'s `JwtService` (the adaptee) to the `ITokenService` port (the target).
  */
 export class JwtTokenService implements ITokenService {
   private readonly jwt: JwtService;

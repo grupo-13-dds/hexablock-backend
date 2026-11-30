@@ -6,7 +6,11 @@ import type {
 import type { PrismaClient } from '../../infrastructure/persistence/generated/client.js';
 import { toMetricValues } from './stored-json.js';
 
-/** Reads the bests of every player in one stage of one game, with their usernames, unsorted. */
+/**
+ * Reads the bests of every player in one stage of one game, with their usernames, unsorted.
+ *
+ * Adapter pattern: adapts the generated `PrismaClient` (the adaptee) to the `ILeaderboardReader` port (the target).
+ */
 export class PrismaLeaderboardReader implements ILeaderboardReader {
   constructor(private readonly db: PrismaClient) {}
 

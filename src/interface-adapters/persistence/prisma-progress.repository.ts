@@ -11,6 +11,8 @@ import { toMetricValues } from './stored-json.js';
  * Progress in two tables: `progresses` holds its version, `personal_bests` one row per stage.
  * A save checks the version it read and replaces the old rows in one transaction, so a reader never
  * sees half of a sync, and of two syncs at once the second one gets `ConcurrentUpdateError`.
+ *
+ * Adapter pattern: adapts the generated `PrismaClient` (the adaptee) to the `IProgressRepository` port (the target).
  */
 export class PrismaProgressRepository implements IProgressRepository {
   constructor(private readonly db: PrismaClient) {}

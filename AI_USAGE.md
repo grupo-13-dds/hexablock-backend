@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite REST API (NestJS)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-26
+**Last updated:** 2026-11-27
 
 How the team used AI tools on this repository, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1). The game client keeps its own log in [hexablock-game/AI_USAGE.md](https://github.com/grupo-13-dds/hexablock-game/blob/main/AI_USAGE.md).
 
@@ -10,7 +10,11 @@ How the team used AI tools on this repository, as the assignment's section 7.2 r
 
 | Tool | Version or model | Role in our workflow | Used by |
 |---|---|---|---|
-| Claude (Anthropic), claude.ai project with Claude Code | Sonnet 5.5 and Opus 5.5 | Comparing documentation formats and writing this repository's documentation skeleton, reviewed by the member | César Reyes |
+| Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Comparing documentation formats and drafting this repository's documentation skeleton (entry 1), reviewed by the member | César Reyes |
+| Claude Code (Anthropic), main session | Opus 5.5 | Writing the code, tests and documentation of every layer from the member's requests, in plan mode for large tasks; running the checks; opening draft pull requests for review (most entries from 3 on) | César Reyes |
+| Claude Code subagent `verifier` ([`.claude/agents/verifier.md`](.claude/agents/verifier.md)) | Haiku 5.5, high effort | Running format, lint, types, layer rules, tests and build, and reporting the real output before a task is called done (entry 20) | César Reyes |
+| Claude Code subagent `extensibility-reviewer` ([`.claude/agents/extensibility-reviewer.md`](.claude/agents/extensibility-reviewer.md)) | Sonnet 5.5, high effort | Reviewing a change against the layer rules and the per-game variability before a pull request | César Reyes |
+| Claude Code subagents for delegated work and the `llm-council` skill | Opus 5.5 | Carrying out a stacked pull request end to end in its own context, and a council of independent reviewers that judged which design patterns the backend should claim (entry 31) | César Reyes |
 
 ## How we work with AI
 
@@ -371,11 +375,30 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 31. Diagrams, Design Patterns, SOLID and extensibility in the README (2026-11-27, César Reyes)
+
+- **Task:** Draw the class and layer diagrams, write the README's Design Patterns, SOLID and Generic Engine sections, justify the NestJS decorators in the interface adapters, fix stale claims, and bring this file's tools table and AI-assisted share up to date.
+- **Branch / PR:** `docs/diagrams-patterns-and-solid` (draft pull request, stacked on `test/save-and-restore-merge-and-fit`)
+- **Tool:** Claude Code (Opus 5.5), as a delegated subagent; the pattern list follows the verdict of an `llm-council` run (Opus 5.5 reviewers) recorded in the member's local review notes.
+- **Prompt:** (paraphrase) "Class and layer diagrams in `/docs` as Mermaid sources plus PNGs, with the course's three colours and the ports in green. README: a Design Patterns table per the council's verdict (Strategy, Decorator, Adapter with its roles, Repository as architectural; `GameCatalog` as a design decision; a 'considered and not used' list), one real example per SOLID principle including the LSP fix, a Generic Engine section with 'one file plus one line' and 'best mark wins', a paragraph on Nest decorators, and fix every stale claim. Do not copy course material."
+- **Result:** `docs/diagrams/` holds `class-diagram.mmd`, `layers-diagram.mmd`, their PNGs (rendered with Mermaid CLI 12.0.0 through the local Edge browser) and `mermaid-config.json`. The README gains a CI badge, the layer diagram and the collapsed class diagram, the Nest paragraph, the patterns table with the test that proves each row, three Decorator answers (how authorization knows the caller, which conflict the retry recognizes, why the nesting order), the `GameCatalog` decision, eight patterns considered and not used, a SOLID table, and a Generic Engine and Extensibility section. Stale claims fixed: the status line, "Two aspects" (now three, with the retry aspect's row), "No code in this repository yet" and the TODOs of the badges, Architecture, patterns and SOLID. One doc-comment line names the Adapter role in each of the six adapter classes, so every pattern in the README has its role in the code. No behaviour changed.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise`, `test:cov`, `test:e2e` and `build` passed locally (numbers in the pull request). Every relative link in the README points to an existing file, and every in-page anchor to a heading. Both PNGs were opened and checked by eye. `grep -rl "@nestjs" src/domain src/application` finds no file. While checking the Nest paragraph, the claim "swapping Nest touches only the interface adapters and `main`" turned out too narrow: the composition root, the Swagger setup, `JwtTokenService` (`@nestjs/jwt`) and `DatabaseConnection` (a Nest shutdown hook) also import Nest, so the README says so.
+- **Review fixes (2026-11-27):** an AI code review (Claude Code `/code-review medium`) found that the README's "best mark wins" example said `["fit-01", null]` where the API answers `["fit-01"]` (the overall does not change with equal stars); that the Decorator row claimed a test of the full nesting order; that the reason given for Authorization being innermost was wrong (the retry repeats only a `ConcurrentUpdateError`, whatever the order); that the class diagram left out real dependencies (`GameCatalog` of four use cases, `IClock` of four classes, Login's hasher and token service), which contradicted the README's ISP row; that the fifth-game snippet missed its import; and that both diagram titles said 2026-11-26. All fixed; both PNGs re-rendered with Mermaid CLI 12.0.0 through the local Edge browser, at the same size as before (class diagram 10 816 px wide, layers 4 378 px).
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-No code in this repository yet. The share will be computed from git: lines added by commits with a `Co-Authored-By: Claude` trailer against all lines added under `src/` and `test/`.
+Computed from git on 2026-11-27, at the tip of `test/save-and-restore-merge-and-fit` (commit `1389952`), without merge commits and without the generated Prisma client:
+
+| Measure | AI-assisted | Total | Share |
+|---|---|---|---|
+| Commits with a `Co-Authored-By: Claude` trailer | 64 | 65 | 98% |
+| Lines added under `src/` and `test/` by those commits | 10 255 | 10 255 | 100% |
+
+To repeat it: `git rev-list --no-merges HEAD | wc -l` for the total, and `git log --no-merges --format=%B` searched for the trailer. "AI-assisted" means the AI wrote the first version; a member asked for it, reviewed it and approved each pull request, and the entries' **Team changes** fields record what the team changed. PENDIENTE: the team's own reading of this figure (what it says and what it hides).
 
 ### Incorrect or suboptimal results
 

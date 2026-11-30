@@ -1,0 +1,21 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Arial, Helvetica, sans-serif",
+    "fontSize": "15px",
+    "primaryColor": "#FFF2B3",
+    "primaryBorderColor": "#555555",
+    "primaryTextColor": "#222222",
+    "lineColor": "#555555",
+    "tertiaryColor": "#FFFFFF",
+    "edgeLabelBackground": "#FFFFFF"
+  },
+  "class": {
+    "hideEmptyMembersBox": true
+  },
+  "flowchart": {
+    "curve": "linear",
+    "htmlLabels": true
+  },
+  "layout": "elk"
+}

@@ -9,7 +9,11 @@ import type { Username } from '../../domain/identity/username.js';
 import type { PrismaClient } from '../../infrastructure/persistence/generated/client.js';
 import { isUniqueViolation } from './prisma-errors.js';
 
-/** Player accounts in the `players` table. Its unique indexes reject a second email or username. */
+/**
+ * Player accounts in the `players` table. Its unique indexes reject a second email or username.
+ *
+ * Adapter pattern: adapts the generated `PrismaClient` (the adaptee) to the `IPlayerRepository` port (the target).
+ */
 export class PrismaPlayerRepository implements IPlayerRepository {
   constructor(private readonly db: PrismaClient) {}
 
