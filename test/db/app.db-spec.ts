@@ -109,6 +109,69 @@ describe('API over PostgreSQL', () => {
     });
   });
 
+  it('should_restore_the_best_merge_score_when_progress_is_synced_twice_and_read', async () => {
+    // Arrange
+    const auth = `Bearer ${token}`;
+    await request(app.getHttpServer())
+      .post('/api/v1/games/merge/progress/sync')
+      .set('Authorization', auth)
+      .send({ marks: [{ metrics: { score: 1200 } }] });
+    const second = await request(app.getHttpServer())
+      .post('/api/v1/games/merge/progress/sync')
+      .set('Authorization', auth)
+      .send({ marks: [{ metrics: { score: 800 } }] });
+
+    // Act
+    const read = await request(app.getHttpServer())
+      .get('/api/v1/games/merge/progress')
+      .set('Authorization', auth);
+
+    // Assert: the second sync updates the saved row and answers, even with nothing improved.
+    expect(second.status).toBe(200);
+    expect(second.body).toMatchObject({ improved: [] });
+    expect(read.status).toBe(200);
+    expect(read.body).toMatchObject({
+      gameId: 'merge',
+      bests: [{ levelId: null, metrics: { score: 1200 } }],
+    });
+  });
+
+  it('should_restore_fit_level_bests_and_overall_when_progress_is_synced_and_read', async () => {
+    // Arrange
+    const auth = `Bearer ${token}`;
+    await request(app.getHttpServer())
+      .post('/api/v1/games/fit/progress/sync')
+      .set('Authorization', auth)
+      .send({
+        marks: [
+          { levelId: 'fit-01', metrics: { stars: 2, elapsedMs: 40000 } },
+          { levelId: 'fit-02', metrics: { stars: 3 } },
+        ],
+      });
+    await request(app.getHttpServer())
+      .post('/api/v1/games/fit/progress/sync')
+      .set('Authorization', auth)
+      .send({ marks: [{ levelId: 'fit-01', metrics: { stars: 2, elapsedMs: 30000 } }] });
+
+    // Act
+    const read = await request(app.getHttpServer())
+      .get('/api/v1/games/fit/progress')
+      .set('Authorization', auth);
+
+    // Assert
+    expect(read.status).toBe(200);
+    expect(read.body).toHaveProperty('bests.length', 3);
+    expect(read.body).toMatchObject({ gameId: 'fit' });
+    expect(read.body).toHaveProperty(
+      'bests',
+      expect.arrayContaining([
+        expect.objectContaining({ levelId: 'fit-01', metrics: { stars: 2, elapsedMs: 30000 } }),
+        expect.objectContaining({ levelId: 'fit-02', metrics: { stars: 3 } }),
+        expect.objectContaining({ levelId: null, metrics: { stars: 5, levels: 2 } }),
+      ]),
+    );
+  });
+
   it('should_list_ana_on_the_leaderboard_when_she_has_a_best', async () => {
     // Act
     const response = await request(app.getHttpServer()).get(leaderboard.request.path);
