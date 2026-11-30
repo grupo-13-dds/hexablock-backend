@@ -1,4 +1,4 @@
-import { Prisma } from './generated/client.js';
+import { Prisma } from '../../infrastructure/persistence/generated/client.js';
 
 /** The Prisma code of a write that breaks a unique constraint. */
 const UNIQUE_VIOLATION = 'P2002';

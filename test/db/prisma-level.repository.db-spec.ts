@@ -6,7 +6,7 @@ import { PendingLevelContentPolicy } from '../../src/domain/levels/pending-level
 import { GameId } from '../../src/domain/shared/game-id.js';
 import { LevelId } from '../../src/domain/shared/level-id.js';
 import { LevelOrder } from '../../src/domain/shared/level-order.js';
-import { PrismaLevelRepository } from '../../src/infrastructure/persistence/prisma-level.repository.js';
+import { PrismaLevelRepository } from '../../src/interface-adapters/persistence/prisma-level.repository.js';
 import { connect, emptyTables } from './database.js';
 
 const NOW = new Date('2026-11-22T10:00:00Z');

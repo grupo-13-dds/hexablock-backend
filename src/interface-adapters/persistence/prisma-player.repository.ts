@@ -6,7 +6,7 @@ import {
 import type { Email } from '../../domain/identity/email.js';
 import { Player } from '../../domain/identity/player.js';
 import type { Username } from '../../domain/identity/username.js';
-import type { PrismaClient } from './generated/client.js';
+import type { PrismaClient } from '../../infrastructure/persistence/generated/client.js';
 import { isUniqueViolation } from './prisma-errors.js';
 
 /** Player accounts in the `players` table. Its unique indexes reject a second email or username. */

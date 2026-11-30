@@ -7,8 +7,8 @@ import { Username } from '../../src/domain/identity/username.js';
 import { Progress, type ProgressSnapshot } from '../../src/domain/progress/progress.js';
 import { GameId } from '../../src/domain/shared/game-id.js';
 import { PlayerId } from '../../src/domain/shared/player-id.js';
-import { PrismaPlayerRepository } from '../../src/infrastructure/persistence/prisma-player.repository.js';
-import { PrismaProgressRepository } from '../../src/infrastructure/persistence/prisma-progress.repository.js';
+import { PrismaPlayerRepository } from '../../src/interface-adapters/persistence/prisma-player.repository.js';
+import { PrismaProgressRepository } from '../../src/interface-adapters/persistence/prisma-progress.repository.js';
 import { connect, emptyTables } from './database.js';
 
 const NOW = new Date('2026-11-22T10:00:00Z');

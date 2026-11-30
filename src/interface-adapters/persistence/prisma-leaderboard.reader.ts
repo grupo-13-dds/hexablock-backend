@@ -3,7 +3,7 @@ import type {
   LeaderboardQuery,
   LeaderboardRow,
 } from '../../application/ports/i-leaderboard-reader.js';
-import type { PrismaClient } from './generated/client.js';
+import type { PrismaClient } from '../../infrastructure/persistence/generated/client.js';
 import { toMetricValues } from './stored-json.js';
 
 /** Reads the bests of every player in one stage of one game, with their usernames, unsorted. */

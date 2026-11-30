@@ -1,6 +1,6 @@
 import type { JsonObject, JsonValue } from '../../domain/levels/json.js';
 import type { MetricValues } from '../../domain/progress/metric-name.js';
-import type { Prisma } from './generated/client.js';
+import type { Prisma } from '../../infrastructure/persistence/generated/client.js';
 
 /**
  * Turns JSON read from the database into the exact JSON types of the domain.

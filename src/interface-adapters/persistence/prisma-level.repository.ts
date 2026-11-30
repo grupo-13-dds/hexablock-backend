@@ -3,7 +3,7 @@ import { LevelConflictError } from '../../application/shared/application-error.j
 import type { ILevelContentPolicy } from '../../domain/levels/i-level-content-policy.js';
 import { LevelDefinition } from '../../domain/levels/level-definition.js';
 import type { GameId } from '../../domain/shared/game-id.js';
-import type { PrismaClient } from './generated/client.js';
+import type { PrismaClient } from '../../infrastructure/persistence/generated/client.js';
 import { isUniqueViolation } from './prisma-errors.js';
 import { toJsonObject } from './stored-json.js';
 

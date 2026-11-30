@@ -6,14 +6,14 @@ REST API for HexaBlock Suite: users with JWT, progress per `gameId`, leaderboard
 
 ## Repository map
 
-One folder per Clean Architecture layer. Subfolders inside each layer are **TBD** (decided with the design).
+One folder per Clean Architecture layer. Subfolders inside each layer are **TBD** (decided with the design), except `src/interface-adapters/persistence/`, which holds the repository implementations.
 
 | Folder | Layer | Holds | May depend on |
 |---|---|---|---|
 | `src/domain/` | Domain | Entities, the values they are made of, domain rules, in plain TypeScript | nothing |
 | `src/application/` | Application | Use cases and the ports they declare | domain |
-| `src/interface-adapters/` | Interface adapters | HTTP controllers, DTOs, mappers, presenters | application, domain |
-| `src/infrastructure/` | Infrastructure | Database, JWT, framework wiring, composition root (`app.module.ts`), entry point (`main.ts`) | everything inside |
+| `src/interface-adapters/` | Interface adapters | HTTP controllers, DTOs, mappers, presenters, and the repository implementations over the Prisma client (`persistence/`) | application, domain; `persistence/` also the generated Prisma client |
+| `src/infrastructure/` | Infrastructure | Database connection and generated Prisma client, JWT, password hashing, framework wiring, composition root (`app.module.ts`), entry point (`main.ts`) | everything inside |
 | `test/unit/` | — | Unit tests, mirroring `src/` | — |
 | `test/e2e/` | — | End-to-end tests over HTTP (`*.e2e-spec.ts`) | — |
 | `test/db/` | — | Tests of the Prisma repositories against a real PostgreSQL (`*.db-spec.ts`) | — |

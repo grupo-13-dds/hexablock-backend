@@ -8,9 +8,9 @@ import { Stage } from '../../src/domain/progress/stage.js';
 import { GameId } from '../../src/domain/shared/game-id.js';
 import { LevelId } from '../../src/domain/shared/level-id.js';
 import { PlayerId } from '../../src/domain/shared/player-id.js';
-import { PrismaLeaderboardReader } from '../../src/infrastructure/persistence/prisma-leaderboard.reader.js';
-import { PrismaPlayerRepository } from '../../src/infrastructure/persistence/prisma-player.repository.js';
-import { PrismaProgressRepository } from '../../src/infrastructure/persistence/prisma-progress.repository.js';
+import { PrismaLeaderboardReader } from '../../src/interface-adapters/persistence/prisma-leaderboard.reader.js';
+import { PrismaPlayerRepository } from '../../src/interface-adapters/persistence/prisma-player.repository.js';
+import { PrismaProgressRepository } from '../../src/interface-adapters/persistence/prisma-progress.repository.js';
 import { connect, emptyTables } from './database.js';
 
 const NOW = new Date('2026-11-22T10:00:00Z');
