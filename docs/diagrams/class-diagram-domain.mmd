@@ -1,0 +1,113 @@
+---
+title: HexaBlock backend - class diagram, domain - updated 2026-11-30
+---
+classDiagram
+  direction LR
+
+  namespace Domain {
+    class Progress {
+      <<entity>>
+      +absorb(marks, model, now) Stage[]
+      +bestAt(stage) PersonalBest
+      +toSnapshot() ProgressSnapshot
+    }
+    class PersonalBest {
+      +isBeatenBy(mark, ranking) boolean
+    }
+    class Stage
+    class Mark
+    class Ranking {
+      +isBetter(a, b) boolean
+    }
+    class MetricSchema {
+      +assertConforms(mark) void
+    }
+    class Player {
+      <<entity>>
+    }
+    class LevelDefinition {
+      <<entity>>
+    }
+    class IProgressModel {
+      <<interface · Strategy>>
+      +assertAdmits(stage, mark) void
+      +rankingFor(stage) Ranking
+      +summarize(levelBests) Mark
+    }
+    class HighScoreProgressModel {
+      <<concrete strategy>>
+    }
+    class LevelStarsProgressModel {
+      <<concrete strategy>>
+    }
+    class CompletedLevelsProgressModel {
+      <<concrete strategy>>
+    }
+    class ILevelContentPolicy {
+      <<interface · Strategy>>
+      +parse(raw) ILevelContent
+    }
+    class ILevelContent {
+      <<interface>>
+      +toJson() JsonObject
+    }
+    class FitLevelContentPolicy {
+      <<concrete strategy>>
+    }
+    class PendingLevelContentPolicy {
+      <<temporary placeholder>>
+    }
+    class GameVariant {
+      +id GameId
+      +displayName string
+      +progressModel IProgressModel
+    }
+    class LevelBasedGameVariant {
+      +levelContent ILevelContentPolicy
+    }
+    class GameCatalog {
+      +find(gameId) GameVariant
+      +findLevelBased(gameId) LevelBasedGameVariant
+    }
+  }
+
+  Progress *-- "0..*" PersonalBest
+  PersonalBest *-- Stage
+  PersonalBest *-- Mark
+  Progress ..> IProgressModel : absorb uses
+  IProgressModel ..> Ranking
+  HighScoreProgressModel ..|> IProgressModel
+  LevelStarsProgressModel ..|> IProgressModel
+  CompletedLevelsProgressModel ..|> IProgressModel
+  HighScoreProgressModel o-- MetricSchema
+  LevelStarsProgressModel o-- MetricSchema
+  CompletedLevelsProgressModel ..> MetricSchema
+  FitLevelContentPolicy ..|> ILevelContentPolicy
+  PendingLevelContentPolicy ..|> ILevelContentPolicy
+  ILevelContentPolicy ..> ILevelContent : creates
+  LevelDefinition o-- ILevelContent
+  GameVariant o-- IProgressModel
+  GameVariant <|-- LevelBasedGameVariant
+  LevelBasedGameVariant o-- ILevelContentPolicy
+  GameCatalog o-- "1..*" GameVariant
+
+  %% Colours: domain yellow, application purple, ports green, adapters and frameworks blue
+  style Progress fill:#FFF2B3,stroke:#9C8A3B
+  style PersonalBest fill:#FFF2B3,stroke:#9C8A3B
+  style Stage fill:#FFF2B3,stroke:#9C8A3B
+  style Mark fill:#FFF2B3,stroke:#9C8A3B
+  style Ranking fill:#FFF2B3,stroke:#9C8A3B
+  style MetricSchema fill:#FFF2B3,stroke:#9C8A3B
+  style Player fill:#FFF2B3,stroke:#9C8A3B
+  style LevelDefinition fill:#FFF2B3,stroke:#9C8A3B
+  style IProgressModel fill:#FFF2B3,stroke:#9C8A3B
+  style HighScoreProgressModel fill:#FFF2B3,stroke:#9C8A3B
+  style LevelStarsProgressModel fill:#FFF2B3,stroke:#9C8A3B
+  style CompletedLevelsProgressModel fill:#FFF2B3,stroke:#9C8A3B
+  style ILevelContentPolicy fill:#FFF2B3,stroke:#9C8A3B
+  style ILevelContent fill:#FFF2B3,stroke:#9C8A3B
+  style FitLevelContentPolicy fill:#FFF2B3,stroke:#9C8A3B
+  style PendingLevelContentPolicy fill:#FFF2B3,stroke:#9C8A3B
+  style GameVariant fill:#FFF2B3,stroke:#9C8A3B
+  style LevelBasedGameVariant fill:#FFF2B3,stroke:#9C8A3B
+  style GameCatalog fill:#FFF2B3,stroke:#9C8A3B

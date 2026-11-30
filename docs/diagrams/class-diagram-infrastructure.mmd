@@ -1,0 +1,63 @@
+---
+title: HexaBlock backend - class diagram, infrastructure - updated 2026-11-30
+---
+classDiagram
+  direction LR
+
+  namespace Domain {
+    class GameCatalog
+  }
+
+  namespace Application {
+    class LoggingUseCaseDecorator~TInput, TOutput~
+  }
+
+  namespace Ports {
+    class IPasswordHasher
+    class ITokenService
+    class IClock
+    class IIdGenerator
+    class ILogger
+  }
+
+  namespace Infrastructure {
+    class AppModule {
+      <<composition root>>
+    }
+    class BcryptPasswordHasher {
+      <<Adapter>>
+    }
+    class JwtTokenService {
+      <<Adapter>>
+    }
+    class SystemClock
+    class UuidIdGenerator
+    class JsonLineLogger
+    class PrismaClient {
+      <<adaptee · generated>>
+    }
+  }
+
+  BcryptPasswordHasher ..|> IPasswordHasher
+  JwtTokenService ..|> ITokenService
+  SystemClock ..|> IClock
+  UuidIdGenerator ..|> IIdGenerator
+  JsonLineLogger ..|> ILogger
+  AppModule ..> GameCatalog : builds
+  AppModule ..> LoggingUseCaseDecorator : wraps every use case
+
+  %% Colours: domain yellow, application purple, ports green, adapters and frameworks blue
+  style GameCatalog fill:#FFF2B3,stroke:#9C8A3B
+  style LoggingUseCaseDecorator fill:#E3D4F5,stroke:#7A5BA6
+  style IPasswordHasher fill:#C9EBC9,stroke:#4E8A4E
+  style ITokenService fill:#C9EBC9,stroke:#4E8A4E
+  style IClock fill:#C9EBC9,stroke:#4E8A4E
+  style IIdGenerator fill:#C9EBC9,stroke:#4E8A4E
+  style ILogger fill:#C9EBC9,stroke:#4E8A4E
+  style AppModule fill:#C6DDF8,stroke:#4A74A8
+  style BcryptPasswordHasher fill:#C6DDF8,stroke:#4A74A8
+  style JwtTokenService fill:#C6DDF8,stroke:#4A74A8
+  style SystemClock fill:#C6DDF8,stroke:#4A74A8
+  style UuidIdGenerator fill:#C6DDF8,stroke:#4A74A8
+  style JsonLineLogger fill:#C6DDF8,stroke:#4A74A8
+  style PrismaClient fill:#C6DDF8,stroke:#4A74A8
