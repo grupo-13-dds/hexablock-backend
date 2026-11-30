@@ -1,5 +1,5 @@
 ---
-title: HexaBlock backend - Clean Architecture layers - updated 2026-11-27
+title: HexaBlock backend - Clean Architecture layers - updated 2026-11-30
 ---
 flowchart LR
   subgraph OUTER["Interface adapters + frameworks and drivers (src/interface-adapters, src/infrastructure)"]
@@ -33,7 +33,7 @@ flowchart LR
   end
 
   CTRL -->|"calls IUseCase.execute"| UC
-  HTTP -->|"ITokenService, ILogger"| PORTS
+  HTTP -->|"ITokenService, IClock, ILogger"| PORTS
   REPO -.->|implements| PORTS
   SEC -.->|implements| PORTS
   SYS -.->|implements| PORTS
