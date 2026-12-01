@@ -14,8 +14,10 @@
     "hideEmptyMembersBox": true
   },
   "flowchart": {
+    "useMaxWidth": false,
     "curve": "linear",
     "htmlLabels": true
   },
-  "layout": "elk"
+  "layout": "elk",
+  "themeCSS": ".edge-pattern-dashed, .edge-pattern-dotted { stroke-dasharray: 4 3 !important; }"
 }

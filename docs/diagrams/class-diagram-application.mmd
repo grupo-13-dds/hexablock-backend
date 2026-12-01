@@ -1,0 +1,140 @@
+---
+title: HexaBlock backend - class diagram, application - updated 2026-11-30
+---
+classDiagram
+  direction LR
+
+  namespace Domain {
+    class Progress
+    class Player
+    class LevelDefinition
+    class GameCatalog
+  }
+
+  namespace Application {
+    class IUseCase~TInput, TOutput~ {
+      <<interface · Decorator component>>
+      +execute(input) Promise~TOutput~
+    }
+    class SyncProgressUseCase
+    class GetProgressUseCase
+    class GetLeaderboardUseCase
+    class ListLevelsUseCase
+    class UpsertLevelUseCase
+    class RegisterPlayerUseCase
+    class LoginUseCase
+    class LoggingUseCaseDecorator~TInput, TOutput~ {
+      <<aspect · Decorator>>
+    }
+    class AuthorizationUseCaseDecorator~TInput, TOutput~ {
+      <<aspect · Decorator>>
+    }
+    class RetryOnConflictUseCaseDecorator~TInput, TOutput~ {
+      <<aspect · Decorator>>
+    }
+    class IActorRequest {
+      <<interface>>
+      +actor Actor
+    }
+    class Actor
+  }
+
+  namespace Ports {
+    class IPlayerRepository {
+      <<port · Repository>>
+    }
+    class IProgressRepository {
+      <<port · Repository>>
+    }
+    class ILevelRepository {
+      <<port · Repository>>
+    }
+    class ILeaderboardReader {
+      <<port>>
+    }
+    class IPasswordHasher {
+      <<port · Adapter target>>
+    }
+    class ITokenService {
+      <<port · Adapter target>>
+    }
+    class IClock {
+      <<port>>
+    }
+    class IIdGenerator {
+      <<port>>
+    }
+    class ILogger {
+      <<port>>
+    }
+  }
+
+  SyncProgressUseCase ..|> IUseCase
+  GetProgressUseCase ..|> IUseCase
+  GetLeaderboardUseCase ..|> IUseCase
+  ListLevelsUseCase ..|> IUseCase
+  UpsertLevelUseCase ..|> IUseCase
+  RegisterPlayerUseCase ..|> IUseCase
+  LoginUseCase ..|> IUseCase
+  LoggingUseCaseDecorator ..|> IUseCase
+  AuthorizationUseCaseDecorator ..|> IUseCase
+  RetryOnConflictUseCaseDecorator ..|> IUseCase
+  LoggingUseCaseDecorator o-- "1" IUseCase : inner
+  AuthorizationUseCaseDecorator o-- "1" IUseCase : inner
+  RetryOnConflictUseCaseDecorator o-- "1" IUseCase : inner
+  AuthorizationUseCaseDecorator ..> IActorRequest : TInput extends
+  IActorRequest --> Actor
+  LoggingUseCaseDecorator --> ILogger
+  LoggingUseCaseDecorator --> IClock
+  SyncProgressUseCase --> IProgressRepository
+  SyncProgressUseCase --> GameCatalog
+  SyncProgressUseCase --> IClock
+  SyncProgressUseCase ..> Progress
+  GetProgressUseCase --> IProgressRepository
+  GetProgressUseCase --> GameCatalog
+  GetLeaderboardUseCase --> ILeaderboardReader
+  GetLeaderboardUseCase --> GameCatalog
+  ListLevelsUseCase --> ILevelRepository
+  ListLevelsUseCase --> GameCatalog
+  UpsertLevelUseCase --> ILevelRepository
+  UpsertLevelUseCase --> GameCatalog
+  UpsertLevelUseCase --> IClock
+  UpsertLevelUseCase ..> LevelDefinition
+  RegisterPlayerUseCase --> IPlayerRepository
+  RegisterPlayerUseCase --> IPasswordHasher
+  RegisterPlayerUseCase --> IIdGenerator
+  RegisterPlayerUseCase --> ITokenService
+  RegisterPlayerUseCase --> IClock
+  RegisterPlayerUseCase ..> Player
+  LoginUseCase --> IPlayerRepository
+  LoginUseCase --> IPasswordHasher
+  LoginUseCase --> ITokenService
+  LoginUseCase --> IClock
+
+  %% Colours: domain yellow, application purple, ports green, adapters and frameworks blue
+  style Progress fill:#FFF2B3,stroke:#9C8A3B
+  style Player fill:#FFF2B3,stroke:#9C8A3B
+  style LevelDefinition fill:#FFF2B3,stroke:#9C8A3B
+  style GameCatalog fill:#FFF2B3,stroke:#9C8A3B
+  style IUseCase fill:#E3D4F5,stroke:#7A5BA6
+  style SyncProgressUseCase fill:#E3D4F5,stroke:#7A5BA6
+  style GetProgressUseCase fill:#E3D4F5,stroke:#7A5BA6
+  style GetLeaderboardUseCase fill:#E3D4F5,stroke:#7A5BA6
+  style ListLevelsUseCase fill:#E3D4F5,stroke:#7A5BA6
+  style UpsertLevelUseCase fill:#E3D4F5,stroke:#7A5BA6
+  style RegisterPlayerUseCase fill:#E3D4F5,stroke:#7A5BA6
+  style LoginUseCase fill:#E3D4F5,stroke:#7A5BA6
+  style LoggingUseCaseDecorator fill:#E3D4F5,stroke:#7A5BA6
+  style AuthorizationUseCaseDecorator fill:#E3D4F5,stroke:#7A5BA6
+  style RetryOnConflictUseCaseDecorator fill:#E3D4F5,stroke:#7A5BA6
+  style IActorRequest fill:#E3D4F5,stroke:#7A5BA6
+  style Actor fill:#E3D4F5,stroke:#7A5BA6
+  style IPlayerRepository fill:#C9EBC9,stroke:#4E8A4E
+  style IProgressRepository fill:#C9EBC9,stroke:#4E8A4E
+  style ILevelRepository fill:#C9EBC9,stroke:#4E8A4E
+  style ILeaderboardReader fill:#C9EBC9,stroke:#4E8A4E
+  style IPasswordHasher fill:#C9EBC9,stroke:#4E8A4E
+  style ITokenService fill:#C9EBC9,stroke:#4E8A4E
+  style IClock fill:#C9EBC9,stroke:#4E8A4E
+  style IIdGenerator fill:#C9EBC9,stroke:#4E8A4E
+  style ILogger fill:#C9EBC9,stroke:#4E8A4E

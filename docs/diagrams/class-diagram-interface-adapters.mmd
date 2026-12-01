@@ -1,0 +1,89 @@
+---
+title: HexaBlock backend - class diagram, interface adapters - updated 2026-11-30
+---
+classDiagram
+  direction LR
+
+  namespace Application {
+    class IUseCase~TInput, TOutput~
+  }
+
+  namespace Ports {
+    class IPlayerRepository
+    class IProgressRepository
+    class ILevelRepository
+    class ILeaderboardReader
+    class ITokenService
+    class IClock
+    class ILogger
+  }
+
+  namespace InterfaceAdapters {
+    class ProgressController {
+      <<thin routing>>
+    }
+    class LevelsController {
+      <<thin routing>>
+    }
+    class LeaderboardController {
+      <<thin routing>>
+    }
+    class AuthController {
+      <<thin routing>>
+    }
+    class ActorGuard
+    class ErrorResponseFilter
+    class PrismaPlayerRepository {
+      <<Adapter>>
+    }
+    class PrismaProgressRepository {
+      <<Adapter>>
+    }
+    class PrismaLevelRepository {
+      <<Adapter>>
+    }
+    class PrismaLeaderboardReader {
+      <<Adapter>>
+    }
+  }
+
+  namespace Infrastructure {
+    class PrismaClient
+  }
+
+  ProgressController --> IUseCase : execute
+  LevelsController --> IUseCase : execute
+  LeaderboardController --> IUseCase : execute
+  AuthController --> IUseCase : execute
+  ActorGuard --> ITokenService
+  ActorGuard --> IClock
+  ErrorResponseFilter --> ILogger
+  PrismaPlayerRepository ..|> IPlayerRepository
+  PrismaProgressRepository ..|> IProgressRepository
+  PrismaLevelRepository ..|> ILevelRepository
+  PrismaLeaderboardReader ..|> ILeaderboardReader
+  PrismaPlayerRepository --> PrismaClient : adaptee
+  PrismaProgressRepository --> PrismaClient : adaptee
+  PrismaLevelRepository --> PrismaClient : adaptee
+  PrismaLeaderboardReader --> PrismaClient : adaptee
+
+  %% Colours: domain yellow, application purple, ports green, adapters and frameworks blue
+  style IUseCase fill:#E3D4F5,stroke:#7A5BA6
+  style IPlayerRepository fill:#C9EBC9,stroke:#4E8A4E
+  style IProgressRepository fill:#C9EBC9,stroke:#4E8A4E
+  style ILevelRepository fill:#C9EBC9,stroke:#4E8A4E
+  style ILeaderboardReader fill:#C9EBC9,stroke:#4E8A4E
+  style ITokenService fill:#C9EBC9,stroke:#4E8A4E
+  style IClock fill:#C9EBC9,stroke:#4E8A4E
+  style ILogger fill:#C9EBC9,stroke:#4E8A4E
+  style ProgressController fill:#C6DDF8,stroke:#4A74A8
+  style LevelsController fill:#C6DDF8,stroke:#4A74A8
+  style LeaderboardController fill:#C6DDF8,stroke:#4A74A8
+  style AuthController fill:#C6DDF8,stroke:#4A74A8
+  style ActorGuard fill:#C6DDF8,stroke:#4A74A8
+  style ErrorResponseFilter fill:#C6DDF8,stroke:#4A74A8
+  style PrismaPlayerRepository fill:#C6DDF8,stroke:#4A74A8
+  style PrismaProgressRepository fill:#C6DDF8,stroke:#4A74A8
+  style PrismaLevelRepository fill:#C6DDF8,stroke:#4A74A8
+  style PrismaLeaderboardReader fill:#C6DDF8,stroke:#4A74A8
+  style PrismaClient fill:#C6DDF8,stroke:#4A74A8

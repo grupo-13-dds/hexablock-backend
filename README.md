@@ -40,11 +40,25 @@ The code follows Clean Architecture: four folders, one per layer, and every impo
 Colours: domain yellow, application purple, ports green (the abstract coupling between the use cases and their adapters), interface adapters and frameworks blue. Source: [`docs/diagrams/layers-diagram.mmd`](docs/diagrams/layers-diagram.mmd).
 
 <details>
-<summary>Full class diagram (every layer, with pattern roles)</summary>
+<summary>Class diagrams, one per layer (with pattern roles)</summary>
 
-![Class diagram of the backend](docs/diagrams/class-diagram.png)
+A class from another layer appears without its members; its own layer's diagram has them.
 
-Source: [`docs/diagrams/class-diagram.mmd`](docs/diagrams/class-diagram.mmd). Open the [PNG](docs/diagrams/class-diagram.png) to zoom in.
+**Domain** ([source](docs/diagrams/class-diagram-domain.mmd), [PNG](docs/diagrams/class-diagram-domain.png))
+
+![Class diagram: domain](docs/diagrams/class-diagram-domain.png)
+
+**Application and ports** ([source](docs/diagrams/class-diagram-application.mmd), [PNG](docs/diagrams/class-diagram-application.png))
+
+![Class diagram: application and ports](docs/diagrams/class-diagram-application.png)
+
+**Interface adapters** ([source](docs/diagrams/class-diagram-interface-adapters.mmd), [PNG](docs/diagrams/class-diagram-interface-adapters.png))
+
+![Class diagram: interface adapters](docs/diagrams/class-diagram-interface-adapters.png)
+
+**Infrastructure** ([source](docs/diagrams/class-diagram-infrastructure.mmd), [PNG](docs/diagrams/class-diagram-infrastructure.png))
+
+![Class diagram: infrastructure](docs/diagrams/class-diagram-infrastructure.png)
 
 </details>
 
@@ -100,10 +114,12 @@ classDiagram
   PersonalBest *-- Mark
   Progress ..> IProgressModel : absorb uses
   IProgressModel ..> Ranking
-  IProgressModel ..> MetricSchema
   HighScoreProgressModel ..|> IProgressModel
   LevelStarsProgressModel ..|> IProgressModel
   CompletedLevelsProgressModel ..|> IProgressModel
+  HighScoreProgressModel o-- MetricSchema
+  LevelStarsProgressModel o-- MetricSchema
+  CompletedLevelsProgressModel ..> MetricSchema
   LevelDefinition o-- ILevelContent
   FitLevelContentPolicy ..|> ILevelContentPolicy
   PendingLevelContentPolicy ..|> ILevelContentPolicy
@@ -119,7 +135,7 @@ classDiagram
 | Hexa Fit (`fit`) | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs` (optional); overall (computed): `stars` summed, `levels` won | level: more stars, then a mark with time over one without, then less time; overall: more stars, then more levels |
 | Hexa Sort (`sort`) | `CompletedLevelsProgressModel` | per level: `completed` (always 1); overall (computed): `levels` completed | level: the first completion stays; overall: more levels |
 
-The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. A Fit level saved before this check with other content, such as `{}`, now fails when the levels are read: delete it from a local database or save it again with valid content (no server is deployed yet, so no real data is affected). Sort's content is still accepted as sent (`PendingLevelContentPolicy`), because the game client has no Sort levels and so no agreed format yet.
+The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. A Fit level saved before this check with other content, such as `{}`, now fails when the levels are read: delete or fix its row directly in the local database (no server is deployed yet, so no real data is affected). Sort's content is still accepted as sent (`PendingLevelContentPolicy`), because the game client has no Sort levels and so no agreed format yet.
 
 ### Use cases
 
@@ -142,19 +158,23 @@ classDiagram
   class SyncProgressUseCase
   class LoggingUseCaseDecorator~TInput, TOutput~ { <<aspect>> }
   class AuthorizationUseCaseDecorator~TInput, TOutput~ { <<aspect>> }
+  class RetryOnConflictUseCaseDecorator~TInput, TOutput~ { <<aspect>> }
   class IActorRequest { <<interface>> +actor: Actor }
   class IProgressRepository { <<interface>> +find(playerId, gameId) +save(progress) }
   class IClock { <<interface>> +now() }
   class ILogger { <<interface>> }
-  class GameCatalog { +find(gameId) }
+  class GameCatalog { +find(gameId) +findLevelBased(gameId) }
 
   SyncProgressUseCase ..|> IUseCase
   LoggingUseCaseDecorator ..|> IUseCase
   AuthorizationUseCaseDecorator ..|> IUseCase
+  RetryOnConflictUseCaseDecorator ..|> IUseCase
   LoggingUseCaseDecorator o-- "1" IUseCase : inner
   AuthorizationUseCaseDecorator o-- "1" IUseCase : inner
+  RetryOnConflictUseCaseDecorator o-- "1" IUseCase : inner
   AuthorizationUseCaseDecorator ..> IActorRequest : TInput extends
   LoggingUseCaseDecorator o-- ILogger
+  LoggingUseCaseDecorator o-- IClock
   SyncProgressUseCase o-- IProgressRepository
   SyncProgressUseCase o-- GameCatalog
   SyncProgressUseCase o-- IClock
@@ -183,7 +203,7 @@ The backend's patterns are behavioural and structural. Creational patterns are n
 
 ### `GameCatalog`: a design decision, not a pattern
 
-[`GameCatalog`](src/domain/variants/game-catalog.ts) is the only place where a `gameId` picks behaviour. The strategies are chosen at run time from the request's `gameId`, so they cannot be injected at composition time; the catalog itself is what gets injected into the use cases. It keeps games with levels in their own typed list, so `findLevelBased(gameId)` returns a `LevelBasedGameVariant` without any type check. Each `variants/<game>/<game>.variant.ts` builds its strategies inline into one constant `GameVariant`, which keeps a game's family together; that is not a factory, and the README does not call it one.
+[`GameCatalog`](src/domain/variants/game-catalog.ts) is the only place where a `gameId` picks behaviour. The strategies are chosen at run time from the request's `gameId`, so they cannot be injected at composition time; the catalog itself is what gets injected into the use cases. It keeps games with levels in their own typed list, so `findLevelBased(gameId)` returns a `LevelBasedGameVariant` without any type check at lookup. Each `variants/<game>/<game>.variant.ts` builds its strategies inline into one constant `GameVariant`, which keeps a game's family together; that is not a factory, and the README does not call it one.
 
 ### Patterns considered and not used
 
@@ -341,7 +361,7 @@ Every error answers the same body, `{ "code": "...", "message": "..." }`: `code`
 | [docs/diagrams/](docs/diagrams/) | The layer and class diagrams: Mermaid sources (`.mmd`), their PNG images and the shared `mermaid-config.json` |
 | [docs/api-examples/](docs/api-examples/) | One request and response per endpoint, replayed by the end-to-end tests |
 
-The PNGs are rendered with the Mermaid CLI: `npx -y @mermaid-js/mermaid-cli@12.0.0 -i docs/diagrams/<name>.mmd -o docs/diagrams/<name>.png -c docs/diagrams/mermaid-config.json -b white -s 2`. Commit each `.mmd` with its `.png`.
+The PNGs are rendered with the Mermaid CLI: `npx -y @mermaid-js/mermaid-cli@12.0.0 -i docs/diagrams/<name>.mmd -o docs/diagrams/<name>.png -c docs/diagrams/mermaid-config.json -b white -s 2` (`-s 4` for the class diagrams). Open every rendered PNG and check it whole. Commit each `.mmd` with its `.png`.
 
 ## AI Usage Documentation
 
@@ -355,7 +375,8 @@ The team used Claude Code (Anthropic) to write most of this repository's code, t
 
 - CI runs on every pull request: commit messages (commitlint), format, lint, type check, layer rules (dependency-cruiser), unit tests with an 80% coverage threshold on domain and application, end-to-end tests and build. A local commit hook checks the message too.
 
-TODO: the allowed commit scopes and who reviews pull requests.
+- César Reyes and César Sánchez review each other's pull requests.
+- Commit scopes are free: there is no fixed list.
 
 ## Team
 
