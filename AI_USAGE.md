@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite REST API (NestJS)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-01
 
 How the team used AI tools on this repository, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1). The game client keeps its own log in [hexablock-game/AI_USAGE.md](https://github.com/grupo-13-dds/hexablock-game/blob/main/AI_USAGE.md).
 
@@ -398,6 +398,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Verification:** The findings were checked against the code before editing. A script counted the classes and relations before and after the split. The five PNGs were opened and checked whole. `format:check`, `lint`, `typecheck`, `depcruise` (112 modules, no violations), `test:cov` (328 tests, 99.27% statements), `test:e2e` (70 tests) and `build` passed locally, and every `docs/` link in the README points to an existing file. `test:db` did **not** run locally.
 - **Team changes:** The member chose to bring `develop` up to date with `main` and start the branch from it, as `AGENTS.md` asks (#10 to #15 had gone straight to `main`), the branch name, and one diagram per layer over a smaller render of the single one. The member decided that the two Césars review each other's pull requests and that commit scopes stay free.
 - **Lessons or limitations:** The AI's script checked itself: it left out four classes and its own count did not show it, because it only counted what it had read. A check has to be compared with the original file, and what the AI reports as complete still has to be looked at.
+
+### 33. Test architecture and business-rule layers in the agent rules (2026-12-01, César Reyes)
+
+- **Task:** Bring the course's test architecture (clean test, Testing API, Object Mother) and the split between enterprise and application business rules into the rules that the coding agents follow.
+- **Branch / PR:** `docs/testing-architecture-rules`
+- **Tool:** Claude (claude.ai project thread with Claude Code), Opus 5.5.
+- **Prompt:** (paraphrase) "Read the testing and business-rules classes I attached, tell me how you will store them, and recommend what to change in our agent rules so testing follows what we saw in class." The member approved the proposal ("me parece bien lo que propones"; translation: "I agree with what you propose").
+- **Result:** `AGENTS.md`: hard rule 7 (each business rule in its layer) and a "Tests" section (three levels, behavior over implementation, clean `it` first, happy path plus edge and error cases, hand-written fakes, `test/support/`, coverage as a floor). `verifier`: WARN when a test skips the Testing API or the Mother. `extensibility-reviewer`: a check for business rules in the wrong layer. No code or test changed.
+- **Verification:** Documentation only; no code changed, so no tests were run. `format:check` does not cover Markdown.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
 
 ## Critical evaluation
 

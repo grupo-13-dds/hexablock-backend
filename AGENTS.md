@@ -54,13 +54,37 @@ CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, depcruise, u
 4. Time, randomness and ids reach the domain only through ports, never through `new Date()`, `Math.random()` or a UUID library.
 5. Types on every parameter and return value. No `any`, no `unknown`, no downcasting.
 6. Never invent a business rule. When the assignment or the design is unclear, ask.
+7. Put each business rule in its layer. A rule that would hold even without software (how progress compares, what a valid level is) lives in the domain. A rule about how this system automates it (the steps of a request, who may call it, what is saved or sent afterwards) lives in a use case or an aspect. Interface adapters and infrastructure hold no business rules: they only convert data and wire technology.
 
 ## Conventions
 
 - Code, comments, README and commits in English. Commits follow Conventional Commits.
 - Interfaces take an `I` prefix; type parameters are `T` plus their role (`TInput`, `TOutput`).
-- Tests are named `should_[expected]_when_[condition]` and written in Arrange–Act–Assert.
 - Log AI use in `AI_USAGE.md` in the same commit as the change it describes.
+
+## Tests
+
+Tests follow a three-level test architecture. Each level changes for one reason only.
+
+```text
+test (it)       says WHAT happens, in the words of the game: given…, when…, then…
+   │            no `new` of a use case and no fake set up inside the `it`
+   ▼
+Testing API     <Feature>TestApi: given…/when…/then… methods that return `this`;
+   │            builds the subject under test with the fakes and checks the results
+   ▼
+Object Mother   <Thing>Mother: builds valid domain objects (`PlayerMother.registered()`)
+```
+
+- Test the behavior, not the implementation. A refactor that keeps the behavior must not break a test; a new constructor dependency changes only the Testing API, and a new constructor parameter of a domain object changes only its Mother.
+- A good test protects against regressions, resists refactoring, gives fast feedback and is cheap to maintain. When one test cannot have all four, say which one it gives up.
+- Write the clean `it` first (its name and its given/when/then lines), then the Testing API it needs, then the production code.
+- For each use case: one happy path, then its edge and error cases. Each error case checks that nothing was saved or sent.
+- Test doubles are the hand-written fakes in `test/fakes/`. Do not add a mocking library without asking.
+- Testing APIs and Mothers live in `test/support/`. Unit and end-to-end tests may share them.
+- Names are `should_[expected]_when_[condition]`. Inside a test, Arrange–Act–Assert is the same as given–when–then.
+- The 80% coverage threshold is a floor, not a goal. Do not write a test only to raise coverage, and do not aim for 100%.
+- Existing tests that build the use case in a `setUp()` function move to a Testing API when a task touches them. No mass rewrite.
 
 ## Branches
 
