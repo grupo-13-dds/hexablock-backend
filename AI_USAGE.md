@@ -443,6 +443,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 37. Testing API for the leaderboard (2026-12-01, César Reyes)
+
+- **Task:** Branch 4 of the test-architecture plan: the leaderboard use-case tests over a Testing API.
+- **Branch / PR:** `test/leaderboard-testing-api`, stacked on `test/identity-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
+- **Result:** `LeaderboardTestApi`; `get-leaderboard.use-case.spec.ts` becomes `test/unit/leaderboard/get-leaderboard.spec.ts` with the same cases written in the game's words. No production code changed.
+- **Verification:** typecheck, lint and unit tests (333) passed locally.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
