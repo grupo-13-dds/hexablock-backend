@@ -20,6 +20,7 @@ import { ConcurrentUpdateError } from '../../src/application/shared/application-
 
 export class InMemoryPlayerRepository implements IPlayerRepository {
   private readonly byEmail = new Map<string, PlayerSnapshot>();
+  private saves = 0;
 
   findByEmail(email: Email): Promise<Player | null> {
     const snapshot = this.byEmail.get(email.toString());
@@ -32,13 +33,25 @@ export class InMemoryPlayerRepository implements IPlayerRepository {
   }
 
   save(player: Player): Promise<void> {
-    const snapshot = player.toSnapshot();
-    this.byEmail.set(snapshot.email, snapshot);
+    this.seed(player);
+    this.saves += 1;
     return Promise.resolve();
   }
 
-  count(): number {
-    return this.byEmail.size;
+  /** For a Testing API: stores `player` as an earlier save would have, without counting it. */
+  seed(player: Player): void {
+    const snapshot = player.toSnapshot();
+    this.byEmail.set(snapshot.email, snapshot);
+  }
+
+  /** For a Testing API: the stored copy of the account, to check what was saved. */
+  storedByEmail(email: Email): PlayerSnapshot | null {
+    return this.byEmail.get(email.toString()) ?? null;
+  }
+
+  /** How many saves succeeded, seeds left out. */
+  saveCount(): number {
+    return this.saves;
   }
 }
 

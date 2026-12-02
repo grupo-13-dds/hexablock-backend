@@ -38,8 +38,13 @@ export class SequentialIdGenerator implements IIdGenerator {
 export class FakePasswordHasher implements IPasswordHasher {
   verifications = 0;
 
+  /** The hash this fake gives `plain`, for a test that stores an account directly. */
+  static hashOf(plain: string): string {
+    return `hashed:${plain}`;
+  }
+
   hash(plain: string): Promise<string> {
-    return Promise.resolve(`hashed:${plain}`);
+    return Promise.resolve(FakePasswordHasher.hashOf(plain));
   }
 
   verify(plain: string, hash: string): Promise<boolean> {
