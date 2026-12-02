@@ -410,6 +410,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 34. Testing API pilot for syncing and reading progress (2026-12-01, César Reyes)
+
+- **Task:** Move the progress use-case tests to the three-level test architecture (clean test, Testing API, Object Mother), as the pilot of the backend test-architecture plan.
+- **Branch / PR:** `test/progress-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Plan the test architecture of the whole backend following the 'Tests' section of AGENTS.md and the testing classes, with SyncProgress as the pilot; wait for my approval." The member approved the plan and every recommendation ("Apruebo el plan y todas las recomendaciones"; translation: "I approve the plan and all the recommendations").
+- **Result:** `ProgressTestApi`, `ActorMother`, `ProgressMother` and `GameCatalogMother` in `test/support/`; `seed()` and `saveCount()` on `InMemoryProgressRepository`; `progress.use-cases.spec.ts` split into `test/unit/progress/sync-progress.spec.ts` (7 tests) and `get-progress.spec.ts` (3 tests). Every sync error case checks that nothing was saved. Two new cases: a repeated sync reports nothing improved, and a player who never synced gets no bests. No production code changed.
+- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (112 modules, no violations), `test:cov` (330 tests, 99.27% statements), `test:e2e` (70 tests) and `build` passed locally (verifier subagent). `test:db` did not run (no database test changed).
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
