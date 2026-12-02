@@ -416,10 +416,10 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Branch / PR:** `test/progress-testing-api`
 - **Tool:** Claude Code, Opus 5.5.
 - **Prompt:** (paraphrase) "Plan the test architecture of the whole backend following the 'Tests' section of AGENTS.md and the testing classes, with SyncProgress as the pilot; wait for my approval." The member approved the plan and every recommendation ("Apruebo el plan y todas las recomendaciones"; translation: "I approve the plan and all the recommendations").
-- **Result:** `ProgressTestApi`, `ActorMother`, `ProgressMother` and `GameCatalogMother` in `test/support/`; `seed()` and `saveCount()` on `InMemoryProgressRepository`; `progress.use-cases.spec.ts` split into `test/unit/progress/sync-progress.spec.ts` (7 tests) and `get-progress.spec.ts` (3 tests). Every sync error case checks that nothing was saved. Two new cases: a repeated sync reports nothing improved, and a player who never synced gets no bests. No production code changed.
-- **Verification:** `format:check`, `lint`, `typecheck`, `depcruise` (112 modules, no violations), `test:cov` (330 tests, 99.27% statements), `test:e2e` (70 tests) and `build` passed locally (verifier subagent). `test:db` did not run (no database test changed).
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Result:** A `ProgressTestApi` and three Object Mothers in `test/support/`; the progress tests split into `sync-progress.spec.ts` and `get-progress.spec.ts`, where every error case checks that nothing was saved. No production code changed.
+- **Verification:** All local checks passed (verifier subagent); `test:db` not run, since no database test changed.
+- **Team changes:** The member decided that value objects are not tested on their own, only through the aggregate, domain service or use case that uses them (applies to a later branch).
+- **Lessons or limitations:** The Testing API's "superpower" (Martin, ch. 28): the test checks the fake directly instead of calling GetProgress, so a bug in GetProgress cannot break the sync tests.
 
 ## Critical evaluation
 
