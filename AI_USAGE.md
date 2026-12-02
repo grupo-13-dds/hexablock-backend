@@ -454,6 +454,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 38. Aspect tests grouped by aspect over a Testing API (2026-12-01, César Reyes)
+
+- **Task:** Branch 5 of the test-architecture plan: the aspect tests, one file per aspect, over a Testing API.
+- **Branch / PR:** `test/aspects-by-behavior`, stacked on `test/leaderboard-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
+- **Result:** `AspectsTestApi`, which stacks the decorators named in the test (`whenItRunsThrough('logging', 'requires-admin')`); the two stubs merged into `test/fakes/fake-use-case.ts`; `authorization.spec.ts`, `logging.spec.ts` and `retry-on-conflict.spec.ts` under `test/unit/aspects/`, with the same 12 cases. No production code changed.
+- **Verification:** typecheck, lint and unit tests (333) passed locally.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
