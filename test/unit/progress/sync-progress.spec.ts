@@ -1,6 +1,8 @@
 import { describe, it } from 'vitest';
 
 import { InvalidMarkError } from '../../../src/domain/progress/mark.js';
+import { InvalidMetricNameError } from '../../../src/domain/progress/metric-name.js';
+import { InvalidGameIdError } from '../../../src/domain/shared/game-id.js';
 import {
   GameHasNoLevelsError,
   UnknownGameError,
@@ -76,5 +78,29 @@ describe('Syncing progress', () => {
     );
 
     api.thenItFailsWith(InvalidMarkError).thenNothingWasSaved();
+  });
+
+  it('should_fail_with_invalid_mark_and_save_nothing_when_a_mark_has_no_metrics', async () => {
+    const api = new ProgressTestApi();
+
+    await api.whenThePlayerSyncs('lines', { metrics: {} });
+
+    api.thenItFailsWith(InvalidMarkError).thenNothingWasSaved();
+  });
+
+  it('should_fail_with_invalid_game_id_and_save_nothing_when_the_game_id_is_malformed', async () => {
+    const api = new ProgressTestApi();
+
+    await api.whenThePlayerSyncs('Hexa Lines', { metrics: { score: 10 } });
+
+    api.thenItFailsWith(InvalidGameIdError).thenNothingWasSaved();
+  });
+
+  it('should_fail_with_invalid_metric_name_and_save_nothing_when_a_metric_name_is_malformed', async () => {
+    const api = new ProgressTestApi();
+
+    await api.whenThePlayerSyncs('lines', { metrics: { high_score: 10 } });
+
+    api.thenItFailsWith(InvalidMetricNameError).thenNothingWasSaved();
   });
 });

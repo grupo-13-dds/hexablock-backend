@@ -4,11 +4,11 @@ import {
   InvalidLevelError,
   LevelDefinition,
   type LevelDraft,
-} from '../../../../src/domain/levels/level-definition.js';
-import { PendingLevelContentPolicy } from '../../../../src/domain/levels/pending-level-content-policy.js';
-import { GameId } from '../../../../src/domain/shared/game-id.js';
-import { LevelId } from '../../../../src/domain/shared/level-id.js';
-import { LevelOrder } from '../../../../src/domain/shared/level-order.js';
+} from '../../../src/domain/levels/level-definition.js';
+import { PendingLevelContentPolicy } from '../../../src/domain/levels/pending-level-content-policy.js';
+import { GameId } from '../../../src/domain/shared/game-id.js';
+import { LevelId } from '../../../src/domain/shared/level-id.js';
+import { LevelOrder } from '../../../src/domain/shared/level-order.js';
 
 const POLICY = new PendingLevelContentPolicy();
 const FIT = GameId.of('fit');
@@ -26,7 +26,7 @@ function draft(order: number, title = `Level ${String(order)}`, difficulty = 1):
   };
 }
 
-describe('LevelDefinition', () => {
+describe('A valid level', () => {
   it('should_keep_game_id_order_and_revision_when_level_is_created', () => {
     // Arrange
     const values = draft(1, '  First steps  ');

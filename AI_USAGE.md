@@ -465,6 +465,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 39. Domain tests grouped by rule, without value-object tests (2026-12-01, César Reyes)
+
+- **Task:** Branch 6 of the test-architecture plan: test the aggregates and per-game policies directly, and the value objects only through what uses them (the member's rule, option A of the change page).
+- **Branch / PR:** `test/domain-by-rule`, stacked on `test/aspects-by-behavior`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
+- **Result:** 21 domain files become 5 (`keep-the-best`, `progress-per-game`, `valid-level`, `fit-level-format`, `find-a-game`). Each value-object rule that only its own file checked moved to a use-case or game-definition case first (malformed game id, level id, order, metric name, empty mark). Unit tests go from 333 to 276. No production code changed.
+- **Verification:** typecheck, lint, `test:cov` (276 tests, 98.01% statements) and e2e (70) passed locally. Left uncovered on purpose: unused `equals` methods and programming guards (`Mark.get`, empty password hash, `PlayerId` format).
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
