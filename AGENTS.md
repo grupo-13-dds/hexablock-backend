@@ -14,7 +14,7 @@ One folder per Clean Architecture layer. Subfolders inside each layer are **TBD*
 | `src/application/` | Application | Use cases and the ports they declare | domain |
 | `src/interface-adapters/` | Interface adapters | HTTP controllers, DTOs, mappers, presenters, and the repository implementations over the Prisma client (`persistence/`) | application, domain; `persistence/` also the generated Prisma client |
 | `src/infrastructure/` | Infrastructure | Database connection and generated Prisma client, JWT, password hashing, framework wiring, composition root (`app.module.ts`), entry point (`main.ts`) | everything inside |
-| `test/unit/` | — | Unit tests, mirroring `src/` | — |
+| `test/unit/` | — | Unit tests, grouped by behavior: one file per use case or business rule (for example `sync-progress.spec.ts`), not one file per class. Older files that mirror `src/` move when a task touches them | — |
 | `test/e2e/` | — | End-to-end tests over HTTP (`*.e2e-spec.ts`) | — |
 | `test/db/` | — | Tests of the Prisma repositories against a real PostgreSQL (`*.db-spec.ts`) | — |
 | `prisma/` | — | Database schema and migrations; the client is generated into `src/infrastructure/persistence/generated/` (not in git) | — |
@@ -81,6 +81,7 @@ Object Mother   <Thing>Mother: builds valid domain objects (`PlayerMother.regist
 - Write the clean `it` first (its name and its given/when/then lines), then the Testing API it needs, then the production code.
 - For each use case: one happy path, then its edge and error cases. Each error case checks that nothing was saved or sent.
 - Test doubles are the hand-written fakes in `test/fakes/`. Do not add a mocking library without asking.
+- Group tests by behavior, not by class: a file per use case or business rule. One test file per production class couples the tests to the structure of the code (structural coupling).
 - Testing APIs and Mothers live in `test/support/`. Unit and end-to-end tests may share them.
 - Names are `should_[expected]_when_[condition]`. Inside a test, Arrange–Act–Assert is the same as given–when–then.
 - The 80% coverage threshold is a floor, not a goal. Do not write a test only to raise coverage, and do not aim for 100%.
