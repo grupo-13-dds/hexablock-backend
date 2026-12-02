@@ -407,8 +407,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Read the testing and business-rules classes I attached, tell me how you will store them, and recommend what to change in our agent rules so testing follows what we saw in class." The member approved the proposal ("me parece bien lo que propones"; translation: "I agree with what you propose").
 - **Result:** `AGENTS.md`: unit tests grouped by behavior instead of mirroring `src/`, hard rule 7 (each business rule in its layer) and a "Tests" section (three levels, behavior over implementation, clean `it` first, happy path plus edge and error cases, hand-written fakes, `test/support/`, coverage as a floor). `verifier`: WARN when a test skips the Testing API or the Mother. `extensibility-reviewer`: a check for business rules in the wrong layer. No code or test changed.
 - **Verification:** Documentation only; no code changed, so no tests were run. `format:check` does not cover Markdown.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** None: both changes, the test architecture and grouping unit tests by behavior, came from the AI's proposal, and the member accepted them.
+- **Lessons or limitations:** Turning the classes into agent rules helped the member understand the Testing API's "superpowers" (Martin, ch. 28). Tests are grouped by behavior so they do not couple to how the code does things; otherwise they do not resist refactoring, and a change in one class would mean changing ten tests instead of one.
 
 ### 34. Testing API pilot for syncing and reading progress (2026-12-01, César Reyes)
 
