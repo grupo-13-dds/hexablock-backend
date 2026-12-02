@@ -22,7 +22,7 @@ import { LevelsController } from '../../src/interface-adapters/levels/levels.con
 import { LIST_LEVELS, UPSERT_LEVEL } from '../../src/interface-adapters/levels/levels.tokens.js';
 import { FixedClock, SpyLogger } from '../fakes/fake-services.js';
 import { InMemoryLevelRepository } from '../fakes/in-memory-repositories.js';
-import { FIT_01_CONTENT } from '../fixtures/fit-levels.js';
+import { LevelMother } from '../support/level-mother.js';
 
 const ADMIN = 'Bearer admin-token';
 const PLAYER = 'Bearer player-token';
@@ -31,7 +31,7 @@ const LEVEL = {
   title: 'First steps',
   difficulty: 2,
   published: true,
-  content: FIT_01_CONTENT,
+  content: LevelMother.fitContent(),
 };
 
 const tokens: ITokenService = {
@@ -97,7 +97,7 @@ describe('/api/v1/games/:gameId/levels', () => {
       published: true,
       revision: 1,
       updatedAt: '2026-11-21T12:00:00.000Z',
-      content: FIT_01_CONTENT,
+      content: LevelMother.fitContent(),
     });
   });
 
@@ -177,7 +177,7 @@ describe('/api/v1/games/:gameId/levels', () => {
     const response = await request(server)
       .put('/api/v1/games/fit/levels/fit-1')
       .set('Authorization', ADMIN)
-      .send({ ...LEVEL, content: { ...FIT_01_CONTENT, pieces } });
+      .send({ ...LEVEL, content: { ...LevelMother.fitContent(), pieces } });
     const listed = await request(server).get('/api/v1/games/fit/levels');
 
     // Assert

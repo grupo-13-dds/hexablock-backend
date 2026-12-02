@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { JsonObject, JsonValue } from '../../../../../src/domain/levels/json.js';
 import { InvalidLevelError } from '../../../../../src/domain/levels/level-definition.js';
 import { FitLevelContentPolicy } from '../../../../../src/domain/variants/fit/fit-level-content-policy.js';
-import { FIT_01_CONTENT } from '../../../../fixtures/fit-levels.js';
+import { LevelMother } from '../../../../support/level-mother.js';
 
 const BRACKETS = {
   minimumMoves: 2,
@@ -14,7 +14,7 @@ const BRACKETS = {
 
 /** Level `fit-01` with `field` replaced by `value`. */
 function fit01With(field: string, value: JsonValue): JsonObject {
-  return { ...FIT_01_CONTENT, [field]: value };
+  return { ...LevelMother.fitContent(), [field]: value };
 }
 
 describe('FitLevelContentPolicy', () => {
@@ -23,10 +23,10 @@ describe('FitLevelContentPolicy', () => {
     const policy = new FitLevelContentPolicy();
 
     // Act
-    const content = policy.parse(FIT_01_CONTENT);
+    const content = policy.parse(LevelMother.fitContent());
 
     // Assert
-    expect(content.toJson()).toEqual(FIT_01_CONTENT);
+    expect(content.toJson()).toEqual(LevelMother.fitContent());
   });
 
   it('should_leave_out_fields_outside_the_format_when_content_has_extra_fields', () => {
@@ -34,22 +34,22 @@ describe('FitLevelContentPolicy', () => {
     const policy = new FitLevelContentPolicy();
 
     // Act
-    const content = policy.parse({ ...FIT_01_CONTENT, hint: 'start on the left' });
+    const content = policy.parse({ ...LevelMother.fitContent(), hint: 'start on the left' });
 
     // Assert
-    expect(content.toJson()).toEqual(FIT_01_CONTENT);
+    expect(content.toJson()).toEqual(LevelMother.fitContent());
   });
 
   it('should_keep_its_content_unchanged_when_the_returned_json_is_modified', () => {
     // Arrange
-    const content = new FitLevelContentPolicy().parse(FIT_01_CONTENT);
+    const content = new FitLevelContentPolicy().parse(LevelMother.fitContent());
     const copy = content.toJson();
 
     // Act
     Object.assign(copy, { figure: 'tampered' });
 
     // Assert
-    expect(content.toJson()).toEqual(FIT_01_CONTENT);
+    expect(content.toJson()).toEqual(LevelMother.fitContent());
   });
 
   it('should_accept_level_when_limits_are_at_their_lowest_allowed_values', () => {
@@ -72,7 +72,7 @@ describe('FitLevelContentPolicy', () => {
   it.each<{ readonly name: string; readonly content: JsonObject; readonly reason: string }>([
     {
       name: 'the_figure_is_missing',
-      content: { pieces: FIT_01_CONTENT['pieces'] ?? [], brackets: BRACKETS },
+      content: { pieces: LevelMother.fitContent()['pieces'] ?? [], brackets: BRACKETS },
       reason: '"figure" must be a list',
     },
     {
@@ -144,7 +144,10 @@ describe('FitLevelContentPolicy', () => {
     },
     {
       name: 'the_brackets_are_missing',
-      content: { figure: FIT_01_CONTENT['figure'] ?? [], pieces: FIT_01_CONTENT['pieces'] ?? [] },
+      content: {
+        figure: LevelMother.fitContent()['figure'] ?? [],
+        pieces: LevelMother.fitContent()['pieces'] ?? [],
+      },
       reason: '"brackets" must be an object',
     },
     {
