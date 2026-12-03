@@ -9,11 +9,10 @@ import type { IUseCase } from '../../src/application/shared/i-use-case.js';
 import { FixedClock, type LogEntry, SpyLogger } from '../fakes/fake-services.js';
 import { FakeUseCase } from '../fakes/fake-use-case.js';
 import { ActorMother } from './actor-mother.js';
+import { type ErrorType, Failure } from './failure.js';
 
 /** One aspect around the use case. */
 export type Aspect = 'logging' | 'retry' | 'requires-player' | 'requires-admin';
-
-type ErrorType = new (...args: never[]) => Error;
 
 /** The name the logging aspect gives the wrapped use case. */
 export const USE_CASE_NAME = 'TestUseCase';
@@ -31,7 +30,7 @@ export class AspectsTestApi {
   private failures: readonly Error[] = [];
   private inner = new FakeUseCase(this.clock);
   private answer: string | null = null;
-  private failure: Error | null = null;
+  private readonly failure = new Failure();
 
   givenTheActor(actor: Actor): this {
     this.actor = actor;
@@ -53,17 +52,12 @@ export class AspectsTestApi {
         (wrapped, aspect) => this.wrap(wrapped, aspect),
         this.inner,
       );
-    try {
-      this.answer = await chain.execute({ actor: this.actor });
-    } catch (error) {
-      if (!(error instanceof Error)) throw error;
-      this.failure = error;
-    }
+    this.answer = await this.failure.attempt(() => chain.execute({ actor: this.actor }));
     return this;
   }
 
   thenTheAnswerIs(expected: string): this {
-    expect(this.answer, this.failure?.message).toBe(expected);
+    expect(this.answer, this.failure.message).toBe(expected);
     return this;
   }
 
@@ -73,13 +67,13 @@ export class AspectsTestApi {
   }
 
   thenItFailsWith(errorType: ErrorType): this {
-    expect(this.failure).toBeInstanceOf(errorType);
+    this.failure.expectToBeA(errorType);
     return this;
   }
 
   /** The caller gets the very error the use case threw, not a copy. */
   thenItPassesOnTheError(error: Error): this {
-    expect(this.failure).toBe(error);
+    this.failure.expectToBe(error);
     return this;
   }
 

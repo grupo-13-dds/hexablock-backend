@@ -32,12 +32,15 @@ describe('Logging aspect', () => {
     });
   });
 
-  it('should_log_an_unexpected_error_when_the_use_case_throws_a_plain_error', async () => {
-    const api = new AspectsTestApi().givenTheUseCaseFailsWith(new Error('disk full'));
+  it('should_log_an_unexpected_error_and_pass_it_on_when_the_use_case_throws_a_plain_error', async () => {
+    const error = new Error('disk full');
+    const api = new AspectsTestApi().givenTheUseCaseFailsWith(error);
 
     await api.whenItRunsThrough('logging');
 
-    api.thenTheLogIs({ level: 'error', fields: { code: 'UNEXPECTED' } });
+    api
+      .thenItPassesOnTheError(error)
+      .thenTheLogIs({ level: 'error', fields: { code: 'UNEXPECTED' } });
   });
 
   it('should_log_the_refused_attempt_when_logging_wraps_authorization', async () => {

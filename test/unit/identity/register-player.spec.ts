@@ -48,19 +48,52 @@ describe('Registering a player', () => {
     api.thenItFailsWith(WeakPasswordError).thenNothingWasSaved();
   });
 
-  it('should_fail_with_invalid_email_and_save_nothing_when_the_email_is_malformed', async () => {
+  it.each([
+    { case: 'no_domain', email: 'cesar@' },
+    { case: 'a_domain_without_a_dot', email: 'cesar@example' },
+  ])(
+    'should_fail_with_invalid_email_and_save_nothing_when_the_email_has_$case',
+    async ({ email }) => {
+      const api = new IdentityTestApi();
+
+      await api.whenSomeoneRegisters({ email });
+
+      api.thenItFailsWith(InvalidEmailError).thenNothingWasSaved();
+    },
+  );
+
+  it('should_log_in_with_the_trimmed_lowercase_email_when_it_was_registered_with_spaces', async () => {
     const api = new IdentityTestApi();
 
-    await api.whenSomeoneRegisters({ email: 'cesar@' });
+    await api.whenSomeoneRegisters({ email: '  Cesar@Example.com ' });
+    await api.whenThePlayerLogsIn('cesar@example.com', 'hexagons1');
 
-    api.thenItFailsWith(InvalidEmailError).thenNothingWasSaved();
+    api.thenTheSessionIs({ player: { id: 'player-1', username: 'cesar', role: 'PLAYER' } });
   });
 
-  it('should_fail_with_invalid_username_and_save_nothing_when_the_username_has_forbidden_characters', async () => {
+  it.each([
+    { case: '3_characters', username: 'ces' },
+    { case: '20_characters', username: 'c'.repeat(20) },
+  ])('should_open_a_session_when_the_username_has_$case', async ({ username }) => {
     const api = new IdentityTestApi();
 
-    await api.whenSomeoneRegisters({ username: 'cé sar' });
+    await api.whenSomeoneRegisters({ username });
 
-    api.thenItFailsWith(InvalidUsernameError).thenNothingWasSaved();
+    api.thenTheSessionIs({ player: { id: 'player-1', username, role: 'PLAYER' } });
   });
+
+  it.each([
+    { case: '2_characters', username: 'ce' },
+    { case: '21_characters', username: 'c'.repeat(21) },
+    { case: 'forbidden_characters', username: 'cé sar' },
+  ])(
+    'should_fail_with_invalid_username_and_save_nothing_when_the_username_has_$case',
+    async ({ username }) => {
+      const api = new IdentityTestApi();
+
+      await api.whenSomeoneRegisters({ username });
+
+      api.thenItFailsWith(InvalidUsernameError).thenNothingWasSaved();
+    },
+  );
 });

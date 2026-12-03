@@ -4,6 +4,7 @@ import { GetLeaderboardUseCase } from '../../src/application/leaderboard/get-lea
 import type { LeaderboardView } from '../../src/application/leaderboard/leaderboard.view.js';
 import type { MetricValues } from '../../src/domain/progress/metric-name.js';
 import { InMemoryLeaderboardReader, type StoredBest } from '../fakes/in-memory-repositories.js';
+import { type ErrorType, Failure } from './failure.js';
 import { GameCatalogMother } from './game-catalog-mother.js';
 
 /** One player's saved best. `day` is the day of November it was achieved (1 by default). */
@@ -13,8 +14,6 @@ export interface PlayerBest {
   readonly day?: number;
 }
 
-type ErrorType = new (...args: never[]) => Error;
-
 /**
  * Testing API for the leaderboard (GetLeaderboardUseCase).
  * It is the only place that knows how the use case and its reader are built. `given...` sets the
@@ -23,7 +22,7 @@ type ErrorType = new (...args: never[]) => Error;
 export class LeaderboardTestApi {
   private readonly bests: StoredBest[] = [];
   private answer: LeaderboardView | null = null;
-  private failure: Error | null = null;
+  private readonly failure = new Failure();
 
   /** Bests saved in `gameId`, overall (`levelId` = `null`) or in one level. */
   givenTheBests(gameId: string, levelId: string | null, ...bests: readonly PlayerBest[]): this {
@@ -51,12 +50,7 @@ export class LeaderboardTestApi {
       new InMemoryLeaderboardReader(this.bests),
       GameCatalogMother.registered(),
     );
-    try {
-      this.answer = await leaderboard.execute({ gameId, levelId, limit });
-    } catch (error) {
-      if (!(error instanceof Error)) throw error;
-      this.failure = error;
-    }
+    this.answer = await this.failure.attempt(() => leaderboard.execute({ gameId, levelId, limit }));
     return this;
   }
 
@@ -68,13 +62,13 @@ export class LeaderboardTestApi {
   }
 
   thenItFailsWith(errorType: ErrorType): this {
-    expect(this.failure).toBeInstanceOf(errorType);
+    this.failure.expectToBeA(errorType);
     return this;
   }
 
   private answered(): LeaderboardView {
     if (this.answer === null) {
-      throw new Error(`The request gave no answer: ${this.failure?.message ?? 'it never ran'}`);
+      throw new Error(`The request gave no answer: ${this.failure.message ?? 'it never ran'}`);
     }
     return this.answer;
   }

@@ -134,15 +134,15 @@ describe('Defining a game', () => {
   });
 
   it.each([
-    { case: 'no metrics', metrics: [] },
+    { case: 'no_metrics', metrics: [] },
     {
-      case: 'a metric twice',
+      case: 'a_metric_twice',
       metrics: [
         { metric: 'moves', min: 0 },
         { metric: 'moves', min: 1 },
       ],
     },
-    { case: 'min above max', metrics: [{ metric: 'moves', min: 3, max: 1 }] },
+    { case: 'min_above_max', metrics: [{ metric: 'moves', min: 3, max: 1 }] },
   ])('should_reject_the_game_when_its_metric_rules_have_$case', ({ metrics }) => {
     expect(() => GameCatalogMother.withTestPuzzle({ metrics })).toThrow(InvalidMetricSchemaError);
   });

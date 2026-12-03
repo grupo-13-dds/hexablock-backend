@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite REST API (NestJS)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-03
 
 How the team used AI tools on this repository, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1). The game client keeps its own log in [hexablock-game/AI_USAGE.md](https://github.com/grupo-13-dds/hexablock-game/blob/main/AI_USAGE.md).
 
@@ -429,8 +429,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
 - **Result:** `LevelsTestApi` and `LevelMother` (which takes over `test/fixtures/fit-levels.ts`); the level tests split into `upsert-level.spec.ts` and `list-levels.spec.ts`, every upsert error checks that nothing was saved, and a new happy path creates the first level. No production code changed.
 - **Verification:** typecheck, lint, unit (331) and e2e (70) tests passed locally.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** None; the member approved the plan beforehand, and this branch follows it.
+- **Lessons or limitations:** Checking that nothing was saved on every refused upsert tests the use case's promise, not only its answer.
 
 ### 36. Testing API for registering and logging in (2026-12-01, César Reyes)
 
@@ -440,8 +440,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
 - **Result:** `IdentityTestApi` and `PlayerMother` (also used by the `promote-to-admin` tests); the identity tests split into `register-player.spec.ts` and `login.spec.ts`. Every registration error checks that nothing was saved, and the email and username rules are now checked through registration (the plan's option A for value objects). No production code changed.
 - **Verification:** typecheck, lint, unit (333) and e2e (70) tests passed locally.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** None; follows the approved plan, including option A: the email and username rules are checked through registration.
+- **Lessons or limitations:** Testing value-object rules through registration keeps the tests on behavior, but each rule's boundary cases must be carried over by hand; the review of #23 found some that were lost (entry 41).
 
 ### 37. Testing API for the leaderboard (2026-12-01, César Reyes)
 
@@ -451,8 +451,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
 - **Result:** `LeaderboardTestApi`; `get-leaderboard.use-case.spec.ts` becomes `test/unit/leaderboard/get-leaderboard.spec.ts` with the same cases written in the game's words. No production code changed.
 - **Verification:** typecheck, lint and unit tests (333) passed locally.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** None; follows the approved plan.
+- **Lessons or limitations:** Writing the cases in the game's words (players, bests, rankings) makes the leaderboard rules readable without opening the use case.
 
 ### 38. Aspect tests grouped by aspect over a Testing API (2026-12-01, César Reyes)
 
@@ -462,8 +462,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
 - **Result:** `AspectsTestApi`, which stacks the decorators named in the test (`whenItRunsThrough('logging', 'requires-admin')`); the two stubs merged into `test/fakes/fake-use-case.ts`; `authorization.spec.ts`, `logging.spec.ts` and `retry-on-conflict.spec.ts` under `test/unit/aspects/`, with the same 12 cases. No production code changed.
 - **Verification:** typecheck, lint and unit tests (333) passed locally.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** None; follows the approved plan.
+- **Lessons or limitations:** One Testing API that stacks the decorators named in the test checks each aspect alone and combined; the review of #22 found one check (the error reaching the caller) that the move dropped, restored in entry 41.
 
 ### 39. Domain tests grouped by rule, without value-object tests (2026-12-01, César Reyes)
 
@@ -473,8 +473,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
 - **Result:** 21 domain files become 5 (`keep-the-best`, `progress-per-game`, `valid-level`, `fit-level-format`, `find-a-game`). Each value-object rule that only its own file checked moved to a use-case or game-definition case first (malformed game id, level id, order, metric name, empty mark). Unit tests go from 333 to 276. No production code changed.
 - **Verification:** typecheck, lint, `test:cov` (276 tests, 98.01% statements) and e2e (70) passed locally. Left uncovered on purpose: unused `equals` methods and programming guards (`Mark.get`, empty password hash, `PlayerId` format).
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** The member decided that value objects are tested only through what uses them (option A of the change page).
+- **Lessons or limitations:** Coverage stayed high after deleting the value-object specs but could not show that boundary cases were gone, since each rule is one regex line; the review of #23 asked for them back (entry 41).
 
 ### 40. One test app for the end-to-end tests (2026-12-01, César Reyes)
 
@@ -484,8 +484,19 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step; you decide from now on."
 - **Result:** `test/support/test-app.ts` wires every controller once; `FakeTokenService.verify` now works, replacing four hand-written token services. Four progress e2e tests that repeated unit-tested rules were removed; refused requests in auth, levels and progress e2e, and the conflicts in the player and level database tests, now check that nothing was saved. `AGENTS.md` no longer mentions `vi.fn()`. No production code changed.
 - **Verification:** typecheck, lint, unit (276) and e2e (66) tests passed locally. `test:db` could not run locally (no Docker); CI runs it on the pull request.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** None; the member left this last branch's decisions to Claude ("you decide from now on").
+- **Lessons or limitations:** One test app wiring every controller keeps each e2e test on the HTTP contract; a working `FakeTokenService.verify` replaced four hand-written token services.
+
+### 41. The fixes asked for in the reviews of #22 to #24 (2026-12-03, César Reyes)
+
+- **Task:** Answer the teammate's reviews of the test-architecture stack before `develop` goes to `main`.
+- **Branch / PR:** `test/review-fixes-pr-22-to-24`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Do the small changes the reviews asked for, and fill the entries that were left pending."
+- **Result:** Boundary cases back for the username (2, 3, 20 and 21 characters), the email (no dot in the domain, spaces around it) and the game id (hyphens, 32 and 33 characters), through the use cases; the logging test checks again that a plain error reaches the caller; `$case` names in snake case; one `Failure` helper in `test/support/` for the five Testing APIs; `AGENTS.md` says a Mother may build the one invalid part a test checks; entries 35 to 40 filled in. No production code changed.
+- **Verification:** format, lint, typecheck, depcruise, `test:cov` (287 tests, 98.01% statements) and e2e (66) passed locally.
+- **Team changes:** The member chose to keep the Mother building invalid games and change the `AGENTS.md` line instead, to move the failure handling into one helper in this branch, and the branch name.
+- **Lessons or limitations:** Coverage only shows that the line ran, not the limits.
 
 ## Critical evaluation
 

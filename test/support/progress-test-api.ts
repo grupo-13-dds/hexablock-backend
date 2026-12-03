@@ -10,6 +10,7 @@ import type { GameCatalog } from '../../src/domain/variants/game-catalog.js';
 import { FixedClock } from '../fakes/fake-services.js';
 import { InMemoryProgressRepository } from '../fakes/in-memory-repositories.js';
 import { ActorMother } from './actor-mother.js';
+import { type ErrorType, Failure } from './failure.js';
 import { GameCatalogMother } from './game-catalog-mother.js';
 
 /** One mark as the game client sends it: no `levelId` for a game without levels. */
@@ -17,8 +18,6 @@ export interface SentMark {
   readonly levelId?: string;
   readonly metrics: MetricValues;
 }
-
-type ErrorType = new (...args: never[]) => Error;
 
 /**
  * Testing API for syncing and reading progress (SyncProgressUseCase, GetProgressUseCase).
@@ -32,7 +31,7 @@ export class ProgressTestApi {
   private catalog = GameCatalogMother.registered();
   private actor: Actor = ActorMother.player();
   private answer: ProgressView | null = null;
-  private failure: Error | null = null;
+  private readonly failure = new Failure();
 
   givenTheGamesAre(catalog: GameCatalog): this {
     this.catalog = catalog;
@@ -89,7 +88,7 @@ export class ProgressTestApi {
   }
 
   thenItFailsWith(errorType: ErrorType): this {
-    expect(this.failure).toBeInstanceOf(errorType);
+    this.failure.expectToBeA(errorType);
     return this;
   }
 
@@ -99,18 +98,13 @@ export class ProgressTestApi {
   }
 
   private async run(request: () => Promise<ProgressView>): Promise<this> {
-    try {
-      this.answer = await request();
-    } catch (error) {
-      if (!(error instanceof Error)) throw error;
-      this.failure = error;
-    }
+    this.answer = await this.failure.attempt(request);
     return this;
   }
 
   private answered(): ProgressView {
     if (this.answer === null) {
-      throw new Error(`The request gave no answer: ${this.failure?.message ?? 'it never ran'}`);
+      throw new Error(`The request gave no answer: ${this.failure.message ?? 'it never ran'}`);
     }
     return this.answer;
   }

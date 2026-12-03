@@ -88,12 +88,30 @@ describe('Syncing progress', () => {
     api.thenItFailsWith(InvalidMarkError).thenNothingWasSaved();
   });
 
-  it('should_fail_with_invalid_game_id_and_save_nothing_when_the_game_id_is_malformed', async () => {
+  it.each([
+    { case: 'spaces_and_capitals', gameId: 'Hexa Lines' },
+    { case: 'a_leading_hyphen', gameId: '-lines' },
+    { case: 'a_trailing_hyphen', gameId: 'lines-' },
+    { case: 'two_hyphens_together', gameId: 'hexa--lines' },
+    { case: '33_characters', gameId: 'g'.repeat(33) },
+  ])(
+    'should_fail_with_invalid_game_id_and_save_nothing_when_the_game_id_has_$case',
+    async ({ gameId }) => {
+      const api = new ProgressTestApi();
+
+      await api.whenThePlayerSyncs(gameId, { metrics: { score: 10 } });
+
+      api.thenItFailsWith(InvalidGameIdError).thenNothingWasSaved();
+    },
+  );
+
+  it('should_look_for_the_game_when_its_id_has_32_characters', async () => {
+    // 32 characters is still a well-formed id, so the request gets as far as the catalog.
     const api = new ProgressTestApi();
 
-    await api.whenThePlayerSyncs('Hexa Lines', { metrics: { score: 10 } });
+    await api.whenThePlayerSyncs('g'.repeat(32), { metrics: { score: 10 } });
 
-    api.thenItFailsWith(InvalidGameIdError).thenNothingWasSaved();
+    api.thenItFailsWith(UnknownGameError).thenNothingWasSaved();
   });
 
   it('should_fail_with_invalid_metric_name_and_save_nothing_when_a_metric_name_is_malformed', async () => {
