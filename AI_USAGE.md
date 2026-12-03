@@ -421,6 +421,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member decided that value objects are not tested on their own, only through the aggregate, domain service or use case that uses them (applies to a later branch).
 - **Lessons or limitations:** The Testing API's "superpower" (Martin, ch. 28): the test checks the fake directly instead of calling GetProgress, so a bug in GetProgress cannot break the sync tests.
 
+### 35. Testing API for editing and listing levels (2026-12-01, César Reyes)
+
+- **Task:** Branch 2 of the test-architecture plan: the level use-case tests over a Testing API.
+- **Branch / PR:** `test/levels-testing-api`, stacked on `test/progress-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
+- **Result:** `LevelsTestApi` and `LevelMother` (which takes over `test/fixtures/fit-levels.ts`); the level tests split into `upsert-level.spec.ts` and `list-levels.spec.ts`, every upsert error checks that nothing was saved, and a new happy path creates the first level. No production code changed.
+- **Verification:** typecheck, lint, unit (331) and e2e (70) tests passed locally.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

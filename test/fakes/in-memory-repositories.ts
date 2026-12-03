@@ -81,6 +81,7 @@ export class InMemoryProgressRepository implements IProgressRepository {
 
 export class InMemoryLevelRepository implements ILevelRepository {
   private readonly stored: LevelSnapshot[] = [];
+  private saves = 0;
 
   findByGame(gameId: GameId, policy: ILevelContentPolicy): Promise<readonly LevelDefinition[]> {
     return Promise.resolve(
@@ -99,13 +100,24 @@ export class InMemoryLevelRepository implements ILevelRepository {
   }
 
   save(level: LevelDefinition): Promise<void> {
+    this.seed(level);
+    this.saves += 1;
+    return Promise.resolve();
+  }
+
+  /** For a Testing API: stores `level` as an earlier save would have, without counting it. */
+  seed(level: LevelDefinition): void {
     const snapshot = level.toSnapshot();
     const index = this.stored.findIndex(
       (stored) => stored.gameId === snapshot.gameId && stored.levelId === snapshot.levelId,
     );
     if (index === -1) this.stored.push(snapshot);
     else this.stored[index] = snapshot;
-    return Promise.resolve();
+  }
+
+  /** How many saves succeeded, seeds left out. */
+  saveCount(): number {
+    return this.saves;
   }
 }
 
