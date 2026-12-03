@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-// Unit tests: no network, no database. They mirror src/ under test/unit/.
+// Unit tests: no network, no database. Grouped by behavior under test/unit/ (AGENTS.md, "Tests").
 export default defineConfig({
   test: {
     include: ['test/unit/**/*.spec.ts'],

@@ -44,6 +44,7 @@ export class InMemoryPlayerRepository implements IPlayerRepository {
 
 export class InMemoryProgressRepository implements IProgressRepository {
   private readonly stored = new Map<string, ProgressSnapshot>();
+  private saves = 0;
 
   find(playerId: PlayerId, gameId: GameId): Promise<Progress | null> {
     const snapshot = this.stored.get(key(playerId.toString(), gameId.toString()));
@@ -53,11 +54,28 @@ export class InMemoryProgressRepository implements IProgressRepository {
   /** Like the database: the save must carry the stored version, and it stores the next one. */
   save(progress: Progress): Promise<void> {
     const snapshot = progress.toSnapshot();
-    const id = key(snapshot.playerId, snapshot.gameId);
-    const storedVersion = this.stored.get(id)?.version ?? 0;
+    const storedVersion = this.stored.get(key(snapshot.playerId, snapshot.gameId))?.version ?? 0;
     if (snapshot.version !== storedVersion) return Promise.reject(new ConcurrentUpdateError());
-    this.stored.set(id, { ...snapshot, version: snapshot.version + 1 });
+    this.store(snapshot);
+    this.saves += 1;
     return Promise.resolve();
+  }
+
+  /** For a Testing API: stores `progress` as an earlier save would have, without counting it. */
+  seed(progress: Progress): void {
+    this.store(progress.toSnapshot());
+  }
+
+  /** How many saves succeeded, seeds left out. */
+  saveCount(): number {
+    return this.saves;
+  }
+
+  private store(snapshot: ProgressSnapshot): void {
+    this.stored.set(key(snapshot.playerId, snapshot.gameId), {
+      ...snapshot,
+      version: snapshot.version + 1,
+    });
   }
 }
 

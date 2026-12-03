@@ -1,0 +1,80 @@
+import { describe, it } from 'vitest';
+
+import { InvalidMarkError } from '../../../src/domain/progress/mark.js';
+import {
+  GameHasNoLevelsError,
+  UnknownGameError,
+} from '../../../src/domain/variants/game-catalog.js';
+import { GameCatalogMother } from '../../support/game-catalog-mother.js';
+import { ProgressMother } from '../../support/progress-mother.js';
+import { ProgressTestApi } from '../../support/progress-test-api.js';
+
+describe('Syncing progress', () => {
+  it('should_create_the_level_and_overall_bests_when_a_fit_player_syncs_for_the_first_time', async () => {
+    const api = new ProgressTestApi();
+
+    await api.whenThePlayerSyncs('fit', {
+      levelId: 'fit-01',
+      metrics: { stars: 2, elapsedMs: 30000 },
+    });
+
+    api
+      .thenTheImprovedStagesAre('fit-01', null)
+      .thenTheBestIs('fit-01', { stars: 2, elapsedMs: 30000 })
+      .thenTheBestIs(null, { stars: 2, levels: 1 });
+  });
+
+  it('should_keep_the_saved_best_when_the_client_sends_an_older_mark', async () => {
+    const api = new ProgressTestApi().givenProgress(ProgressMother.linesBest(900));
+
+    await api.whenThePlayerSyncs('lines', { metrics: { score: 400 } });
+
+    api.thenTheBestIs(null, { score: 900 }).thenNothingImproved();
+  });
+
+  it('should_report_nothing_improved_when_the_same_marks_are_synced_again', async () => {
+    const api = new ProgressTestApi().givenProgress(ProgressMother.linesBest(1200));
+
+    await api.whenThePlayerSyncs('lines', { metrics: { score: 1200 } });
+
+    api.thenTheBestIs(null, { score: 1200 }).thenNothingImproved();
+  });
+
+  it('should_keep_the_fewest_moves_when_a_test_game_ranks_ascending', async () => {
+    const api = new ProgressTestApi()
+      .givenTheGamesAre(GameCatalogMother.withTestPuzzle())
+      .givenProgress(ProgressMother.withOverallBest('test-puzzle', { moves: 12 }));
+
+    await api.whenThePlayerSyncs('test-puzzle', { metrics: { moves: 7 } });
+
+    api.thenTheBestIs(null, { moves: 7 }).thenTheImprovedStagesAre(null);
+  });
+
+  it('should_fail_with_unknown_game_and_save_nothing_when_the_game_is_not_registered', async () => {
+    const api = new ProgressTestApi();
+
+    await api.whenThePlayerSyncs('chess', { metrics: { score: 10 } });
+
+    api.thenItFailsWith(UnknownGameError).thenNothingWasSaved();
+  });
+
+  it('should_fail_with_game_has_no_levels_and_save_nothing_when_a_level_mark_goes_to_a_game_without_levels', async () => {
+    const api = new ProgressTestApi();
+
+    await api.whenThePlayerSyncs('lines', { levelId: 'lines-1', metrics: { score: 100 } });
+
+    api.thenItFailsWith(GameHasNoLevelsError).thenNothingWasSaved();
+  });
+
+  it('should_reject_every_mark_and_save_nothing_when_one_mark_breaks_the_game_schema', async () => {
+    const api = new ProgressTestApi();
+
+    await api.whenThePlayerSyncs(
+      'fit',
+      { levelId: 'fit-01', metrics: { stars: 2 } },
+      { levelId: 'fit-02', metrics: { stars: 4 } },
+    );
+
+    api.thenItFailsWith(InvalidMarkError).thenNothingWasSaved();
+  });
+});

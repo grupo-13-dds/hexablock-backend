@@ -407,8 +407,19 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Read the testing and business-rules classes I attached, tell me how you will store them, and recommend what to change in our agent rules so testing follows what we saw in class." The member approved the proposal ("me parece bien lo que propones"; translation: "I agree with what you propose").
 - **Result:** `AGENTS.md`: unit tests grouped by behavior instead of mirroring `src/`, hard rule 7 (each business rule in its layer) and a "Tests" section (three levels, behavior over implementation, clean `it` first, happy path plus edge and error cases, hand-written fakes, `test/support/`, coverage as a floor). `verifier`: WARN when a test skips the Testing API or the Mother. `extensibility-reviewer`: a check for business rules in the wrong layer. No code or test changed.
 - **Verification:** Documentation only; no code changed, so no tests were run. `format:check` does not cover Markdown.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** None: both changes, the test architecture and grouping unit tests by behavior, came from the AI's proposal, and the member accepted them.
+- **Lessons or limitations:** Turning the classes into agent rules helped the member understand the Testing API's "superpowers" (Martin, ch. 28). Tests are grouped by behavior so they do not couple to how the code does things; otherwise they do not resist refactoring, and a change in one class would mean changing ten tests instead of one.
+
+### 34. Testing API pilot for syncing and reading progress (2026-12-01, César Reyes)
+
+- **Task:** Move the progress use-case tests to the three-level test architecture (clean test, Testing API, Object Mother), as the pilot of the backend test-architecture plan.
+- **Branch / PR:** `test/progress-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Plan the test architecture of the whole backend following the 'Tests' section of AGENTS.md and the testing classes, with SyncProgress as the pilot; wait for my approval." The member approved the plan and every recommendation ("Apruebo el plan y todas las recomendaciones"; translation: "I approve the plan and all the recommendations").
+- **Result:** A `ProgressTestApi` and three Object Mothers in `test/support/`; the progress tests split into `sync-progress.spec.ts` and `get-progress.spec.ts`, where every error case checks that nothing was saved. No production code changed.
+- **Verification:** All local checks passed (verifier subagent); `test:db` not run, since no database test changed.
+- **Team changes:** The member decided that value objects are not tested on their own, only through the aggregate, domain service or use case that uses them (applies to a later branch).
+- **Lessons or limitations:** The Testing API's "superpower" (Martin, ch. 28): the test checks the fake directly instead of calling GetProgress, so a bug in GetProgress cannot break the sync tests.
 
 ## Critical evaluation
 
