@@ -432,6 +432,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 36. Testing API for registering and logging in (2026-12-01, César Reyes)
+
+- **Task:** Branch 3 of the test-architecture plan: the identity use-case tests over a Testing API.
+- **Branch / PR:** `test/identity-testing-api`, stacked on `test/levels-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
+- **Result:** `IdentityTestApi` and `PlayerMother` (also used by the `promote-to-admin` tests); the identity tests split into `register-player.spec.ts` and `login.spec.ts`. Every registration error checks that nothing was saved, and the email and username rules are now checked through registration (the plan's option A for value objects). No production code changed.
+- **Verification:** typecheck, lint, unit (333) and e2e (70) tests passed locally.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
