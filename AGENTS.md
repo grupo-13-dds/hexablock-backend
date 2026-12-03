@@ -19,7 +19,7 @@ One folder per Clean Architecture layer. Subfolders inside each layer are **TBD*
 | `test/db/` | — | Tests of the Prisma repositories against a real PostgreSQL (`*.db-spec.ts`) | — |
 | `prisma/` | — | Database schema and migrations; the client is generated into `src/infrastructure/persistence/generated/` (not in git) | — |
 
-The project is ESM (NestJS 12 ships only ESM): relative imports end in `.js`, and tests run on Vitest (`vi.fn()`, not `jest.fn()`).
+The project is ESM (NestJS 12 ships only ESM): relative imports end in `.js`, and tests run on Vitest, with the hand-written fakes of `test/fakes/` as test doubles (no `vi.fn()` or other mocking library; see "Tests").
 
 ## Commands
 

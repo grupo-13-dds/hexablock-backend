@@ -476,6 +476,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 40. One test app for the end-to-end tests (2026-12-01, César Reyes)
+
+- **Task:** Branch 7 of the test-architecture plan: wire the HTTP API for e2e tests in one place, keep only the HTTP contract there, and check that refused requests save nothing.
+- **Branch / PR:** `test/e2e-harness`, stacked on `test/domain-by-rule`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step; you decide from now on."
+- **Result:** `test/support/test-app.ts` wires every controller once; `FakeTokenService.verify` now works, replacing four hand-written token services. Four progress e2e tests that repeated unit-tested rules were removed; refused requests in auth, levels and progress e2e, and the conflicts in the player and level database tests, now check that nothing was saved. `AGENTS.md` no longer mentions `vi.fn()`. No production code changed.
+- **Verification:** typecheck, lint, unit (276) and e2e (66) tests passed locally. `test:db` could not run locally (no Docker); CI runs it on the pull request.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -5,18 +5,17 @@ import {
   UsernameTakenError,
 } from '../../src/application/shared/application-error.js';
 import { Email } from '../../src/domain/identity/email.js';
-import { Player } from '../../src/domain/identity/player.js';
+import type { Player } from '../../src/domain/identity/player.js';
 import { Username } from '../../src/domain/identity/username.js';
-import { PlayerId } from '../../src/domain/shared/player-id.js';
 import { PrismaPlayerRepository } from '../../src/interface-adapters/persistence/prisma-player.repository.js';
+import { PlayerMother } from '../support/player-mother.js';
 import { connect, emptyTables } from './database.js';
 
-const NOW = new Date('2026-11-22T10:00:00Z');
 const db = connect();
 const players = new PrismaPlayerRepository(db);
 
 function player(id: string, email: string, username: string): Player {
-  return Player.register(PlayerId.of(id), Email.of(email), Username.of(username), 'hash', NOW);
+  return PlayerMother.registered({ id, email, username });
 }
 
 describe('PrismaPlayerRepository', () => {
@@ -71,7 +70,7 @@ describe('PrismaPlayerRepository', () => {
     expect(found?.isAdmin()).toBe(true);
   });
 
-  it('should_throw_email_already_registered_when_another_player_has_the_email', async () => {
+  it('should_throw_email_already_registered_and_keep_the_first_player_when_another_player_has_the_email', async () => {
     // Arrange
     await players.save(player('p-1', 'cesar@example.com', 'cesar'));
 
@@ -79,9 +78,12 @@ describe('PrismaPlayerRepository', () => {
     await expect(players.save(player('p-2', 'cesar@example.com', 'other'))).rejects.toBeInstanceOf(
       EmailAlreadyRegisteredError,
     );
+    const kept = await players.findByEmail(Email.of('cesar@example.com'));
+    expect(kept?.toSnapshot()).toMatchObject({ id: 'p-1', username: 'cesar' });
+    expect(await players.existsByUsername(Username.of('other'))).toBe(false);
   });
 
-  it('should_throw_username_taken_when_another_player_has_the_username', async () => {
+  it('should_throw_username_taken_and_save_nothing_when_another_player_has_the_username', async () => {
     // Arrange
     await players.save(player('p-1', 'cesar@example.com', 'cesar'));
 
@@ -89,5 +91,6 @@ describe('PrismaPlayerRepository', () => {
     await expect(players.save(player('p-2', 'ana@example.com', 'cesar'))).rejects.toBeInstanceOf(
       UsernameTakenError,
     );
+    expect(await players.findByEmail(Email.of('ana@example.com'))).toBeNull();
   });
 });

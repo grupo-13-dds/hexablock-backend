@@ -9,24 +9,17 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import type { AccessToken, ITokenService } from '../../src/application/ports/i-token-service.js';
 import { Actor } from '../../src/application/shared/actor.js';
 import { ForbiddenError } from '../../src/application/shared/application-error.js';
-import { PlayerId } from '../../src/domain/shared/player-id.js';
 import { ActorGuard } from '../../src/interface-adapters/http/actor.guard.js';
 import { ErrorResponseFilter } from '../../src/interface-adapters/http/error-response.filter.js';
 import { RequestActor } from '../../src/interface-adapters/http/request-actor.decorator.js';
-import { FixedClock, SpyLogger } from '../fakes/fake-services.js';
+import { FakeTokenService, FixedClock, SpyLogger } from '../fakes/fake-services.js';
+import { ActorMother } from '../support/actor-mother.js';
 
-const tokens: ITokenService = {
-  issue(): AccessToken {
-    throw new Error('not used');
-  },
-  verify(token: string): Actor {
-    if (token !== 'good-token') throw new Error('bad signature');
-    return Actor.player(PlayerId.of('player-1'), 'PLAYER');
-  },
-};
+/** Only `good-token` opens a session, for a player. */
+const tokens = new FakeTokenService();
+tokens.accept('good-token', ActorMother.player());
 
 /** Test-only endpoints: one echoes who is asking, one needs an admin. */
 @Controller('probe')
