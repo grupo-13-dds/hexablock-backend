@@ -11,12 +11,11 @@ import { FixedClock } from '../fakes/fake-services.js';
 import { InMemoryLevelRepository } from '../fakes/in-memory-repositories.js';
 import { ActorMother } from './actor-mother.js';
 import { GameCatalogMother } from './game-catalog-mother.js';
+import { type ErrorType, Failure } from './failure.js';
 import { LevelMother } from './level-mother.js';
 
 /** What a test may change in the level an admin sends; the rest is a valid Fit level. */
 export type SentLevelChanges = Partial<Omit<UpsertLevelInput, 'actor' | 'order'>>;
-
-type ErrorType = new (...args: never[]) => Error;
 
 /** When the admin's change is saved. */
 const NOW = new Date('2026-11-21T12:00:00Z');
@@ -32,7 +31,7 @@ export class LevelsTestApi {
   private readonly clock = new FixedClock(NOW);
   private saved: LevelView | null = null;
   private listed: LevelsView | null = null;
-  private failure: Error | null = null;
+  private readonly failure = new Failure();
 
   /** Levels already saved, as if earlier requests had saved them. */
   givenTheLevels(...levels: readonly LevelDefinition[]): this {
@@ -43,7 +42,7 @@ export class LevelsTestApi {
   /** The admin sends Fit level `fit-<order>` in place `order`, with `changes` on top. */
   async whenTheAdminSavesLevel(order: number, changes: SentLevelChanges = {}): Promise<this> {
     const upsert = new UpsertLevelUseCase(this.levels, this.catalog, this.clock);
-    this.saved = await this.attempt(() =>
+    this.saved = await this.failure.attempt(() =>
       upsert.execute({
         actor: ActorMother.admin(),
         gameId: 'fit',
@@ -61,13 +60,13 @@ export class LevelsTestApi {
 
   async whenSomeoneListsTheLevels(gameId: string, sinceRevision: number): Promise<this> {
     const list = new ListLevelsUseCase(this.levels, this.catalog);
-    this.listed = await this.attempt(() => list.execute({ gameId, sinceRevision }));
+    this.listed = await this.failure.attempt(() => list.execute({ gameId, sinceRevision }));
     return this;
   }
 
   /** The saved level in the answer has every field of `expected`. */
   thenTheSavedLevelIs(expected: Partial<LevelView>): this {
-    expect(this.saved, this.failure?.message).toMatchObject(expected);
+    expect(this.saved, this.failure.message).toMatchObject(expected);
     return this;
   }
 
@@ -88,7 +87,7 @@ export class LevelsTestApi {
   }
 
   thenItFailsWith(errorType: ErrorType): this {
-    expect(this.failure).toBeInstanceOf(errorType);
+    this.failure.expectToBeA(errorType);
     return this;
   }
 
@@ -97,19 +96,9 @@ export class LevelsTestApi {
     return this;
   }
 
-  private async attempt<T>(request: () => Promise<T>): Promise<T | null> {
-    try {
-      return await request();
-    } catch (error) {
-      if (!(error instanceof Error)) throw error;
-      this.failure = error;
-      return null;
-    }
-  }
-
   private answered(): LevelsView {
     if (this.listed === null) {
-      throw new Error(`The list gave no answer: ${this.failure?.message ?? 'it never ran'}`);
+      throw new Error(`The list gave no answer: ${this.failure.message ?? 'it never ran'}`);
     }
     return this.listed;
   }

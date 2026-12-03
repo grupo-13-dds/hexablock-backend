@@ -74,6 +74,24 @@ describe('Progress in Hexa Fit (stars per level)', () => {
     expect(fitBest(progress)).toEqual({ stars: 3, elapsedMs: 42000 });
   });
 
+  it('should_keep_a_timed_best_when_the_same_stars_arrive_without_time', () => {
+    const progress = startProgress('fit');
+    progress.absorb(
+      [{ stage: FIT_01, mark: Mark.of({ stars: 3, elapsedMs: 42000 }) }],
+      FIT.progressModel,
+      MONDAY,
+    );
+
+    const improved = progress.absorb(
+      [{ stage: FIT_01, mark: Mark.of({ stars: 3 }) }],
+      FIT.progressModel,
+      TUESDAY,
+    );
+
+    expect(improved).toEqual([]);
+    expect(fitBest(progress)).toEqual({ stars: 3, elapsedMs: 42000 });
+  });
+
   it('should_report_nothing_improved_when_the_same_untimed_stars_arrive_again', () => {
     const progress = startProgress('fit');
     progress.absorb([{ stage: FIT_01, mark: Mark.of({ stars: 2 }) }], FIT.progressModel, MONDAY);

@@ -14,6 +14,7 @@ import {
   SequentialIdGenerator,
 } from '../fakes/fake-services.js';
 import { InMemoryPlayerRepository } from '../fakes/in-memory-repositories.js';
+import { type ErrorType, Failure } from './failure.js';
 import { PlayerMother } from './player-mother.js';
 
 /** What a test may give a registered account; the rest is a valid default. */
@@ -22,8 +23,6 @@ export interface AccountChanges {
   readonly username?: string;
   readonly password?: string;
 }
-
-type ErrorType = new (...args: never[]) => Error;
 
 /** When the request is made. */
 const NOW = new Date('2026-11-21T10:00:00Z');
@@ -46,7 +45,7 @@ export class IdentityTestApi {
   private readonly tokens = new FakeTokenService();
   private readonly clock = new FixedClock(NOW);
   private session: SessionView | null = null;
-  private failure: Error | null = null;
+  private readonly failure = new Failure();
 
   /** An account registered earlier, with `password` as its password. */
   givenARegisteredPlayer(changes: AccountChanges = {}): this {
@@ -68,19 +67,19 @@ export class IdentityTestApi {
       this.tokens,
       this.clock,
     );
-    this.session = await this.attempt(() => register.execute({ ...VALID, ...changes }));
+    this.session = await this.failure.attempt(() => register.execute({ ...VALID, ...changes }));
     return this;
   }
 
   async whenThePlayerLogsIn(email: string, password: string): Promise<this> {
     const login = new LoginUseCase(this.players, this.hasher, this.tokens, this.clock);
-    this.session = await this.attempt(() => login.execute({ email, password }));
+    this.session = await this.failure.attempt(() => login.execute({ email, password }));
     return this;
   }
 
   /** The session in the answer has every field of `expected`. */
   thenTheSessionIs(expected: Partial<SessionView>): this {
-    expect(this.session, this.failure?.message).toMatchObject(expected);
+    expect(this.session, this.failure.message).toMatchObject(expected);
     return this;
   }
 
@@ -92,8 +91,14 @@ export class IdentityTestApi {
     return this;
   }
 
+  /** The account of `email` keeps the moment it was registered: the time of the request. */
+  thenTheAccountWasRegisteredAtTheRequestTime(email: string): this {
+    expect(this.players.storedByEmail(Email.of(email))?.registeredAt).toEqual(NOW);
+    return this;
+  }
+
   thenItFailsWith(errorType: ErrorType): this {
-    expect(this.failure).toBeInstanceOf(errorType);
+    this.failure.expectToBeA(errorType);
     return this;
   }
 
@@ -111,15 +116,5 @@ export class IdentityTestApi {
   thenPasswordChecksAre(count: number): this {
     expect(this.hasher.verifications).toBe(count);
     return this;
-  }
-
-  private async attempt<T>(request: () => Promise<T>): Promise<T | null> {
-    try {
-      return await request();
-    } catch (error) {
-      if (!(error instanceof Error)) throw error;
-      this.failure = error;
-      return null;
-    }
   }
 }

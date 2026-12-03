@@ -83,6 +83,7 @@ Object Mother   <Thing>Mother: builds valid domain objects (`PlayerMother.regist
 - Test doubles are the hand-written fakes in `test/fakes/`. Do not add a mocking library without asking.
 - Group tests by behavior, not by class: a file per use case or business rule. One test file per production class couples the tests to the structure of the code (structural coupling).
 - Testing APIs and Mothers live in `test/support/`. Unit and end-to-end tests may share them.
+- A Mother builds valid domain objects by default. A test may override the one part it wants invalid, to check the rule that refuses it (`GameCatalogMother.withTestPuzzle({ metrics: [] })`).
 - Names are `should_[expected]_when_[condition]`. Inside a test, Arrange–Act–Assert is the same as given–when–then.
 - The 80% coverage threshold is a floor, not a goal. Do not write a test only to raise coverage, and do not aim for 100%.
 - Existing tests that build the use case in a `setUp()` function move to a Testing API when a task touches them. No mass rewrite.
