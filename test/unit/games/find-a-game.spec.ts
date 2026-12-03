@@ -1,24 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
-import { PendingLevelContentPolicy } from '../../../../src/domain/levels/pending-level-content-policy.js';
-import { GameId } from '../../../../src/domain/shared/game-id.js';
-import { FIT } from '../../../../src/domain/variants/fit/fit.variant.js';
+import { InvalidMetricNameError } from '../../../src/domain/progress/metric-name.js';
+import { InvalidMetricSchemaError } from '../../../src/domain/progress/metric-schema.js';
+import { InvalidRankingError } from '../../../src/domain/progress/ranking.js';
+import { PendingLevelContentPolicy } from '../../../src/domain/levels/pending-level-content-policy.js';
+import { GameId } from '../../../src/domain/shared/game-id.js';
+import { FIT } from '../../../src/domain/variants/fit/fit.variant.js';
 import {
   GameCatalog,
   GameHasNoLevelsError,
   UnknownGameError,
-} from '../../../../src/domain/variants/game-catalog.js';
-import {
-  GameVariant,
-  InvalidGameVariantError,
-} from '../../../../src/domain/variants/game-variant.js';
-import { LevelBasedGameVariant } from '../../../../src/domain/variants/level-based-game-variant.js';
-import { LINES } from '../../../../src/domain/variants/lines/lines.variant.js';
-import { REGISTERED_VARIANTS } from '../../../../src/domain/variants/registered-variants.js';
+} from '../../../src/domain/variants/game-catalog.js';
+import { GameVariant, InvalidGameVariantError } from '../../../src/domain/variants/game-variant.js';
+import { LevelBasedGameVariant } from '../../../src/domain/variants/level-based-game-variant.js';
+import { LINES } from '../../../src/domain/variants/lines/lines.variant.js';
+import { REGISTERED_VARIANTS } from '../../../src/domain/variants/registered-variants.js';
+import { GameCatalogMother } from '../../support/game-catalog-mother.js';
 
 const ALL_REGISTERED = [...REGISTERED_VARIANTS.withoutLevels, ...REGISTERED_VARIANTS.withLevels];
 
-describe('GameCatalog', () => {
+describe('Finding a game', () => {
   it('should_find_each_registered_game_when_asked_by_its_id', () => {
     // Arrange
     const catalog = new GameCatalog(REGISTERED_VARIANTS);
@@ -120,5 +121,47 @@ describe('GameCatalog', () => {
           new PendingLevelContentPolicy(),
         ),
     ).toThrow(InvalidGameVariantError);
+  });
+});
+
+describe('Defining a game', () => {
+  it('should_reject_the_game_when_every_metric_is_optional', () => {
+    expect(() =>
+      GameCatalogMother.withTestPuzzle({
+        metrics: [{ metric: 'moves', min: 1, optional: true }],
+      }),
+    ).toThrow(InvalidMetricSchemaError);
+  });
+
+  it.each([
+    { case: 'no metrics', metrics: [] },
+    {
+      case: 'a metric twice',
+      metrics: [
+        { metric: 'moves', min: 0 },
+        { metric: 'moves', min: 1 },
+      ],
+    },
+    { case: 'min above max', metrics: [{ metric: 'moves', min: 3, max: 1 }] },
+  ])('should_reject_the_game_when_its_metric_rules_have_$case', ({ metrics }) => {
+    expect(() => GameCatalogMother.withTestPuzzle({ metrics })).toThrow(InvalidMetricSchemaError);
+  });
+
+  it('should_reject_the_game_when_its_ranking_has_no_criteria_or_repeats_a_metric', () => {
+    expect(() => GameCatalogMother.withTestPuzzle({ ranking: [] })).toThrow(InvalidRankingError);
+    expect(() =>
+      GameCatalogMother.withTestPuzzle({
+        ranking: [
+          { metric: 'moves', wins: 'less' },
+          { metric: 'moves', wins: 'more' },
+        ],
+      }),
+    ).toThrow(InvalidRankingError);
+  });
+
+  it.each(['elapsed_ms', 'Moves'])('should_reject_the_game_when_a_metric_name_is_%s', (metric) => {
+    expect(() => GameCatalogMother.withTestPuzzle({ ranking: [{ metric, wins: 'less' }] })).toThrow(
+      InvalidMetricNameError,
+    );
   });
 });

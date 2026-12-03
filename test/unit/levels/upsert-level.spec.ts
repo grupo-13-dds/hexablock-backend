@@ -2,6 +2,8 @@ import { describe, it } from 'vitest';
 
 import { LevelOrderGapError } from '../../../src/application/shared/application-error.js';
 import { InvalidLevelError } from '../../../src/domain/levels/level-definition.js';
+import { InvalidLevelIdError } from '../../../src/domain/shared/level-id.js';
+import { InvalidLevelOrderError } from '../../../src/domain/shared/level-order.js';
 import { GameHasNoLevelsError } from '../../../src/domain/variants/game-catalog.js';
 import { LevelMother } from '../../support/level-mother.js';
 import { LevelsTestApi } from '../../support/levels-test-api.js';
@@ -57,5 +59,24 @@ describe('Saving a level', () => {
     await api.whenTheAdminSavesLevel(1, { gameId: 'lines' });
 
     api.thenItFailsWith(GameHasNoLevelsError).thenNothingWasSaved();
+  });
+
+  it.each([0, -1, 1.5])(
+    'should_fail_with_invalid_level_order_and_save_nothing_when_the_order_is_%s',
+    async (order) => {
+      const api = new LevelsTestApi();
+
+      await api.whenTheAdminSavesLevel(order);
+
+      api.thenItFailsWith(InvalidLevelOrderError).thenNothingWasSaved();
+    },
+  );
+
+  it('should_fail_with_invalid_level_id_and_save_nothing_when_the_level_id_is_blank', async () => {
+    const api = new LevelsTestApi();
+
+    await api.whenTheAdminSavesLevel(1, { levelId: '  ' });
+
+    api.thenItFailsWith(InvalidLevelIdError).thenNothingWasSaved();
   });
 });

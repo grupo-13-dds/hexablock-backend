@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { JsonObject, JsonValue } from '../../../../../src/domain/levels/json.js';
-import { InvalidLevelError } from '../../../../../src/domain/levels/level-definition.js';
-import { FitLevelContentPolicy } from '../../../../../src/domain/variants/fit/fit-level-content-policy.js';
-import { LevelMother } from '../../../../support/level-mother.js';
+import type { JsonObject, JsonValue } from '../../../src/domain/levels/json.js';
+import { InvalidLevelError } from '../../../src/domain/levels/level-definition.js';
+import { PendingLevelContentPolicy } from '../../../src/domain/levels/pending-level-content-policy.js';
+import { FitLevelContentPolicy } from '../../../src/domain/variants/fit/fit-level-content-policy.js';
+import { LevelMother } from '../../support/level-mother.js';
 
 const BRACKETS = {
   minimumMoves: 2,
@@ -17,7 +18,7 @@ function fit01With(field: string, value: JsonValue): JsonObject {
   return { ...LevelMother.fitContent(), [field]: value };
 }
 
-describe('FitLevelContentPolicy', () => {
+describe('The Hexa Fit level format', () => {
   it('should_keep_the_level_as_the_game_reads_it_when_content_is_a_real_fit_level', () => {
     // Arrange
     const policy = new FitLevelContentPolicy();
@@ -194,5 +195,21 @@ describe('FitLevelContentPolicy', () => {
 
     // Act and Assert
     expect(() => policy.parse(content)).toThrow(new InvalidLevelError(reason));
+  });
+});
+
+describe('A level format that is still pending', () => {
+  it('should_keep_the_content_as_it_arrived_when_the_format_is_pending', () => {
+    const raw = {
+      figure: [
+        [0, 0],
+        [1, 0],
+      ],
+      pieces: ['bar'],
+    };
+
+    const content = new PendingLevelContentPolicy().parse(raw);
+
+    expect(content.toJson()).toEqual(raw);
   });
 });

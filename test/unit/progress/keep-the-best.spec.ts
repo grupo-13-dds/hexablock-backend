@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { HighScoreProgressModel } from '../../../../src/domain/progress/high-score-progress-model.js';
-import { LevelStarsProgressModel } from '../../../../src/domain/progress/level-stars-progress-model.js';
-import { InvalidMarkError, Mark } from '../../../../src/domain/progress/mark.js';
-import { MetricName } from '../../../../src/domain/progress/metric-name.js';
-import { MetricSchema } from '../../../../src/domain/progress/metric-schema.js';
-import { InvalidProgressError, Progress } from '../../../../src/domain/progress/progress.js';
-import { StageNotSupportedError } from '../../../../src/domain/progress/progress-model-errors.js';
-import { asc, desc, Ranking } from '../../../../src/domain/progress/ranking.js';
-import { Stage } from '../../../../src/domain/progress/stage.js';
-import { GameId } from '../../../../src/domain/shared/game-id.js';
-import { LevelId } from '../../../../src/domain/shared/level-id.js';
-import { PlayerId } from '../../../../src/domain/shared/player-id.js';
+import { HighScoreProgressModel } from '../../../src/domain/progress/high-score-progress-model.js';
+import { LevelStarsProgressModel } from '../../../src/domain/progress/level-stars-progress-model.js';
+import { InvalidMarkError, Mark } from '../../../src/domain/progress/mark.js';
+import { MetricName } from '../../../src/domain/progress/metric-name.js';
+import { MetricSchema } from '../../../src/domain/progress/metric-schema.js';
+import { InvalidProgressError, Progress } from '../../../src/domain/progress/progress.js';
+import { StageNotSupportedError } from '../../../src/domain/progress/progress-model-errors.js';
+import { asc, desc, Ranking } from '../../../src/domain/progress/ranking.js';
+import { Stage } from '../../../src/domain/progress/stage.js';
+import { GameId } from '../../../src/domain/shared/game-id.js';
+import { LevelId } from '../../../src/domain/shared/level-id.js';
+import { PlayerId } from '../../../src/domain/shared/player-id.js';
 
 const HIGH_SCORE = new HighScoreProgressModel(
   MetricSchema.of([{ metric: 'score', min: 0 }]),
@@ -33,7 +33,7 @@ const fitMark = (stars: number, elapsedMs: number): Mark => Mark.of({ stars, ela
 const startProgress = (game = 'fit'): Progress =>
   Progress.start(PlayerId.of('player-1'), GameId.of(game));
 
-describe('Progress', () => {
+describe('Keeping the best progress', () => {
   it('should_keep_current_best_when_incoming_mark_is_worse', () => {
     // Arrange
     const progress = startProgress();
