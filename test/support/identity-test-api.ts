@@ -91,6 +91,12 @@ export class IdentityTestApi {
     return this;
   }
 
+  /** The account of `email` keeps the moment it was registered: the time of the request. */
+  thenTheAccountWasRegisteredAtTheRequestTime(email: string): this {
+    expect(this.players.storedByEmail(Email.of(email))?.registeredAt).toEqual(NOW);
+    return this;
+  }
+
   thenItFailsWith(errorType: ErrorType): this {
     this.failure.expectToBeA(errorType);
     return this;

@@ -12,6 +12,8 @@ export class Failure {
 
   /** Runs `request` and gives back its answer, or `null` after keeping the error it threw. */
   async attempt<TAnswer>(request: () => Promise<TAnswer>): Promise<TAnswer | null> {
+    // Only the last request's error counts: one that succeeds after a failed one leaves none.
+    this.error = null;
     try {
       return await request();
     } catch (error) {

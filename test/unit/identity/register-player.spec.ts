@@ -21,7 +21,8 @@ describe('Registering a player', () => {
         expiresAt: '2026-11-21T11:00:00.000Z',
         player: { id: 'player-1', username: 'cesar', role: 'PLAYER' },
       })
-      .thenThePasswordIsStoredHashed('cesar@example.com', 'hexagons1');
+      .thenThePasswordIsStoredHashed('cesar@example.com', 'hexagons1')
+      .thenTheAccountWasRegisteredAtTheRequestTime('cesar@example.com');
   });
 
   it('should_fail_with_email_already_registered_and_save_nothing_when_the_email_has_an_account', async () => {

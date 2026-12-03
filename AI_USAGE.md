@@ -489,11 +489,11 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 
 ### 41. The fixes asked for in the reviews of #22 to #24 (2026-12-03, César Reyes)
 
-- **Task:** Answer the teammate's reviews of the test-architecture stack before `develop` goes to `main`.
+- **Task:** Answer the teammate's reviews of the test-architecture stack (#22 to #24, then #25 as a whole) before `develop` goes to `main`.
 - **Branch / PR:** `test/review-fixes-pr-22-to-24`
 - **Tool:** Claude Code, Opus 5.5.
 - **Prompt:** (paraphrase) "Do the small changes the reviews asked for, and fill the entries that were left pending."
-- **Result:** Boundary cases back for the username (2, 3, 20 and 21 characters), the email (no dot in the domain, spaces around it) and the game id (hyphens, 32 and 33 characters), through the use cases; the logging test checks again that a plain error reaches the caller; `$case` names in snake case; one `Failure` helper in `test/support/` for the five Testing APIs; `AGENTS.md` says a Mother may build the one invalid part a test checks; entries 35 to 40 filled in. No production code changed.
+- **Result:** Boundary cases back for the username (2, 3, 20 and 21 characters), the email (no dot in the domain, spaces around it) and the game id (hyphens, 32 and 33 characters), through the use cases; the logging test checks again that a plain error reaches the caller; `$case` names in snake case; one `Failure` helper in `test/support/` for the five Testing APIs; `AGENTS.md` says a Mother may build the one invalid part a test checks; entries 35 to 40 filled in. After the review of #25: Fit keeps a timed best when the same stars arrive without time, registration keeps the request time as the account's date, and `Failure.attempt` forgets an earlier error. The guards left out on purpose in entry 39 stay without a test. No production code changed.
 - **Verification:** format, lint, typecheck, depcruise, `test:cov` (287 tests, 98.01% statements) and e2e (66) passed locally.
 - **Team changes:** The member chose to keep the Mother building invalid games and change the `AGENTS.md` line instead, to move the failure handling into one helper in this branch, and the branch name.
 - **Lessons or limitations:** Coverage only shows that the line ran, not the limits.
