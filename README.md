@@ -15,6 +15,7 @@ The CI badge covers every check: format, lint, types, layer rules, unit tests wi
 - [Generic Engine and Extensibility](#generic-engine-and-extensibility)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
+- [Deployment](#deployment)
 - [Running Tests](#running-tests)
 - [API Endpoints](#api-endpoints)
 - [Documentation](#documentation)
@@ -313,6 +314,25 @@ Real values go in a local `.env` that is never committed; copy `.env.example` to
 | `ADMIN_EMAIL` | Account that `npm run db:seed-admin` makes an admin (only for that command) | `ana@example.com` |
 
 The API reads `.env` by itself when the file exists and stops at start when a required variable is missing. Sessions last 7 days.
+
+## Deployment
+
+The public API runs on [Vercel](https://vercel.com/docs/frameworks/backend/nestjs) as one function, with its PostgreSQL on [Neon](https://neon.com). Deploying is part of the outermost layer: no code in the inner layers knows about either.
+
+```text
+push to main ──▶ Vercel build: migrate (production only), then npm run build ──▶ function (Node 26) ──▶ Neon
+```
+
+| Piece | Where | What it does |
+|---|---|---|
+| `vercel.json` | repository | Build command, and deploys only from `main` (other branches do not deploy) |
+| `src/main.ts` | repository | Forwards to `src/infrastructure/main.ts`; Vercel finds a NestJS app by this file name |
+| `DATABASE_URL`, `JWT_SECRET` | Vercel project settings, Production environment | Same meaning as in [Environment Variables](#environment-variables); never in git. Use Neon's direct connection string (not the pooled one): migrations need it |
+| Rate limit on `/api/v1/auth/` | Vercel Firewall (one rule) | Answers `429 Too Many Requests` when one IP calls sign-up or log-in too often (set to 10 requests per 60 seconds), so a script cannot guess passwords or create accounts in bulk |
+
+Migrations run during the production build, before the new version answers: a failed migration fails the deploy, and the previous version keeps running. `prisma migrate deploy` only applies what is pending, so running it on every deploy is safe.
+
+To point the game at the public API, build it with `--dart-define=HEXA_API_BASE_URL=https://<project>.vercel.app` (see the game repository).
 
 ## Running Tests
 

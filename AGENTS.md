@@ -14,6 +14,7 @@ One folder per Clean Architecture layer. Subfolders inside each layer are **TBD*
 | `src/application/` | Application | Use cases and the ports they declare | domain |
 | `src/interface-adapters/` | Interface adapters | HTTP controllers, DTOs, mappers, presenters, and the repository implementations over the Prisma client (`persistence/`) | application, domain; `persistence/` also the generated Prisma client |
 | `src/infrastructure/` | Infrastructure | Database connection and generated Prisma client, JWT, password hashing, framework wiring, composition root (`app.module.ts`), entry point (`main.ts`) | everything inside |
+| `src/main.ts` | Infrastructure | Only forwards to `src/infrastructure/main.ts`: Vercel finds a NestJS app by this file name. Nothing else goes here | `src/infrastructure/main.ts` |
 | `test/unit/` | — | Unit tests, grouped by behavior: one file per use case or business rule (for example `sync-progress.spec.ts`), not one file per class. Older files that mirror `src/` move when a task touches them | — |
 | `test/e2e/` | — | End-to-end tests over HTTP (`*.e2e-spec.ts`) | — |
 | `test/db/` | — | Tests of the Prisma repositories against a real PostgreSQL (`*.db-spec.ts`) | — |
