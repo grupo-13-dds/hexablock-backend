@@ -498,6 +498,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose to keep the Mother building invalid games and change the `AGENTS.md` line instead, to move the failure handling into one helper in this branch, and the branch name.
 - **Lessons or limitations:** Coverage only shows that the line ran, not the limits.
 
+### 42. Public deploy on Vercel and Neon (2026-12-03, César Reyes)
+
+- **Task:** Put the API online with HTTPS so the game APK can use it from any phone, and limit abuse of the public sign-up and log-in.
+- **Branch / PR:** `chore/cloud-deploy`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Does deploying the backend fit the assignment, and should we protect the API, for example with a signature only the app carries? Use Vercel."
+- **Result:** `vercel.json` (migrations in the production build only, deploys only from `main`), `src/main.ts` forwarding to the infrastructure entry point because Vercel finds NestJS by that file name, a Deployment section in the README and one line in the `AGENTS.md` map. Protection is a Vercel Firewall rate limit on `/api/v1/auth/`; an app signature was discussed and left out, because anyone with the APK can read it.
+- **Verification:** format, lint, typecheck, depcruise, build, `test:cov` (276) and e2e (66) passed locally; the built API started through `dist/main.js` and answered `/health` and `/api/docs`. Not yet checked on Vercel itself.
+- **Team changes:** The member chose Vercel, as the teammate recommended, instead of the AI's suggestion (Render), and left out the app signature.
+- **Lessons or limitations:** A signature inside the app is not protection: any student with bad intentions who has the APK could break the API anyway, and it would stop us from using Swagger or Postman. Only `main` deploys because a branch on the shared database could lose data.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
