@@ -1,6 +1,9 @@
+import type { Server } from 'node:http';
+
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { ActorMother } from '../support/actor-mother.js';
 import { TestApp } from '../support/test-app.js';
 
 const ANA = { email: 'ana@example.com', username: 'ana', password: 'secret-123' };
@@ -132,4 +135,44 @@ describe('POST /api/v1/auth', () => {
       message: 'The email or the password is wrong.',
     });
   });
+
+  it('should_answer_429_when_login_is_called_more_than_ten_times_in_a_minute', async () => {
+    // Arrange
+    const server = testApp.server;
+    await tryLogins(server, 10); // the limit; register is counted apart
+
+    // Act
+    const response = await request(server).post('/api/v1/auth/login').send(ANA);
+
+    // Assert
+    expect(response.status).toBe(429);
+    expect(response.body).toEqual({
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Too many requests. Wait a minute and try again.',
+    });
+  });
+
+  it('should_not_limit_progress_sync_when_login_was_limited', async () => {
+    // Arrange
+    const server = testApp.server;
+    await tryLogins(server, 11); // the 11th answered 429
+    const session = testApp.sessionFor(ActorMother.player());
+
+    // Act
+    const response = await request(server)
+      .post('/api/v1/games/lines/progress/sync')
+      .set('Authorization', session)
+      .send({ marks: [{ metrics: { score: 900 } }] });
+
+    // Assert
+    expect(response.status).toBe(200);
+  });
+
+  /** Registers ANA, then logs in `times` times, one call after the other. */
+  async function tryLogins(server: Server, times: number): Promise<void> {
+    await request(server).post('/api/v1/auth/register').send(ANA);
+    for (let call = 0; call < times; call++) {
+      await request(server).post('/api/v1/auth/login').send(ANA);
+    }
+  }
 });

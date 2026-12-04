@@ -1,0 +1,15 @@
+# Render Blueprint: the public API, built from the Dockerfile and deployed when a push to main passes CI.
+# Secrets are never here: Render asks for the `sync: false` values when the Blueprint is created.
+services:
+  - type: web
+    name: hexablock-api
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false

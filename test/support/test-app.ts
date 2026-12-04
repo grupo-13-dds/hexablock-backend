@@ -5,6 +5,7 @@ import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 import { AuthorizationUseCaseDecorator } from '../../src/application/aspects/authorization.use-case-decorator.js';
 import { LoginUseCase } from '../../src/application/identity/login.use-case.js';
@@ -17,7 +18,10 @@ import { SyncProgressUseCase } from '../../src/application/progress/sync-progres
 import type { Actor } from '../../src/application/shared/actor.js';
 import { ActorGuard } from '../../src/interface-adapters/http/actor.guard.js';
 import { ErrorResponseFilter } from '../../src/interface-adapters/http/error-response.filter.js';
-import { AuthController } from '../../src/interface-adapters/identity/auth.controller.js';
+import {
+  AUTH_RATE_LIMIT,
+  AuthController,
+} from '../../src/interface-adapters/identity/auth.controller.js';
 import { LOGIN, REGISTER_PLAYER } from '../../src/interface-adapters/identity/identity.tokens.js';
 import { LeaderboardController } from '../../src/interface-adapters/leaderboard/leaderboard.controller.js';
 import { GET_LEADERBOARD } from '../../src/interface-adapters/leaderboard/leaderboard.tokens.js';
@@ -76,6 +80,7 @@ export class TestApp {
     const hasher = new FakePasswordHasher();
     const catalog = GameCatalogMother.registered();
     const moduleRef = await Test.createTestingModule({
+      imports: [ThrottlerModule.forRoot([AUTH_RATE_LIMIT])],
       controllers: [AuthController, ProgressController, LeaderboardController, LevelsController],
       providers: [
         { provide: APP_FILTER, useValue: new ErrorResponseFilter(new SpyLogger()) },

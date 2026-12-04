@@ -51,6 +51,10 @@ const FRAMEWORK_ERRORS: ReadonlyMap<number, IErrorResponse> = new Map([
     { code: 'PAYLOAD_TOO_LARGE', message: 'The request body is too large.' },
   ],
   [
+    HttpStatus.TOO_MANY_REQUESTS,
+    { code: 'TOO_MANY_REQUESTS', message: 'Too many requests. Wait a minute and try again.' },
+  ],
+  [
     HttpStatus.UNSUPPORTED_MEDIA_TYPE,
     {
       code: 'UNSUPPORTED_MEDIA_TYPE',
