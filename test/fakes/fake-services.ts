@@ -38,8 +38,13 @@ export class SequentialIdGenerator implements IIdGenerator {
 export class FakePasswordHasher implements IPasswordHasher {
   verifications = 0;
 
+  /** The hash this fake gives `plain`, for a test that stores an account directly. */
+  static hashOf(plain: string): string {
+    return `hashed:${plain}`;
+  }
+
   hash(plain: string): Promise<string> {
-    return Promise.resolve(`hashed:${plain}`);
+    return Promise.resolve(FakePasswordHasher.hashOf(plain));
   }
 
   verify(plain: string, hash: string): Promise<boolean> {
@@ -48,19 +53,27 @@ export class FakePasswordHasher implements IPasswordHasher {
   }
 }
 
+/** Tokens are `token-for-<player id>`; only a token it issued or was told to accept verifies. */
 export class FakeTokenService implements ITokenService {
   readonly issued: Actor[] = [];
+  private readonly sessions = new Map<string, Actor>();
 
   issue(actor: Actor, now: Date): AccessToken {
+    const value = `token-for-${actor.playerId().toString()}`;
     this.issued.push(actor);
-    return {
-      value: `token-for-${actor.playerId().toString()}`,
-      expiresAt: new Date(now.getTime() + ONE_HOUR_MS),
-    };
+    this.sessions.set(value, actor);
+    return { value, expiresAt: new Date(now.getTime() + ONE_HOUR_MS) };
   }
 
-  verify(): Actor {
-    throw new Error('FakeTokenService.verify is not used by the application tests');
+  /** For a test: makes `token` verify as `actor`, as if it had been issued earlier. */
+  accept(token: string, actor: Actor): void {
+    this.sessions.set(token, actor);
+  }
+
+  verify(token: string): Actor {
+    const actor = this.sessions.get(token);
+    if (actor === undefined) throw new Error('bad signature');
+    return actor;
   }
 }
 

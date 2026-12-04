@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite REST API (NestJS)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-03
 
 How the team used AI tools on this repository, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1). The game client keeps its own log in [hexablock-game/AI_USAGE.md](https://github.com/grupo-13-dds/hexablock-game/blob/main/AI_USAGE.md).
 
@@ -398,6 +398,127 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Verification:** The findings were checked against the code before editing. A script counted the classes and relations before and after the split. The five PNGs were opened and checked whole. `format:check`, `lint`, `typecheck`, `depcruise` (112 modules, no violations), `test:cov` (328 tests, 99.27% statements), `test:e2e` (70 tests) and `build` passed locally, and every `docs/` link in the README points to an existing file. `test:db` did **not** run locally.
 - **Team changes:** The member chose to bring `develop` up to date with `main` and start the branch from it, as `AGENTS.md` asks (#10 to #15 had gone straight to `main`), the branch name, and one diagram per layer over a smaller render of the single one. The member decided that the two Césars review each other's pull requests and that commit scopes stay free.
 - **Lessons or limitations:** The AI's script checked itself: it left out four classes and its own count did not show it, because it only counted what it had read. A check has to be compared with the original file, and what the AI reports as complete still has to be looked at.
+
+### 33. Test architecture and business-rule layers in the agent rules (2026-12-01, César Reyes)
+
+- **Task:** Bring the course's test architecture (clean test, Testing API, Object Mother) and the split between enterprise and application business rules into the rules that the coding agents follow.
+- **Branch / PR:** `docs/testing-architecture-rules`
+- **Tool:** Claude (claude.ai project thread with Claude Code), Opus 5.5.
+- **Prompt:** (paraphrase) "Read the testing and business-rules classes I attached, tell me how you will store them, and recommend what to change in our agent rules so testing follows what we saw in class." The member approved the proposal ("me parece bien lo que propones"; translation: "I agree with what you propose").
+- **Result:** `AGENTS.md`: unit tests grouped by behavior instead of mirroring `src/`, hard rule 7 (each business rule in its layer) and a "Tests" section (three levels, behavior over implementation, clean `it` first, happy path plus edge and error cases, hand-written fakes, `test/support/`, coverage as a floor). `verifier`: WARN when a test skips the Testing API or the Mother. `extensibility-reviewer`: a check for business rules in the wrong layer. No code or test changed.
+- **Verification:** Documentation only; no code changed, so no tests were run. `format:check` does not cover Markdown.
+- **Team changes:** None: both changes, the test architecture and grouping unit tests by behavior, came from the AI's proposal, and the member accepted them.
+- **Lessons or limitations:** Turning the classes into agent rules helped the member understand the Testing API's "superpowers" (Martin, ch. 28). Tests are grouped by behavior so they do not couple to how the code does things; otherwise they do not resist refactoring, and a change in one class would mean changing ten tests instead of one.
+
+### 34. Testing API pilot for syncing and reading progress (2026-12-01, César Reyes)
+
+- **Task:** Move the progress use-case tests to the three-level test architecture (clean test, Testing API, Object Mother), as the pilot of the backend test-architecture plan.
+- **Branch / PR:** `test/progress-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Plan the test architecture of the whole backend following the 'Tests' section of AGENTS.md and the testing classes, with SyncProgress as the pilot; wait for my approval." The member approved the plan and every recommendation ("Apruebo el plan y todas las recomendaciones"; translation: "I approve the plan and all the recommendations").
+- **Result:** A `ProgressTestApi` and three Object Mothers in `test/support/`; the progress tests split into `sync-progress.spec.ts` and `get-progress.spec.ts`, where every error case checks that nothing was saved. No production code changed.
+- **Verification:** All local checks passed (verifier subagent); `test:db` not run, since no database test changed.
+- **Team changes:** The member decided that value objects are not tested on their own, only through the aggregate, domain service or use case that uses them (applies to a later branch).
+- **Lessons or limitations:** The Testing API's "superpower" (Martin, ch. 28): the test checks the fake directly instead of calling GetProgress, so a bug in GetProgress cannot break the sync tests.
+
+### 35. Testing API for editing and listing levels (2026-12-01, César Reyes)
+
+- **Task:** Branch 2 of the test-architecture plan: the level use-case tests over a Testing API.
+- **Branch / PR:** `test/levels-testing-api`, stacked on `test/progress-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
+- **Result:** `LevelsTestApi` and `LevelMother` (which takes over `test/fixtures/fit-levels.ts`); the level tests split into `upsert-level.spec.ts` and `list-levels.spec.ts`, every upsert error checks that nothing was saved, and a new happy path creates the first level. No production code changed.
+- **Verification:** typecheck, lint, unit (331) and e2e (70) tests passed locally.
+- **Team changes:** None; the member approved the plan beforehand, and this branch follows it.
+- **Lessons or limitations:** Checking that nothing was saved on every refused upsert tests the use case's promise, not only its answer.
+
+### 36. Testing API for registering and logging in (2026-12-01, César Reyes)
+
+- **Task:** Branch 3 of the test-architecture plan: the identity use-case tests over a Testing API.
+- **Branch / PR:** `test/identity-testing-api`, stacked on `test/levels-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
+- **Result:** `IdentityTestApi` and `PlayerMother` (also used by the `promote-to-admin` tests); the identity tests split into `register-player.spec.ts` and `login.spec.ts`. Every registration error checks that nothing was saved, and the email and username rules are now checked through registration (the plan's option A for value objects). No production code changed.
+- **Verification:** typecheck, lint, unit (333) and e2e (70) tests passed locally.
+- **Team changes:** None; follows the approved plan, including option A: the email and username rules are checked through registration.
+- **Lessons or limitations:** Testing value-object rules through registration keeps the tests on behavior, but each rule's boundary cases must be carried over by hand; the review of #23 found some that were lost (entry 41).
+
+### 37. Testing API for the leaderboard (2026-12-01, César Reyes)
+
+- **Task:** Branch 4 of the test-architecture plan: the leaderboard use-case tests over a Testing API.
+- **Branch / PR:** `test/leaderboard-testing-api`, stacked on `test/identity-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
+- **Result:** `LeaderboardTestApi`; `get-leaderboard.use-case.spec.ts` becomes `test/unit/leaderboard/get-leaderboard.spec.ts` with the same cases written in the game's words. No production code changed.
+- **Verification:** typecheck, lint and unit tests (333) passed locally.
+- **Team changes:** None; follows the approved plan.
+- **Lessons or limitations:** Writing the cases in the game's words (players, bests, rankings) makes the leaderboard rules readable without opening the use case.
+
+### 38. Aspect tests grouped by aspect over a Testing API (2026-12-01, César Reyes)
+
+- **Task:** Branch 5 of the test-architecture plan: the aspect tests, one file per aspect, over a Testing API.
+- **Branch / PR:** `test/aspects-by-behavior`, stacked on `test/leaderboard-testing-api`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
+- **Result:** `AspectsTestApi`, which stacks the decorators named in the test (`whenItRunsThrough('logging', 'requires-admin')`); the two stubs merged into `test/fakes/fake-use-case.ts`; `authorization.spec.ts`, `logging.spec.ts` and `retry-on-conflict.spec.ts` under `test/unit/aspects/`, with the same 12 cases. No production code changed.
+- **Verification:** typecheck, lint and unit tests (333) passed locally.
+- **Team changes:** None; follows the approved plan.
+- **Lessons or limitations:** One Testing API that stacks the decorators named in the test checks each aspect alone and combined; the review of #22 found one check (the error reaching the caller) that the move dropped, restored in entry 41.
+
+### 39. Domain tests grouped by rule, without value-object tests (2026-12-01, César Reyes)
+
+- **Task:** Branch 6 of the test-architecture plan: test the aggregates and per-game policies directly, and the value objects only through what uses them (the member's rule, option A of the change page).
+- **Branch / PR:** `test/domain-by-rule`, stacked on `test/aspects-by-behavior`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step."
+- **Result:** 21 domain files become 5 (`keep-the-best`, `progress-per-game`, `valid-level`, `fit-level-format`, `find-a-game`). Each value-object rule that only its own file checked moved to a use-case or game-definition case first (malformed game id, level id, order, metric name, empty mark). Unit tests go from 333 to 276. No production code changed.
+- **Verification:** typecheck, lint, `test:cov` (276 tests, 98.01% statements) and e2e (70) passed locally. Left uncovered on purpose: unused `equals` methods and programming guards (`Mark.get`, empty password hash, `PlayerId` format).
+- **Team changes:** The member decided that value objects are tested only through what uses them (option A of the change page).
+- **Lessons or limitations:** Coverage stayed high after deleting the value-object specs but could not show that boundary cases were gone, since each rule is one regex line; the review of #23 asked for them back (entry 41).
+
+### 40. One test app for the end-to-end tests (2026-12-01, César Reyes)
+
+- **Task:** Branch 7 of the test-architecture plan: wire the HTTP API for e2e tests in one place, keep only the HTTP contract there, and check that refused requests save nothing.
+- **Branch / PR:** `test/e2e-harness`, stacked on `test/domain-by-rule`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Run the rest of the approved plan today, one small stacked branch per step; you decide from now on."
+- **Result:** `test/support/test-app.ts` wires every controller once; `FakeTokenService.verify` now works, replacing four hand-written token services. Four progress e2e tests that repeated unit-tested rules were removed; refused requests in auth, levels and progress e2e, and the conflicts in the player and level database tests, now check that nothing was saved. `AGENTS.md` no longer mentions `vi.fn()`. No production code changed.
+- **Verification:** typecheck, lint, unit (276) and e2e (66) tests passed locally. `test:db` could not run locally (no Docker); CI runs it on the pull request.
+- **Team changes:** None; the member left this last branch's decisions to Claude ("you decide from now on").
+- **Lessons or limitations:** One test app wiring every controller keeps each e2e test on the HTTP contract; a working `FakeTokenService.verify` replaced four hand-written token services.
+
+### 41. The fixes asked for in the reviews of #22 to #24 (2026-12-03, César Reyes)
+
+- **Task:** Answer the teammate's reviews of the test-architecture stack (#22 to #24, then #25 as a whole) before `develop` goes to `main`.
+- **Branch / PR:** `test/review-fixes-pr-22-to-24`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Do the small changes the reviews asked for, and fill the entries that were left pending."
+- **Result:** Boundary cases back for the username (2, 3, 20 and 21 characters), the email (no dot in the domain, spaces around it) and the game id (hyphens, 32 and 33 characters), through the use cases; the logging test checks again that a plain error reaches the caller; `$case` names in snake case; one `Failure` helper in `test/support/` for the five Testing APIs; `AGENTS.md` says a Mother may build the one invalid part a test checks; entries 35 to 40 filled in. After the review of #25: Fit keeps a timed best when the same stars arrive without time, registration keeps the request time as the account's date, and `Failure.attempt` forgets an earlier error. The guards left out on purpose in entry 39 stay without a test. No production code changed.
+- **Verification:** format, lint, typecheck, depcruise, `test:cov` (287 tests, 98.01% statements) and e2e (66) passed locally.
+- **Team changes:** The member chose to keep the Mother building invalid games and change the `AGENTS.md` line instead, to move the failure handling into one helper in this branch, and the branch name.
+- **Lessons or limitations:** Coverage only shows that the line ran, not the limits.
+
+### 42. Public deploy on Vercel and Neon (2026-12-03, César Reyes)
+
+- **Task:** Put the API online with HTTPS so the game APK can use it from any phone, and limit abuse of the public sign-up and log-in.
+- **Branch / PR:** `chore/cloud-deploy`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Does deploying the backend fit the assignment, and should we protect the API, for example with a signature only the app carries? Use Vercel."
+- **Result:** `vercel.json` (migrations in the production build only, deploys only from `main`), `src/main.ts` forwarding to the infrastructure entry point because Vercel finds NestJS by that file name, a Deployment section in the README and one line in the `AGENTS.md` map. Protection is a Vercel Firewall rate limit on `/api/v1/auth/`; an app signature was discussed and left out, because anyone with the APK can read it.
+- **Verification:** format, lint, typecheck, depcruise, build, `test:cov` (276) and e2e (66) passed locally; the built API started through `dist/main.js` and answered `/health` and `/api/docs`. Not yet checked on Vercel itself.
+- **Team changes:** The member chose Vercel, as the teammate recommended, instead of the AI's suggestion (Render), and left out the app signature.
+- **Lessons or limitations:** A signature inside the app is not protection: any student with bad intentions who has the APK could break the API anyway, and it would stop us from using Swagger or Postman. Only `main` deploys because a branch on the shared database could lose data.
+
+### 43. Deploy moved to Render, rate limit in the code (2026-12-03, César Reyes)
+
+- **Task:** Vercel's free plan refused the private organization repository; move the deploy to Render and keep the sign-up and log-in limit.
+- **Branch / PR:** `chore/render-deploy`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Vercel needs Pro for an organization repository or a public repo. Is the GitHub Actions and Vercel CLI workaround worth it, or do we move to Render?"
+- **Result:** `vercel.json` and `src/main.ts` removed; `Dockerfile`, `.dockerignore` and `render.yaml` added (Node 26, migrate at start, deploy from `main` after CI). The limit moved from Vercel's firewall to `@nestjs/throttler` on the auth controller (10 calls a minute per IP and endpoint), with `trust proxy` set to one hop, a `TOO_MANY_REQUESTS` error body, the 429 in the OpenAPI document and two e2e tests. The AI first tested 11 calls across register and log-in; the run showed the limit counts each endpoint apart, and the test was fixed.
+- **Verification:** format, lint, typecheck, depcruise, build, `test:cov` (288) and e2e (68) passed locally; the Docker image ran against the local PostgreSQL, migrated, answered `/health` and `/api/docs`, and the 11th log-in answered 429. Not yet checked on Render itself.
+- **Team changes:** The member chose Render over the GitHub Actions workaround and kept the repository private.
+- **Lessons or limitations:** Here the rate limit can count in memory because Render runs a server, not serverless like Vercel, which turns on and off.
 
 ## Critical evaluation
 

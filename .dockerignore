@@ -1,0 +1,14 @@
+# Only what the Dockerfile copies matters; this keeps secrets and local output out of the build.
+.env
+.git
+node_modules
+dist
+coverage
+test
+docs
+odd
+.claude
+.codex
+.husky
+.github
+src/infrastructure/persistence/generated

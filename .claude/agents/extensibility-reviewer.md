@@ -1,6 +1,6 @@
 ---
 name: extensibility-reviewer
-description: Reviews a backend change against the architecture rules in AGENTS.md (dependency rule, generic use cases, per-game variability). Read-only.
+description: Reviews a backend change against the architecture rules in AGENTS.md (dependency rule, generic use cases, per-game variability, business rules in the right layer). Read-only.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 effort: high
@@ -16,7 +16,10 @@ Get the change with `git diff` (or the range you are given) and check, in this o
 3. Is a use case duplicated per game instead of being one use case with the variation behind an interface?
 4. Does every new use case implement `IUseCase<TInput, TOutput>`?
 5. Is there `any`, `unknown`, downcasting, or an untyped parameter or return value?
-6. Defense test: could a new game be supported with new files and registration only? If not, what prevents it.
+6. Is a business rule in the wrong layer? A rule that would hold without software belongs in the
+   domain; the steps of a request, permissions and side effects belong in a use case or an aspect;
+   controllers, mappers and repositories hold none.
+7. Defense test: could a new game be supported with new files and registration only? If not, what prevents it.
 
 Answer with a short list per point: OK or PROBLEM, the file and line, and a proposal.
 Do not invent problems: if a point is fine, say OK.

@@ -1,26 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
 import { Email } from '../../../../src/domain/identity/email.js';
-import { Player } from '../../../../src/domain/identity/player.js';
-import { Username } from '../../../../src/domain/identity/username.js';
-import { PlayerId } from '../../../../src/domain/shared/player-id.js';
 import { promoteToAdmin } from '../../../../src/infrastructure/scripts/promote-to-admin.js';
 import { InMemoryPlayerRepository } from '../../../fakes/in-memory-repositories.js';
+import { PlayerMother } from '../../../support/player-mother.js';
 
-const NOW = new Date('2026-11-22T10:00:00Z');
-
-async function playersWithAna(): Promise<InMemoryPlayerRepository> {
+function playersWithAna(): InMemoryPlayerRepository {
   const players = new InMemoryPlayerRepository();
-  await players.save(
-    Player.register(PlayerId.of('p-1'), Email.of('ana@example.com'), Username.of('ana'), 'h', NOW),
-  );
+  players.seed(PlayerMother.registered({ email: 'ana@example.com', username: 'ana' }));
   return players;
 }
 
 describe('promoteToAdmin', () => {
   it('should_make_the_account_an_admin_when_the_email_is_registered', async () => {
     // Arrange
-    const players = await playersWithAna();
+    const players = playersWithAna();
 
     // Act
     await promoteToAdmin(players, 'Ana@Example.com');
@@ -32,7 +26,7 @@ describe('promoteToAdmin', () => {
 
   it('should_keep_the_account_an_admin_when_run_twice', async () => {
     // Arrange
-    const players = await playersWithAna();
+    const players = playersWithAna();
     await promoteToAdmin(players, 'ana@example.com');
 
     // Act
@@ -44,7 +38,7 @@ describe('promoteToAdmin', () => {
 
   it('should_throw_when_no_account_has_the_email', async () => {
     // Arrange
-    const players = await playersWithAna();
+    const players = playersWithAna();
 
     // Act + Assert
     await expect(promoteToAdmin(players, 'bob@example.com')).rejects.toThrow(

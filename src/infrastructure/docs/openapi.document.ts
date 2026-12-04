@@ -77,6 +77,7 @@ const ERRORS: Readonly<Record<number, string>> = {
   413: 'The request body is too large (`PAYLOAD_TOO_LARGE`)',
   415: 'The request body is not JSON (`UNSUPPORTED_MEDIA_TYPE`)',
   422: 'The game does not support this, such as levels in Lines',
+  429: 'Too many calls to this endpoint from this IP: more than 10 a minute (`TOO_MANY_REQUESTS`)',
   500: 'Unexpected server failure (`INTERNAL_ERROR`); the message never holds details',
 };
 
@@ -225,7 +226,7 @@ export const OPENAPI_DOCUMENT: OpenAPIObject = {
         tags: ['auth'],
         summary: 'Create an account and open its first session',
         requestBody: body(ref('RegisterBody')),
-        responses: responses(201, ref('Session'), [400, 409, ...BODY_ERRORS]),
+        responses: responses(201, ref('Session'), [400, 409, 429, ...BODY_ERRORS]),
       },
     },
     [`/${API_V1}/auth/login`]: {
@@ -233,7 +234,7 @@ export const OPENAPI_DOCUMENT: OpenAPIObject = {
         tags: ['auth'],
         summary: 'Open a session; it lasts 7 days',
         requestBody: body(ref('LoginBody')),
-        responses: responses(200, ref('Session'), [400, 401, ...BODY_ERRORS]),
+        responses: responses(200, ref('Session'), [400, 401, 429, ...BODY_ERRORS]),
       },
     },
     [`${games}/progress`]: {

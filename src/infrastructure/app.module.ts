@@ -1,5 +1,6 @@
 import { type DynamicModule, Module, type Provider } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 import { AuthorizationUseCaseDecorator } from '../application/aspects/authorization.use-case-decorator.js';
 import { LoggingUseCaseDecorator } from '../application/aspects/logging.use-case-decorator.js';
@@ -19,7 +20,7 @@ import { REGISTERED_VARIANTS } from '../domain/variants/registered-variants.js';
 import { HealthController } from '../interface-adapters/health.controller.js';
 import { ActorGuard } from '../interface-adapters/http/actor.guard.js';
 import { ErrorResponseFilter } from '../interface-adapters/http/error-response.filter.js';
-import { AuthController } from '../interface-adapters/identity/auth.controller.js';
+import { AUTH_RATE_LIMIT, AuthController } from '../interface-adapters/identity/auth.controller.js';
 import { LOGIN, REGISTER_PLAYER } from '../interface-adapters/identity/identity.tokens.js';
 import { LeaderboardController } from '../interface-adapters/leaderboard/leaderboard.controller.js';
 import { GET_LEADERBOARD } from '../interface-adapters/leaderboard/leaderboard.tokens.js';
@@ -96,6 +97,8 @@ export class AppModule {
 
     return {
       module: AppModule,
+      // Counts calls per IP in memory: right while one instance runs (see the README, Deployment).
+      imports: [ThrottlerModule.forRoot([AUTH_RATE_LIMIT])],
       controllers: [
         HealthController,
         AuthController,

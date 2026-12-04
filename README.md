@@ -15,6 +15,7 @@ The CI badge covers every check: format, lint, types, layer rules, unit tests wi
 - [Generic Engine and Extensibility](#generic-engine-and-extensibility)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
+- [Deployment](#deployment)
 - [Running Tests](#running-tests)
 - [API Endpoints](#api-endpoints)
 - [Documentation](#documentation)
@@ -313,6 +314,29 @@ Real values go in a local `.env` that is never committed; copy `.env.example` to
 | `ADMIN_EMAIL` | Account that `npm run db:seed-admin` makes an admin (only for that command) | `ana@example.com` |
 
 The API reads `.env` by itself when the file exists and stops at start when a required variable is missing. Sessions last 7 days.
+
+## Deployment
+
+The public API runs on [Render](https://render.com/docs/web-services) (free web service, Docker) with its PostgreSQL on [Neon](https://neon.com). Deploying is part of the outermost layer: no code in the inner layers knows about either. Vercel was tried first; its free plan does not deploy private repositories of a GitHub organization.
+
+```text
+push to main ──CI passes──▶ Render builds the Dockerfile ──▶ container: migrate, then start (Node 26) ──▶ Neon
+```
+
+| Piece | Where | What it does |
+|---|---|---|
+| `Dockerfile`, `.dockerignore` | repository | Node 26 image: install, generate the Prisma client, build; at start, `npm run db:migrate`, then the API |
+| `render.yaml` | repository | Render Blueprint: one free web service from `main`, deployed after CI passes, health check on `/health` |
+| `DATABASE_URL`, `JWT_SECRET` | Render service environment | Same meaning as in [Environment Variables](#environment-variables); never in git. Use Neon's direct connection string (not the pooled one): migrations need it |
+| Rate limit on `/api/v1/auth/` | code (`@nestjs/throttler`, `AUTH_RATE_LIMIT`) | Answers `429 TOO_MANY_REQUESTS` after 10 calls a minute from one IP to register, and apart to log in, so a script cannot guess passwords or create accounts in bulk |
+
+Migrations run when the container starts, before the API listens: a failed migration stops the start, and Render keeps the previous version running. `prisma migrate deploy` only applies what is pending, so running it on every start is safe.
+
+The rate limit counts in memory, which is right while one instance runs (the free plan runs one). The API trusts one proxy hop (`trust proxy`), so it counts the IP that Render's proxy saw and a forged `X-Forwarded-For` header cannot change it. With more instances, the count would need a shared store.
+
+The free service sleeps after 15 minutes without requests, and the next request waits about a minute while it wakes: open `/health` a few minutes before a demo.
+
+To point the game at the public API, build it with `--dart-define=HEXA_API_BASE_URL=https://<service>.onrender.com` (see the game repository).
 
 ## Running Tests
 

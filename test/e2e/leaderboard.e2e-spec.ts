@@ -1,21 +1,8 @@
-import 'reflect-metadata';
-
-import type { Server } from 'node:http';
-
-import type { INestApplication } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { GetLeaderboardUseCase } from '../../src/application/leaderboard/get-leaderboard.use-case.js';
-import { GameCatalog } from '../../src/domain/variants/game-catalog.js';
-import { REGISTERED_VARIANTS } from '../../src/domain/variants/registered-variants.js';
-import { ErrorResponseFilter } from '../../src/interface-adapters/http/error-response.filter.js';
-import { LeaderboardController } from '../../src/interface-adapters/leaderboard/leaderboard.controller.js';
-import { GET_LEADERBOARD } from '../../src/interface-adapters/leaderboard/leaderboard.tokens.js';
-import { SpyLogger } from '../fakes/fake-services.js';
-import { InMemoryLeaderboardReader, type StoredBest } from '../fakes/in-memory-repositories.js';
+import type { StoredBest } from '../fakes/in-memory-repositories.js';
+import { TestApp } from '../support/test-app.js';
 
 function linesBest(player: number, score: number): StoredBest {
   return {
@@ -31,33 +18,21 @@ function linesBest(player: number, score: number): StoredBest {
 }
 
 describe('/api/v1/games/:gameId/leaderboard', () => {
-  let app: INestApplication<Server>;
+  let testApp: TestApp;
 
   beforeAll(async () => {
     // 30 Lines players with scores 10, 20 … 300, read by the real use case and the real games.
     const bests = Array.from({ length: 30 }, (_, index) => linesBest(index + 1, (index + 1) * 10));
-    const useCase = new GetLeaderboardUseCase(
-      new InMemoryLeaderboardReader(bests),
-      new GameCatalog(REGISTERED_VARIANTS),
-    );
-    const moduleRef = await Test.createTestingModule({
-      controllers: [LeaderboardController],
-      providers: [
-        { provide: APP_FILTER, useValue: new ErrorResponseFilter(new SpyLogger()) },
-        { provide: GET_LEADERBOARD, useValue: useCase },
-      ],
-    }).compile();
-    app = moduleRef.createNestApplication<INestApplication<Server>>();
-    await app.init();
+    testApp = await TestApp.start({ bests });
   });
 
   afterAll(async () => {
-    await app.close();
+    await testApp.close();
   });
 
   it('should_return_the_top_20_when_no_limit_is_sent', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server).get('/api/v1/games/lines/leaderboard');
@@ -76,7 +51,7 @@ describe('/api/v1/games/:gameId/leaderboard', () => {
 
   it('should_return_as_many_entries_as_asked_when_the_limit_is_sent', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server).get('/api/v1/games/lines/leaderboard?limit=3');
@@ -88,7 +63,7 @@ describe('/api/v1/games/:gameId/leaderboard', () => {
 
   it.each(['101', 'abc', '0'])('should_answer_400_when_the_limit_is_%s', async (limit) => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server).get(`/api/v1/games/lines/leaderboard?limit=${limit}`);
@@ -100,7 +75,7 @@ describe('/api/v1/games/:gameId/leaderboard', () => {
 
   it('should_answer_200_with_no_entries_when_a_level_has_no_bests', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server).get('/api/v1/games/fit/levels/fit-3/leaderboard');
@@ -112,7 +87,7 @@ describe('/api/v1/games/:gameId/leaderboard', () => {
 
   it('should_answer_422_when_the_game_has_no_levels', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server).get('/api/v1/games/lines/levels/one/leaderboard');
@@ -124,7 +99,7 @@ describe('/api/v1/games/:gameId/leaderboard', () => {
 
   it('should_answer_404_when_the_game_does_not_exist', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server).get('/api/v1/games/chess/leaderboard');

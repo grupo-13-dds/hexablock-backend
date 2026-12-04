@@ -1,84 +1,36 @@
-import 'reflect-metadata';
-
-import type { Server } from 'node:http';
-
-import type { INestApplication } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { AuthorizationUseCaseDecorator } from '../../src/application/aspects/authorization.use-case-decorator.js';
-import { ListLevelsUseCase } from '../../src/application/levels/list-levels.use-case.js';
-import { UpsertLevelUseCase } from '../../src/application/levels/upsert-level.use-case.js';
-import type { AccessToken, ITokenService } from '../../src/application/ports/i-token-service.js';
-import { Actor } from '../../src/application/shared/actor.js';
-import { PlayerId } from '../../src/domain/shared/player-id.js';
-import { GameCatalog } from '../../src/domain/variants/game-catalog.js';
-import { REGISTERED_VARIANTS } from '../../src/domain/variants/registered-variants.js';
-import { ActorGuard } from '../../src/interface-adapters/http/actor.guard.js';
-import { ErrorResponseFilter } from '../../src/interface-adapters/http/error-response.filter.js';
-import { LevelsController } from '../../src/interface-adapters/levels/levels.controller.js';
-import { LIST_LEVELS, UPSERT_LEVEL } from '../../src/interface-adapters/levels/levels.tokens.js';
-import { FixedClock, SpyLogger } from '../fakes/fake-services.js';
-import { InMemoryLevelRepository } from '../fakes/in-memory-repositories.js';
-import { FIT_01_CONTENT } from '../fixtures/fit-levels.js';
+import { ActorMother } from '../support/actor-mother.js';
+import { LevelMother } from '../support/level-mother.js';
+import { TestApp } from '../support/test-app.js';
 
-const ADMIN = 'Bearer admin-token';
-const PLAYER = 'Bearer player-token';
 const LEVEL = {
   order: 1,
   title: 'First steps',
   difficulty: 2,
   published: true,
-  content: FIT_01_CONTENT,
-};
-
-const tokens: ITokenService = {
-  issue(): AccessToken {
-    throw new Error('not used');
-  },
-  verify(token: string): Actor {
-    if (token === 'admin-token') return Actor.player(PlayerId.of('admin-1'), 'ADMIN');
-    if (token === 'player-token') return Actor.player(PlayerId.of('player-1'), 'PLAYER');
-    throw new Error('bad signature');
-  },
+  content: LevelMother.fitContent(),
 };
 
 describe('/api/v1/games/:gameId/levels', () => {
-  let app: INestApplication<Server>;
+  let testApp: TestApp;
+  let ADMIN: string;
+  let PLAYER: string;
 
   beforeEach(async () => {
-    // Real use cases and games; upserting is wrapped in the authorization aspect for admins.
-    const levels = new InMemoryLevelRepository();
-    const catalog = new GameCatalog(REGISTERED_VARIANTS);
-    const clock = new FixedClock(new Date('2026-11-21T12:00:00Z'));
-    const moduleRef = await Test.createTestingModule({
-      controllers: [LevelsController],
-      providers: [
-        { provide: APP_FILTER, useValue: new ErrorResponseFilter(new SpyLogger()) },
-        { provide: APP_GUARD, useFactory: (): ActorGuard => new ActorGuard(tokens, clock) },
-        { provide: LIST_LEVELS, useValue: new ListLevelsUseCase(levels, catalog) },
-        {
-          provide: UPSERT_LEVEL,
-          useValue: new AuthorizationUseCaseDecorator(
-            new UpsertLevelUseCase(levels, catalog, clock),
-            'ADMIN',
-          ),
-        },
-      ],
-    }).compile();
-    app = moduleRef.createNestApplication<INestApplication<Server>>();
-    await app.init();
+    testApp = await TestApp.start();
+    ADMIN = testApp.sessionFor(ActorMother.admin());
+    PLAYER = testApp.sessionFor(ActorMother.player());
   });
 
   afterEach(async () => {
-    await app.close();
+    await testApp.close();
   });
 
   it('should_answer_200_with_the_level_when_an_admin_puts_a_new_one', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server)
@@ -97,13 +49,13 @@ describe('/api/v1/games/:gameId/levels', () => {
       published: true,
       revision: 1,
       updatedAt: '2026-11-21T12:00:00.000Z',
-      content: FIT_01_CONTENT,
+      content: LevelMother.fitContent(),
     });
   });
 
   it('should_list_only_the_newer_levels_when_since_revision_is_sent', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
     const put = (id: string, order: number): request.Test =>
       request(server)
         .put(`/api/v1/games/fit/levels/${id}`)
@@ -127,9 +79,9 @@ describe('/api/v1/games/:gameId/levels', () => {
     expect(newer.body).toHaveProperty('levels.length', 1);
   });
 
-  it('should_answer_403_when_a_player_puts_a_level', async () => {
+  it('should_answer_403_and_save_nothing_when_a_player_puts_a_level', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server)
@@ -140,22 +92,24 @@ describe('/api/v1/games/:gameId/levels', () => {
     // Assert
     expect(response.status).toBe(403);
     expect(response.body).toMatchObject({ code: 'FORBIDDEN' });
+    expect(testApp.levels.saveCount()).toBe(0);
   });
 
-  it('should_answer_401_when_nobody_is_logged_in_and_puts_a_level', async () => {
+  it('should_answer_401_and_save_nothing_when_nobody_is_logged_in_and_puts_a_level', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server).put('/api/v1/games/fit/levels/fit-1').send(LEVEL);
 
     // Assert
     expect(response.status).toBe(401);
+    expect(testApp.levels.saveCount()).toBe(0);
   });
 
-  it('should_answer_400_when_a_new_level_leaves_a_gap_in_the_order', async () => {
+  it('should_answer_400_and_save_nothing_when_a_new_level_leaves_a_gap_in_the_order', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server)
@@ -166,18 +120,19 @@ describe('/api/v1/games/:gameId/levels', () => {
     // Assert
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: 'LEVEL_ORDER_GAP' });
+    expect(testApp.levels.saveCount()).toBe(0);
   });
 
   it('should_answer_400_with_code_and_message_when_fit_content_breaks_the_format', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
     const pieces = [[[0, 0]], [[0, 0]]];
 
     // Act
     const response = await request(server)
       .put('/api/v1/games/fit/levels/fit-1')
       .set('Authorization', ADMIN)
-      .send({ ...LEVEL, content: { ...FIT_01_CONTENT, pieces } });
+      .send({ ...LEVEL, content: { ...LevelMother.fitContent(), pieces } });
     const listed = await request(server).get('/api/v1/games/fit/levels');
 
     // Assert
@@ -191,7 +146,7 @@ describe('/api/v1/games/:gameId/levels', () => {
 
   it('should_answer_422_when_the_game_has_no_levels', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server).get('/api/v1/games/lines/levels');
@@ -201,9 +156,9 @@ describe('/api/v1/games/:gameId/levels', () => {
     expect(response.body).toMatchObject({ code: 'GAME_HAS_NO_LEVELS' });
   });
 
-  it('should_answer_422_when_an_admin_puts_a_level_in_a_game_without_levels', async () => {
+  it('should_answer_422_and_save_nothing_when_an_admin_puts_a_level_in_a_game_without_levels', async () => {
     // Arrange
-    const server = app.getHttpServer();
+    const server = testApp.server;
 
     // Act
     const response = await request(server)
@@ -214,5 +169,6 @@ describe('/api/v1/games/:gameId/levels', () => {
     // Assert
     expect(response.status).toBe(422);
     expect(response.body).toMatchObject({ code: 'GAME_HAS_NO_LEVELS' });
+    expect(testApp.levels.saveCount()).toBe(0);
   });
 });
