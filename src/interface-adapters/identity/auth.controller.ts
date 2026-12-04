@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Inject, Post, UseGuards } from '@nestjs/common';
-import { ThrottlerGuard, type ThrottlerOptions } from '@nestjs/throttler';
+import type { ThrottlerOptions } from '@nestjs/throttler';
 
 import type { LoginInput } from '../../application/identity/login.use-case.js';
 import type { RegisterPlayerInput } from '../../application/identity/register-player.use-case.js';
@@ -7,6 +7,7 @@ import type { SessionView } from '../../application/identity/session.view.js';
 import type { IUseCase } from '../../application/shared/i-use-case.js';
 import type { JsonValue } from '../../domain/levels/json.js';
 import { API_V1 } from '../http/api-version.js';
+import { ClientIpThrottlerGuard } from '../http/client-ip-throttler.guard.js';
 import { toLoginInput, toRegisterPlayerInput } from './auth.requests.js';
 import { LOGIN, REGISTER_PLAYER } from './identity.tokens.js';
 
@@ -22,7 +23,7 @@ export const AUTH_RATE_LIMIT: ThrottlerOptions = { ttl: 60_000, limit: 10 };
  * `AUTH_RATE_LIMIT` answer 429 before the use case runs.
  */
 @Controller(`${API_V1}/auth`)
-@UseGuards(ThrottlerGuard)
+@UseGuards(ClientIpThrottlerGuard)
 export class AuthController {
   constructor(
     @Inject(REGISTER_PLAYER)
