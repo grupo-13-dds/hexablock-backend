@@ -529,7 +529,7 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Result:** `ClientIpThrottlerGuard` counts by the `CF-Connecting-IP` header Cloudflare writes, and by the connection's IP without it; the test app trusts one proxy hop as production does; two e2e tests; README updated. The AI's `trust proxy = 1` (entry 43) assumed one proxy and passed every local test; only the deployed API showed the mix.
 - **Verification:** format, lint, typecheck, depcruise, `test:cov` (288) and e2e (70) passed locally; the two new tests fail with the previous guard. Not yet checked on Render.
 - **Team changes:** The member approved counting by `CF-Connecting-IP` and, for this deploy fix only, merged it into `main` without the teammate's review.
-- **Lessons or limitations:** PENDIENTE
+- **Lessons or limitations:** The local tests have no proxies, so they did not see it.
 
 ## Critical evaluation
 
