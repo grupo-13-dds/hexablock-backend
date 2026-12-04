@@ -509,6 +509,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose Vercel, as the teammate recommended, instead of the AI's suggestion (Render), and left out the app signature.
 - **Lessons or limitations:** A signature inside the app is not protection: any student with bad intentions who has the APK could break the API anyway, and it would stop us from using Swagger or Postman. Only `main` deploys because a branch on the shared database could lose data.
 
+### 43. Deploy moved to Render, rate limit in the code (2026-12-03, César Reyes)
+
+- **Task:** Vercel's free plan refused the private organization repository; move the deploy to Render and keep the sign-up and log-in limit.
+- **Branch / PR:** `chore/render-deploy`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Vercel needs Pro for an organization repository or a public repo. Is the GitHub Actions and Vercel CLI workaround worth it, or do we move to Render?"
+- **Result:** `vercel.json` and `src/main.ts` removed; `Dockerfile`, `.dockerignore` and `render.yaml` added (Node 26, migrate at start, deploy from `main` after CI). The limit moved from Vercel's firewall to `@nestjs/throttler` on the auth controller (10 calls a minute per IP and endpoint), with `trust proxy` set to one hop, a `TOO_MANY_REQUESTS` error body, the 429 in the OpenAPI document and two e2e tests. The AI first tested 11 calls across register and log-in; the run showed the limit counts each endpoint apart, and the test was fixed.
+- **Verification:** format, lint, typecheck, depcruise, build, `test:cov` (288) and e2e (68) passed locally; the Docker image ran against the local PostgreSQL, migrated, answered `/health` and `/api/docs`, and the 11th log-in answered 429. Not yet checked on Render itself.
+- **Team changes:** The member chose Render over the GitHub Actions workaround and kept the repository private.
+- **Lessons or limitations:** Here the rate limit can count in memory because Render runs a server, not serverless like Vercel, which turns on and off.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
