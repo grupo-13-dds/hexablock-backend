@@ -16,8 +16,8 @@ async function bootstrap(): Promise<void> {
   if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
   const config = readConfig(process.env);
   const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config));
-  // The host's proxy sits in front of the API: trust one hop, so the client's IP (which the rate
-  // limit counts) is the one that proxy saw, and a forged X-Forwarded-For cannot replace it.
+  // Proxies sit in front of the API: trust one hop, so a forged X-Forwarded-For cannot set the
+  // request's IP. The rate limit counts Cloudflare's client IP header instead (ClientIpThrottlerGuard).
   app.set('trust proxy', 1);
   app.enableShutdownHooks();
   serveApiDocs(app);

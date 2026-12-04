@@ -4,6 +4,7 @@ import type { Server } from 'node:http';
 
 import type { INestApplication } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { ThrottlerModule } from '@nestjs/throttler';
 
@@ -127,7 +128,8 @@ export class TestApp {
         },
       ],
     }).compile();
-    const app = moduleRef.createNestApplication<INestApplication<Server>>();
+    const app = moduleRef.createNestApplication<NestExpressApplication>();
+    app.set('trust proxy', 1); // as in src/infrastructure/main.ts
     await app.init();
     return new TestApp(app, players, progresses, levels, tokens, clock);
   }

@@ -168,6 +168,47 @@ describe('POST /api/v1/auth', () => {
     expect(response.status).toBe(200);
   });
 
+  it('should_limit_each_player_apart_when_they_come_through_the_same_proxy', async () => {
+    // Arrange
+    const server = testApp.server;
+    await request(server).post('/api/v1/auth/register').send(ANA);
+    for (let call = 0; call < 11; call++) {
+      await logInFrom(server, { 'CF-Connecting-IP': '203.0.113.10' });
+    }
+
+    // Act
+    const response = await logInFrom(server, { 'CF-Connecting-IP': '203.0.113.20' });
+
+    // Assert
+    expect(response.status).toBe(200);
+  });
+
+  it('should_keep_the_limit_when_x_forwarded_for_is_forged', async () => {
+    // Arrange
+    const server = testApp.server;
+    await request(server).post('/api/v1/auth/register').send(ANA);
+    for (let call = 0; call < 10; call++) {
+      await logInFrom(server, {
+        'CF-Connecting-IP': '203.0.113.10',
+        'X-Forwarded-For': `198.51.100.${String(call)}`,
+      });
+    }
+
+    // Act
+    const response = await logInFrom(server, {
+      'CF-Connecting-IP': '203.0.113.10',
+      'X-Forwarded-For': '198.51.100.99',
+    });
+
+    // Assert
+    expect(response.status).toBe(429);
+  });
+
+  /** Logs ANA in with `headers`, as the proxies in front of the API would send them. */
+  function logInFrom(server: Server, headers: Record<string, string>): request.Test {
+    return request(server).post('/api/v1/auth/login').set(headers).send(ANA);
+  }
+
   /** Registers ANA, then logs in `times` times, one call after the other. */
   async function tryLogins(server: Server, times: number): Promise<void> {
     await request(server).post('/api/v1/auth/register').send(ANA);

@@ -520,6 +520,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose Render over the GitHub Actions workaround and kept the repository private.
 - **Lessons or limitations:** Here the rate limit can count in memory because Render runs a server, not serverless like Vercel, which turns on and off.
 
+### 44. Rate limit counted per client behind Render's proxies (2026-12-03, César Reyes)
+
+- **Task:** On the deployed API, 30 log-ins from one computer mixed 401 and 429: the limit counted a proxy's IP, not the client's.
+- **Branch / PR:** `fix/rate-limit-client-ip`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "The API is deployed at its Render URL; run the smoke tests." Then: "I approve counting by `CF-Connecting-IP`."
+- **Result:** `ClientIpThrottlerGuard` counts by the `CF-Connecting-IP` header Cloudflare writes, and by the connection's IP without it; the test app trusts one proxy hop as production does; two e2e tests; README updated. The AI's `trust proxy = 1` (entry 43) assumed one proxy and passed every local test; only the deployed API showed the mix.
+- **Verification:** format, lint, typecheck, depcruise, `test:cov` (288) and e2e (70) passed locally; the two new tests fail with the previous guard. Not yet checked on Render.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -541,6 +552,7 @@ To repeat it: `git rev-list --no-merges HEAD | wc -l` for the total, and `git lo
 | 29 | A README step ("save it again with valid content") that fails, because the upsert reads every stored level first | The teammate's review of #15 | The step was removed (entry 32) |
 | 31 | A class diagram blank below its middle, logged as "checked by eye" | The teammate's review of #15 | Split into one diagram per layer, each opened and checked whole (entry 32) |
 | 32 | A split of the class diagram without its four generic classes, reported to the member as complete | The AI, opening the images before the commit | The script was fixed and its count compared with the source |
+| 43 | `trust proxy = 1` for the rate limit, assuming one proxy in front of Render; it counted a proxy's IP | The smoke test on the deployed API: 30 log-ins mixed 401 and 429 | Counted by Cloudflare's `CF-Connecting-IP` header (entry 44) |
 
 ### Team reflection
 

@@ -328,11 +328,11 @@ push to main ──CI passes──▶ Render builds the Dockerfile ──▶ con
 | `Dockerfile`, `.dockerignore` | repository | Node 26 image: install, generate the Prisma client, build; at start, `npm run db:migrate`, then the API |
 | `render.yaml` | repository | Render Blueprint: one free web service from `main`, deployed after CI passes, health check on `/health` |
 | `DATABASE_URL`, `JWT_SECRET` | Render service environment | Same meaning as in [Environment Variables](#environment-variables); never in git. Use Neon's direct connection string (not the pooled one): migrations need it |
-| Rate limit on `/api/v1/auth/` | code (`@nestjs/throttler`, `AUTH_RATE_LIMIT`) | Answers `429 TOO_MANY_REQUESTS` after 10 calls a minute from one IP to register, and apart to log in, so a script cannot guess passwords or create accounts in bulk |
+| Rate limit on `/api/v1/auth/` | code (`@nestjs/throttler`, `AUTH_RATE_LIMIT`, `ClientIpThrottlerGuard`) | Answers `429 TOO_MANY_REQUESTS` after 10 calls a minute from one IP to register, and apart to log in, so a script cannot guess passwords or create accounts in bulk |
 
 Migrations run when the container starts, before the API listens: a failed migration stops the start, and Render keeps the previous version running. `prisma migrate deploy` only applies what is pending, so running it on every start is safe.
 
-The rate limit counts in memory, which is right while one instance runs (the free plan runs one). The API trusts one proxy hop (`trust proxy`), so it counts the IP that Render's proxy saw and a forged `X-Forwarded-For` header cannot change it. With more instances, the count would need a shared store.
+The rate limit counts in memory, which is right while one instance runs (the free plan runs one). Requests reach the API through Cloudflare and Render's load balancer, so the connection's IP is a proxy's, shared by many clients. The limit counts the `CF-Connecting-IP` header instead: Cloudflare writes the client's IP there and replaces any value the client sent, so it cannot be forged (`X-Forwarded-For` can). Without that header, as in local runs, it counts the connection's IP. With more instances, the count would need a shared store.
 
 The free service sleeps after 15 minutes without requests, and the next request waits about a minute while it wakes: open `/health` a few minutes before a demo.
 
