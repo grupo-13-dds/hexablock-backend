@@ -204,6 +204,21 @@ describe('POST /api/v1/auth', () => {
     expect(response.status).toBe(429);
   });
 
+  it('should_count_the_connection_when_the_client_ip_header_is_empty', async () => {
+    // Arrange
+    const server = testApp.server;
+    await request(server).post('/api/v1/auth/register').send(ANA);
+    for (let call = 0; call < 10; call++) {
+      await logInFrom(server, { 'CF-Connecting-IP': '' });
+    }
+
+    // Act
+    const response = await logInFrom(server, {});
+
+    // Assert
+    expect(response.status).toBe(429);
+  });
+
   /** Logs ANA in with `headers`, as the proxies in front of the API would send them. */
   function logInFrom(server: Server, headers: Record<string, string>): request.Test {
     return request(server).post('/api/v1/auth/login').set(headers).send(ANA);
