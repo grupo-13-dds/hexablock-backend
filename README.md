@@ -317,7 +317,7 @@ The API reads `.env` by itself when the file exists and stops at start when a re
 
 ## Deployment
 
-The public API runs on [Render](https://render.com/docs/web-services) (free web service, Docker) with its PostgreSQL on [Neon](https://neon.com). Deploying is part of the outermost layer: no code in the inner layers knows about either. Vercel was tried first; its free plan does not deploy private repositories of a GitHub organization.
+The public API runs at **<https://hexablock-api-pro5.onrender.com>** on [Render](https://render.com/docs/web-services) (free web service, Docker) with its PostgreSQL on [Neon](https://neon.com). Service names on Render are shared by all its users and `hexablock-api` already belonged to someone else, so Render added the `-pro5` suffix: `https://hexablock-api.onrender.com` is not this API. Deploying is part of the outermost layer: no code in the inner layers knows about either. Vercel was tried first; its free plan does not deploy private repositories of a GitHub organization.
 
 ```text
 push to main ──CI passes──▶ Render builds the Dockerfile ──▶ container: migrate, then start (Node 26) ──▶ Neon
@@ -334,9 +334,9 @@ Migrations run when the container starts, before the API listens: a failed migra
 
 The rate limit counts in memory, which is right while one instance runs (the free plan runs one). Requests reach the API through Cloudflare and Render's load balancer, so the connection's IP is a proxy's, shared by many clients. The limit counts the `CF-Connecting-IP` header instead: Cloudflare writes the client's IP there and replaces any value the client sent, so it cannot be forged (`X-Forwarded-For` can). Without that header, as in local runs, it counts the connection's IP. With more instances, the count would need a shared store.
 
-The free service sleeps after 15 minutes without requests, and the next request waits about a minute while it wakes: open `/health` a few minutes before a demo.
+The free service sleeps after 15 minutes without requests, and the next request waits about a minute while it wakes: open <https://hexablock-api-pro5.onrender.com/health> a few minutes before a demo.
 
-To point the game at the public API, build it with `--dart-define=HEXA_API_BASE_URL=https://<service>.onrender.com` (see the game repository).
+The game reaches this API only when its build is given this address; without it, it calls `http://localhost:3000`, which on a phone is the phone itself. The build command is in the game repository's README, under Getting Started.
 
 ## Running Tests
 
