@@ -531,6 +531,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member approved counting by `CF-Connecting-IP` and, for this deploy fix only, merged it into `main` without the teammate's review.
 - **Lessons or limitations:** The local tests have no proxies, so they did not see it.
 
+### 45. The public API's address written down (2026-12-07, César Reyes)
+
+- **Task:** The game on the phone did not load the leaderboard: its build had no API address, so it called `localhost`.
+- **Branch / PR:** `docs/public-api-url`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Update the app on my phone so it reads the backend, and write down somewhere what it connects to."
+- **Result:** The Deployment section names the real address, `hexablock-api-pro5.onrender.com`, and the build command for the game. The AI first gave `hexablock-api.onrender.com`, guessed from `render.yaml`. That service belongs to someone else, and the AI only noticed because its login asked for a username.
+- **Verification:** `/health` on the real address answered `{"status":"ok"}`; log-in errors had this API's format.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -553,6 +564,7 @@ To repeat it: `git rev-list --no-merges HEAD | wc -l` for the total, and `git lo
 | 31 | A class diagram blank below its middle, logged as "checked by eye" | The teammate's review of #15 | Split into one diagram per layer, each opened and checked whole (entry 32) |
 | 32 | A split of the class diagram without its four generic classes, reported to the member as complete | The AI, opening the images before the commit | The script was fixed and its count compared with the source |
 | 43 | `trust proxy = 1` for the rate limit, assuming one proxy in front of Render; it counted a proxy's IP | The smoke test on the deployed API: 30 log-ins mixed 401 and 429 | Counted by Cloudflare's `CF-Connecting-IP` header (entry 44) |
+| 45 | The API's address guessed from the service name, `hexablock-api.onrender.com`, which is another project's | The AI, when that service's login asked for a username instead of an email | The real address, with its `-pro5` suffix, checked and written in the README |
 
 ### Team reflection
 
