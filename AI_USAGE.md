@@ -550,8 +550,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** "haz esos fixes que menciona César anteriormente de los PRs" (make the fixes César mentioned in the PRs), then the member approved the plan.
 - **Result:** An empty or blank header counts the connection's IP, as no header does; one e2e test, `should_count_the_connection_when_the_client_ip_header_is_empty`, failed before the fix. The second note became a line in the README and in the guard's comment, with no code, as the reviewer suggested.
 - **Verification:** format, lint, typecheck, depcruise, `test:cov` (288) and e2e (71) passed locally.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** The member asked for the fixes from the teammate's review and approved the plan and the branch name.
+- **Lessons or limitations:** An empty header counts as if it had not come, so the connection's IP is used; trusting that header is only safe behind Cloudflare.
 
 ## Critical evaluation
 
