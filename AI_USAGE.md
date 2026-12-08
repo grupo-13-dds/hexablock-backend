@@ -539,8 +539,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Update the app on my phone so it reads the backend, and write down somewhere what it connects to."
 - **Result:** The Deployment section names the real address, `hexablock-api-pro5.onrender.com`, and points to the game's README for the build command. The AI first gave `hexablock-api.onrender.com`, guessed from `render.yaml`. That service belongs to someone else, and the AI only noticed because its login asked for a username.
 - **Verification:** `/health` on the real address answered `{"status":"ok"}`; log-in errors had this API's format.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** The member noticed the first APK was not the latest version and asked for `main`; asked not to push anything yet; chose to write the URL in the backend and the build command in the game's README.
+- **Lessons or limitations:** The app on the phone did not reach the backend because the server's address was never in the build. The first attempt with `hexablock-api.onrender.com` was wrong because it was another project's server, not ours.
 
 ## Critical evaluation
 
