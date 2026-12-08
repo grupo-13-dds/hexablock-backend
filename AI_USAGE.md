@@ -537,7 +537,7 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Branch / PR:** `docs/public-api-url`
 - **Tool:** Claude Code, Opus 5.5.
 - **Prompt:** (paraphrase) "Update the app on my phone so it reads the backend, and write down somewhere what it connects to."
-- **Result:** The Deployment section names the real address, `hexablock-api-pro5.onrender.com`, and the build command for the game. The AI first gave `hexablock-api.onrender.com`, guessed from `render.yaml`. That service belongs to someone else, and the AI only noticed because its login asked for a username.
+- **Result:** The Deployment section names the real address, `hexablock-api-pro5.onrender.com`, and points to the game's README for the build command. The AI first gave `hexablock-api.onrender.com`, guessed from `render.yaml`. That service belongs to someone else, and the AI only noticed because its login asked for a username.
 - **Verification:** `/health` on the real address answered `{"status":"ok"}`; log-in errors had this API's format.
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE

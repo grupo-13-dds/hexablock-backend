@@ -336,12 +336,7 @@ The rate limit counts in memory, which is right while one instance runs (the fre
 
 The free service sleeps after 15 minutes without requests, and the next request waits about a minute while it wakes: open <https://hexablock-api-pro5.onrender.com/health> a few minutes before a demo.
 
-The game reaches the API only when its build names it; without the address it calls `http://localhost:3000`, which on a phone is the phone itself. From the game's `app/` folder (see the game repository):
-
-```bash
-flutter build apk --release --dart-define=HEXA_API_BASE_URL=https://hexablock-api-pro5.onrender.com
-flutter install --release   # with the phone connected by USB
-```
+The game reaches this API only when its build is given this address; without it, it calls `http://localhost:3000`, which on a phone is the phone itself. The build command is in the game repository's README, under Getting Started.
 
 ## Running Tests
 
