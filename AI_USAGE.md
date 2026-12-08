@@ -542,6 +542,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member noticed the first APK was not the latest version and asked for `main`; asked not to push anything yet; chose to write the URL in the backend and the build command in the game's README.
 - **Lessons or limitations:** The app on the phone did not reach the backend because the server's address was never in the build. The first attempt with `hexablock-api.onrender.com` was wrong because it was another project's server, not ours.
 
+### 46. The review notes on the rate limit: an empty client IP header (2026-12-07, César Reyes)
+
+- **Task:** The teammate's review of #26, written in #27, left two non-blocking notes on `ClientIpThrottlerGuard`: an empty `CF-Connecting-IP` opened a count of its own, and the header is safe to trust only behind Cloudflare.
+- **Branch / PR:** `fix/empty-client-ip-header`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** "haz esos fixes que menciona César anteriormente de los PRs" (make the fixes César mentioned in the PRs), then the member approved the plan.
+- **Result:** An empty or blank header counts the connection's IP, as no header does; one e2e test, `should_count_the_connection_when_the_client_ip_header_is_empty`, failed before the fix. The second note became a line in the README and in the guard's comment, with no code, as the reviewer suggested.
+- **Verification:** format, lint, typecheck, depcruise, `test:cov` (288) and e2e (71) passed locally.
+- **Team changes:** The member asked for the fixes from the teammate's review and approved the plan and the branch name.
+- **Lessons or limitations:** An empty header counts as if it had not come, so the connection's IP is used; trusting that header is only safe behind Cloudflare.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
