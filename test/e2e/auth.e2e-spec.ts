@@ -204,6 +204,21 @@ describe('POST /api/v1/auth', () => {
     expect(response.status).toBe(429);
   });
 
+  it('should_keep_the_limit_when_x_forwarded_for_is_forged_without_the_client_ip_header', async () => {
+    // Arrange
+    const server = testApp.server;
+    await request(server).post('/api/v1/auth/register').send(ANA);
+    for (let call = 0; call < 10; call++) {
+      await logInFrom(server, { 'X-Forwarded-For': `198.51.100.${String(call)}` });
+    }
+
+    // Act
+    const response = await logInFrom(server, { 'X-Forwarded-For': '198.51.100.99' });
+
+    // Assert
+    expect(response.status).toBe(429);
+  });
+
   it('should_count_the_connection_when_the_client_ip_header_is_empty', async () => {
     // Arrange
     const server = testApp.server;
