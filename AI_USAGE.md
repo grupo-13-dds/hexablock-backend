@@ -553,6 +553,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member asked for the fixes from the teammate's review and approved the plan and the branch name.
 - **Lessons or limitations:** An empty header counts as if it had not come, so the connection's IP is used; trusting that header is only safe behind Cloudflare.
 
+### 47. A forged `X-Forwarded-For` escaped the rate limit (2026-12-10, César Reyes)
+
+- **Task:** The review of #28 found `trust proxy` left over: without `CF-Connecting-IP`, a client could choose the IP the limit counts.
+- **Branch / PR:** `fix/forged-forwarded-for`
+- **Tool:** Claude Code, Sonnet 5.5.
+- **Prompt:** (paraphrase) "Write the e2e test with a forged `X-Forwarded-For` and no client IP header, see it fail, then remove both `trust proxy` lines."
+- **Result:** `trust proxy` removed from `main.ts` and the test app; one e2e test, `should_keep_the_limit_when_x_forwarded_for_is_forged_without_the_client_ip_header`, failed before the fix (200 instead of 429); README and the guard's comment updated.
+- **Verification:** format, lint, typecheck, depcruise, `test:cov` and e2e passed locally.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
