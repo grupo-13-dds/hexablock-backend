@@ -18,7 +18,8 @@ const CLIENT_IP_HEADER = 'cf-connecting-ip';
  * The rate limit of `ThrottlerGuard`, counted per client instead of per connection. Behind the host
  * the connection comes from one of several proxies, so counting it would share one count among
  * everyone behind the same proxy. Without the header, or with it empty (local runs, tests), it counts
- * the connection's IP, so emptying the header does not open a count of its own.
+ * the connection's IP, so emptying the header does not open a count of its own. The app leaves
+ * Express's `trust proxy` off, so that IP never comes from `X-Forwarded-For`.
  */
 @Injectable()
 export class ClientIpThrottlerGuard extends ThrottlerGuard {

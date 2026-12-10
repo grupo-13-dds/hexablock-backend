@@ -129,7 +129,6 @@ export class TestApp {
       ],
     }).compile();
     const app = moduleRef.createNestApplication<NestExpressApplication>();
-    app.set('trust proxy', 1); // as in src/infrastructure/main.ts
     await app.init();
     return new TestApp(app, players, progresses, levels, tokens, clock);
   }
