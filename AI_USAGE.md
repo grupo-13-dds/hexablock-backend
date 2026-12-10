@@ -561,8 +561,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Write the e2e test with a forged `X-Forwarded-For` and no client IP header, see it fail, then remove both `trust proxy` lines."
 - **Result:** `trust proxy` removed from `main.ts` and the test app; one e2e test, `should_keep_the_limit_when_x_forwarded_for_is_forged_without_the_client_ip_header`, failed before the fix (200 instead of 429); README and the guard's comment updated.
 - **Verification:** format, lint, typecheck, depcruise, `test:cov` and e2e passed locally.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** The member approved the plan: stop trusting `X-Forwarded-For`.
+- **Lessons or limitations:** With `X-Forwarded-For` trusted, a client could send a different made-up IP on each try, so the rate limit let them through and never blocked the requests.
 
 ## Critical evaluation
 
