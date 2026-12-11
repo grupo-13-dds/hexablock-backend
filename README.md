@@ -2,6 +2,9 @@
 
 [![CI](https://github.com/grupo-13-dds/hexablock-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/grupo-13-dds/hexablock-backend/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Tests: unit](https://img.shields.io/badge/tests-unit-informational.svg)](test/unit)
+[![Tests: e2e](https://img.shields.io/badge/tests-e2e-informational.svg)](test/e2e)
+[![Tests: database](https://img.shields.io/badge/tests-database-informational.svg)](test/db)
 
 The CI badge covers every check: format, lint, types, layer rules, unit tests with coverage, end-to-end tests, database tests on PostgreSQL and build.
 
@@ -159,7 +162,7 @@ classDiagram
 | Hexa Fit (`fit`) | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs` (optional); overall (computed): `stars` summed, `levels` won | level: more stars, then a mark with time over one without, then less time; overall: more stars, then more levels |
 | Hexa Sort (`sort`) | `CompletedLevelsProgressModel` | per level: `completed` (always 1); overall (computed): `levels` completed | level: the first completion stays; overall: more levels |
 
-The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. A Fit level saved before this check with other content, such as `{}`, now fails when the levels are read: delete or fix its row directly in the local database (no server is deployed yet, so no real data is affected). Sort's content is accepted as sent (`PendingLevelContentPolicy`): Hexa Sort is out of scope since 2026-12-08, so the game client has no Sort levels and there is no format to check.
+The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. A Fit level saved before this check with other content, such as `{}`, now fails when the levels are read: delete or fix its row directly in the database. Sort's content is accepted as sent (`PendingLevelContentPolicy`): Hexa Sort is out of scope since 2026-12-08, so the game client has no Sort levels and there is no format to check.
 
 ### Use cases
 
@@ -171,7 +174,7 @@ Seven use cases, every one an `IUseCase<TInput, TOutput>` and none per game: eac
 | `LoginUseCase` | Checks the password and issues a session token | Anyone |
 | `SyncProgressUseCase` | Merges the client's marks with the saved progress (the best mark wins in every stage) and returns the merged progress | A player with a session |
 | `GetProgressUseCase` | The caller's progress in one game | A player with a session |
-| `GetLeaderboardUseCase` | The top of a game, overall or in one level: the game's ranking, then who achieved it first | Anyone |
+| `GetLeaderboardUseCase` | The top of a game, overall or in one level: the game's ranking, then who achieved it first. It reads every saved best of that game or level and sorts them in memory, so each game's ranking stays one rule in the domain, which a database `ORDER BY` could not follow for every progress model; the cost is reading all rows, small at this course's size | Anyone |
 | `ListLevelsUseCase` | The levels changed after a revision, unpublished ones included so the client hides them | Anyone |
 | `UpsertLevelUseCase` | Creates or changes a level with the game's next revision; a new level takes the next order, without gaps | Admins |
 
@@ -213,9 +216,9 @@ The backend's patterns are behavioural and structural. Creational patterns are n
 
 | Pattern | Category | Where | Problem it solves | Test that proves it |
 |---|---|---|---|---|
-| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts): [`HighScoreProgressModel`](src/domain/progress/high-score-progress-model.ts), [`LevelStarsProgressModel`](src/domain/progress/level-stars-progress-model.ts), [`CompletedLevelsProgressModel`](src/domain/progress/completed-levels-progress-model.ts) | The four games keep progress differently (a high score, stars per level, completed levels). `Progress.absorb()` receives the game's model and never asks which game it is, so a new way of keeping progress is a new class, not an `if` | [`progress-models.spec.ts`](test/unit/domain/progress/progress-models.spec.ts); [`progress.use-cases.spec.ts`](test/unit/application/progress/progress.use-cases.spec.ts) syncs a made-up test game through the real use case |
-| Strategy | Behavioral | [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts): [`FitLevelContentPolicy`](src/domain/variants/fit/fit-level-content-policy.ts) | Each game with levels checks its own level format. `FitLevelContentPolicy` is the one real strategy today. [`PendingLevelContentPolicy`](src/domain/levels/pending-level-content-policy.ts), used by Sort, accepts any JSON object, because Sort is out of scope and has no level format; it behaves like a Null Object, it is not a second real strategy | [`fit-level-content-policy.spec.ts`](test/unit/domain/variants/fit/fit-level-content-policy.spec.ts), [`level-content-policies.spec.ts`](test/unit/domain/levels/level-content-policies.spec.ts) |
-| Decorator | Structural | [`LoggingUseCaseDecorator`](src/application/aspects/logging.use-case-decorator.ts), [`AuthorizationUseCaseDecorator`](src/application/aspects/authorization.use-case-decorator.ts), [`RetryOnConflictUseCaseDecorator`](src/application/aspects/retry-on-conflict.use-case-decorator.ts) over [`IUseCase<TInput, TOutput>`](src/application/shared/i-use-case.ts) | Logging, access checks and retries are needed around many use cases. Each aspect implements `IUseCase` and wraps another one, so it is added in the composition root without touching any use case (see [AOP](#aop)) | [`aspects.spec.ts`](test/unit/application/aspects/aspects.spec.ts), [`retry-on-conflict.spec.ts`](test/unit/application/aspects/retry-on-conflict.spec.ts) (including that logging outside the retry logs one success) |
+| Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts): [`HighScoreProgressModel`](src/domain/progress/high-score-progress-model.ts), [`LevelStarsProgressModel`](src/domain/progress/level-stars-progress-model.ts), [`CompletedLevelsProgressModel`](src/domain/progress/completed-levels-progress-model.ts) | The four games keep progress differently (a high score, stars per level, completed levels). `Progress.absorb()` receives the game's model and never asks which game it is, so a new way of keeping progress is a new class, not an `if` | [`progress-per-game.spec.ts`](test/unit/progress/progress-per-game.spec.ts); [`sync-progress.spec.ts`](test/unit/progress/sync-progress.spec.ts) syncs a made-up test game through the real use case |
+| Strategy | Behavioral | [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts): [`FitLevelContentPolicy`](src/domain/variants/fit/fit-level-content-policy.ts) | Each game with levels checks its own level format. `FitLevelContentPolicy` is the one real strategy today. [`PendingLevelContentPolicy`](src/domain/levels/pending-level-content-policy.ts), used by Sort, accepts any JSON object, because Sort is out of scope and has no level format; it behaves like a Null Object, it is not a second real strategy | [`fit-level-format.spec.ts`](test/unit/levels/fit-level-format.spec.ts) (Fit's format and the pending one) |
+| Decorator | Structural | [`LoggingUseCaseDecorator`](src/application/aspects/logging.use-case-decorator.ts), [`AuthorizationUseCaseDecorator`](src/application/aspects/authorization.use-case-decorator.ts), [`RetryOnConflictUseCaseDecorator`](src/application/aspects/retry-on-conflict.use-case-decorator.ts) over [`IUseCase<TInput, TOutput>`](src/application/shared/i-use-case.ts) | Logging, access checks and retries are needed around many use cases. Each aspect implements `IUseCase` and wraps another one, so it is added in the composition root without touching any use case (see [AOP](#aop)) | [`logging.spec.ts`](test/unit/aspects/logging.spec.ts), [`authorization.spec.ts`](test/unit/aspects/authorization.spec.ts), [`retry-on-conflict.spec.ts`](test/unit/aspects/retry-on-conflict.spec.ts) (including that logging outside the retry logs one success) |
 | Adapter | Structural | Target = a port; adaptee = a library. [`BcryptPasswordHasher`](src/infrastructure/security/bcrypt-password-hasher.ts) adapts `bcryptjs` to `IPasswordHasher`; [`JwtTokenService`](src/infrastructure/security/jwt-token-service.ts) adapts `@nestjs/jwt` to `ITokenService`; the four classes in [`src/interface-adapters/persistence`](src/interface-adapters/persistence) adapt the generated `PrismaClient` to `IPlayerRepository`, `IProgressRepository`, `ILevelRepository` and `ILeaderboardReader` | The use cases speak in domain terms (`Progress`, `PlayerId`); the libraries speak in rows, salts and claims. Each adapter translates one way of talking into the other, so a library can be replaced behind its port | [`security-adapters.spec.ts`](test/unit/infrastructure/security/security-adapters.spec.ts); the [`test/db/`](test/db/) suites run the Prisma adapters against PostgreSQL |
 | Repository *(architectural, Fowler / DDD; not GoF)* | — | The ports [`IPlayerRepository`](src/application/ports/i-player-repository.ts), [`IProgressRepository`](src/application/ports/i-progress-repository.ts), [`ILevelRepository`](src/application/ports/i-level-repository.ts) | The use cases load and save whole domain objects without knowing there is a database | [`in-memory-repositories.ts`](test/fakes/in-memory-repositories.ts) stands in for PostgreSQL in every use-case and end-to-end test, and the same use cases pass with both |
 
@@ -266,7 +269,7 @@ The interface adapters only read the token and build the `Actor` (who makes the 
 
 ## Generic Engine and Extensibility
 
-The game engine itself lives in the client. The backend's generic core is smaller: one generic contract for every action and one description per game.
+The game engine itself lives in the client, and so does the guide to adding a game, [`docs/EXTENSIBILITY.md`](https://github.com/grupo-13-dds/hexablock-game/blob/main/docs/EXTENSIBILITY.md); the backend's part of those steps is below. The backend's generic core is smaller: one generic contract for every action and one description per game.
 
 - **`IUseCase<TInput, TOutput>`** ([`i-use-case.ts`](src/application/shared/i-use-case.ts)): every use case implements it with its own input and output, for example `SyncProgressUseCase implements IUseCase<SyncProgressInput, ProgressView>`. The aspects are generic over the same two parameters, so one aspect wraps any use case. `AuthorizationUseCaseDecorator` adds the bound `TInput extends IActorRequest`: it may only wrap a use case whose input carries an `Actor`.
 - **`GameVariant`** ([`game-variant.ts`](src/domain/variants/game-variant.ts)): a game's id, name and `IProgressModel`. **`LevelBasedGameVariant`** ([`level-based-game-variant.ts`](src/domain/variants/level-based-game-variant.ts)) adds its `ILevelContentPolicy`. The seven use cases are the same for every game: none has a branch per game.
@@ -282,7 +285,7 @@ export const EXAMPLE = new GameVariant(GameId.of('example'), 'Example game',
 //                         withoutLevels: [LINES, MERGE, EXAMPLE],
 ```
 
-A game with levels uses `LevelBasedGameVariant` with its own `ILevelContentPolicy` and goes in `withLevels`. A game that keeps progress in a new way adds one `IProgressModel` class. No use case, controller, repository or table changes: progress is stored per `gameId` with open metric names. [`progress.use-cases.spec.ts`](test/unit/application/progress/progress.use-cases.spec.ts) proves it with a made-up test game.
+A game with levels uses `LevelBasedGameVariant` with its own `ILevelContentPolicy` and goes in `withLevels`. A game that keeps progress in a new way adds one `IProgressModel` class. No use case, controller, repository or table changes: progress is stored per `gameId` with open metric names. [`sync-progress.spec.ts`](test/unit/progress/sync-progress.spec.ts) proves it with a made-up test game.
 
 ### Best mark wins, idempotent sync
 
@@ -293,7 +296,7 @@ The client keeps playing offline and sends its marks when it can; on every app o
 | 2 stars, 40 000 ms | 2 stars, 30 000 ms and 1 star, 5 000 ms | 2 stars, 30 000 ms (equal stars, less time) | `["fit-01"]` (the overall, 2 stars in 1 level, does not change) |
 | 2 stars, 30 000 ms | the same marks again | unchanged | `[]` |
 
-Because a repeated sync changes nothing, the client may retry freely and the server may retry a sync that lost a race. Proved by [`progress.spec.ts`](test/unit/domain/progress/progress.spec.ts) (marks in any order end with the same best) and the Merge and Fit cases of [`progress.e2e-spec.ts`](test/e2e/progress.e2e-spec.ts).
+Because a repeated sync changes nothing, the client may retry freely and the server may retry a sync that lost a race. Proved by [`keep-the-best.spec.ts`](test/unit/progress/keep-the-best.spec.ts) (marks in any order end with the same best) and the Merge and Fit cases of [`progress.e2e-spec.ts`](test/e2e/progress.e2e-spec.ts).
 
 ## Getting Started
 
@@ -359,7 +362,7 @@ The rate limit counts in memory, which is right while one instance runs (the fre
 
 The free service sleeps after 15 minutes without requests, and the next request waits about a minute while it wakes: open <https://hexablock-api-pro5.onrender.com/health> a few minutes before a demo.
 
-The game reaches this API only when its build is given this address; without it, it calls `http://localhost:3000`, which on a phone is the phone itself. The build command is in the game repository's README, under Getting Started.
+A release or profile build of the game calls this address by default; a debug build calls `http://localhost:3000`, a backend on the same computer. A build given `--dart-define=HEXA_API_BASE_URL=<url>` calls that address instead (see the game repository's README, under Getting Started).
 
 ## Running Tests
 
@@ -417,10 +420,10 @@ The team used Claude Code (Anthropic) to write most of this repository's code, t
 ## Contributing
 
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), in English, for example `feat(auth): add JWT login endpoint`.
-- Every change reaches `main` through a pull request; nobody pushes to `main` directly.
+- Branches merge into `develop`, and `develop` reaches `main` through a pull request; nobody pushes to `main` directly.
 - Branch names start with the change's type: `feat/…`, `fix/…`, `docs/…`, `chore/…`, `ci/…`.
 
-- CI runs on every pull request: commit messages (commitlint), format, lint, type check, layer rules (dependency-cruiser), unit tests with an 80% coverage threshold on domain and application, end-to-end tests and build. A local commit hook checks the message too.
+- CI runs on every pull request and every push to `develop` or `main`: commit messages (commitlint, on pull requests), format, lint, type check, layer rules (dependency-cruiser), unit tests with an 80% coverage threshold on domain and application, end-to-end tests, the database migrations, the database tests of the Prisma repositories, and build. A local commit hook checks the message too.
 
 - César Reyes and César Sánchez review each other's pull requests.
 - Commit scopes are free: there is no fixed list.
