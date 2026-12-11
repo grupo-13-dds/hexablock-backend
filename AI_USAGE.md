@@ -564,6 +564,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member approved the plan: stop trusting `X-Forwarded-For`.
 - **Lessons or limitations:** With `X-Forwarded-For` trusted, a client could send a different made-up IP on each try, so the rate limit let them through and never blocked the requests.
 
+### 48. Behavior tests aligned with the three-level test architecture (2026-12-10, César Reyes)
+
+- **Task:** Five domain test files and `actor.spec.ts` built objects and called `expect` inside the `it`; AGENTS.md allowed it, and the verifier only warned.
+- **Branch / PR:** `test/clean-domain-tests`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "Align the unit tests with Carlos's three-level test architecture, compare them with the class solution and ask what is unclear."
+- **Result:** Four new Testing APIs (`KeepTheBestTestApi`, `GameCatalogTestApi`, `LevelTestApi`, `LevelFormatTestApi`) and `ProgressModelMother`. Every behavior test has one `when`, and its `given`s only note the scene. ESLint refuses `expect` and `new` in those tests. Coverage reports all of `src/`, with the 80% floor only on domain and application; no change in `src/`.
+- **Verification:** format, lint, typecheck, depcruise, `test:cov` (295) and e2e passed locally; the lint rule failed on a test written to break it.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
