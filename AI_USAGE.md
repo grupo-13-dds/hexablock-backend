@@ -2,16 +2,29 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite REST API (NestJS)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-11
 
 How the team used AI tools on this repository, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1). The game client keeps its own log in [hexablock-game/AI_USAGE.md](https://github.com/grupo-13-dds/hexablock-game/blob/main/AI_USAGE.md).
+
+## At a glance
+
+As of 2026-12-11:
+
+| | |
+|---|---|
+| Log | 51 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 2 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Main tool | Claude Code on Opus 5.5, with the `verifier` subagent on Haiku 5.5 and the `extensibility-reviewer` on Sonnet 5.5; five tools in all, in [Tools](#tools) |
+| AI-assisted share | 100 % of the lines under `src/` and `test/`: 113 of the 114 commits on `develop` carry Claude's trailer (all but the initial commit), adding 14,116 lines; [how it is measured](#ai-assisted-share-of-the-code) |
+| AI mistakes logged | 6: five claims not checked against the code or the result, and one wrong assumption about the deploy. See [mistakes by kind](#incorrect-or-suboptimal-results) |
+| Prompts that worked best | Six, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
+| Team reflection | [Written by the team](#team-reflection) on 2026-12-11: faster once the design came from us, and quality held by checks run on disk and reviews |
 
 ## Tools
 
 | Tool | Version or model | Role in our workflow | Used by |
 |---|---|---|---|
 | Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Comparing documentation formats and drafting this repository's documentation skeleton (entry 1), reviewed by the member | César Reyes |
-| Claude Code (Anthropic), main session | Opus 5.5 | Writing the code, tests and documentation of every layer from the member's requests, in plan mode for large tasks; running the checks; opening draft pull requests for review (most entries from 3 on) | César Reyes |
+| Claude Code (Anthropic), main session | Opus 5.5 | Writing the code, tests and documentation of every layer from the member's requests, in plan mode for large tasks; running the checks; opening draft pull requests for review (most entries from 3 on) | César Reyes; César Sánchez (entries 49 and 51) |
 | Claude Code subagent `verifier` ([`.claude/agents/verifier.md`](.claude/agents/verifier.md)) | Haiku 5.5, high effort | Running format, lint, types, layer rules, tests and build, and reporting the real output before a task is called done (entry 20) | César Reyes |
 | Claude Code subagent `extensibility-reviewer` ([`.claude/agents/extensibility-reviewer.md`](.claude/agents/extensibility-reviewer.md)) | Sonnet 5.5, high effort | Reviewing a change against the layer rules and the per-game variability before a pull request | César Reyes |
 | Claude Code subagents for delegated work and the `llm-council` skill | Opus 5.5 | Carrying out a stacked pull request end to end in its own context, and a council of independent reviewers that judged which design patterns the backend should claim (entry 31) | César Reyes |
@@ -31,6 +44,32 @@ Rules:
 3. An agent's report is not evidence: the checks are run on disk, and their result goes in the entry's **Verification** field.
 4. No credentials, keys or personal data in prompts or in this file.
 5. Each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task starts in Claude Code's plan mode: the AI reads the code and proposes a short plan, and the member approves it before any edit. The commit messages and the description of the pull request to `main` record what was planned and done, so it is the evidence of each task, and the entries below record what the AI produced. Until 2026-11-20 the team planned large tasks with ODD task documents kept locally (see entry 2).
+
+## Prompts that worked best
+
+§7.3 asks the team to document the prompts that produced the best results. These six are quoted from the log, with what each one produced; most are paraphrases, as their entries record them. Claude chose them from the log, and the team confirmed the choice.
+
+| Kind of prompt | Prompt (entry) | What it produced |
+|---|---|---|
+| Say what to drop and where | "no va DDD [...] quiero que vuelvas a diseñar eso del backend, nada más el de la capa de dominio" (English: "no DDD [...] I want you to redesign the backend, only the domain layer") (5) | The domain kept every class and lost the Domain-Driven Design vocabulary, as the teacher had recommended |
+| Ask to measure and to ask before each choice | (paraphrase) "Start phase 4: measure, propose the branches, and ask before each dependency and each name." (21) | The persistence layer, with every tool chosen by the member: Prisma over Kysely, Docker Compose over testcontainers |
+| State the contract and leave the details | (paraphrase) "One error filter: domain, application, Nest/HTTP and unknown errors (500) all answer `{ code, message }`; the core never learns Nest's shape; unknown errors never leak internals. You choose the codes." (27) | `ErrorResponseFilter`: one error shape for every error, and nothing from the request or the server echoed back |
+| Point to the source of truth | (paraphrase) "Implement Fit's level content policy with the format the game already reads [...] Read the game repo only. Validate the structure and the invariants the spec states, invent nothing" (29) | `FitLevelContentPolicy`, which refuses exactly what the game's level reader refuses |
+| Plan a pilot and wait for approval | (paraphrase) "Plan the test architecture of the whole backend [...] with SyncProgress as the pilot; wait for my approval." (34) | `ProgressTestApi` and three Object Mothers, the pattern every later test file followed (35 to 40, 48) |
+| Ask to see the test fail first | (paraphrase) "Write the e2e test with a forged `X-Forwarded-For` and no client IP header, see it fail, then remove both `trust proxy` lines." (47) | A test that failed before the fix (200 instead of 429) and passes after it |
+
+## Index of the log by phase
+
+| Phase | Dates | Entries | What happened |
+|---|---|---|---|
+| Documentation and workflow | 11-10 to 11-12 | 1 to 2 | The documentation skeleton and the ODD method |
+| Setup and domain | 11-12 to 11-21 | 3 to 9 | NestJS, the layer folders, CI and `develop`; the domain layer without DDD terms; ids shared with the game client |
+| Application layer and HTTP | 11-21 to 11-22 | 10 to 20 | Use cases, ports and aspects; register, log-in, progress, leaderboard and levels over HTTP; a layer review |
+| Persistence and infrastructure | 11-22 | 21 to 25 | PostgreSQL through Prisma, JWT and hashing, the composition root, Swagger, the first admin |
+| Errors, level formats and the README | 11-26 to 11-30 | 26 to 32 | One error shape, Fit's level format checked as the client reads it, the diagrams and design sections, the review of #15 |
+| Test architecture | 12-01 to 12-03 | 33 to 41 | Testing APIs and Object Mothers for every behavior, one test app for the end-to-end tests, review fixes |
+| Deploy and rate limit | 12-03 to 12-10 | 42 to 47 | Vercel, then Render with Neon; the log-in rate limit per client and two fixes to it |
+| Tests and delivery docs | 12-10 to 12-11 | 48 to 51 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection; the review of #32 |
 
 ## Usage log
 
@@ -575,20 +614,64 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member brought the class solution to compare against and decided, from it: one `when` per test, `given`s that only note the scene, errors created by the Testing API, and keeping the message check in the Fit level format.
 - **Lessons or limitations:** The `given`s only hold the details, and the `when` takes them all and builds the scene at once. This keeps the tests scalable, and the order of the `given`s no longer matters.
 
+### 49. Delivery docs: a summary of this file and the README's stack and tree (2026-12-11, César Sánchez)
+
+- **Task:** Before the 2026-12-14 delivery, give this file the structure the game repository's log gained from the teacher's example repositories, and update the README.
+- **Branch / PR:** `docs/delivery-docs-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Both in the backend and game repo [...] Make a proposal first." The member chose the backend part from the proposal: the summary sections here, and the README's stack and tree.
+- **Result:**
+  - **This file:** an at-a-glance summary, the six prompts that worked best (§7.3), an index of the log by phase and the 6 mistakes counted by kind; the AI-assisted share measured again on `develop`.
+  - **README:** the Description gains the tech stack and a project tree, and its status line says Hexa Sort is out of scope since 2026-12-08 instead of waiting for a format; the AI section gives the share with its date. The Design Patterns section already opened with a summary table, so it did not change.
+- **Verification:** The share was counted from git with the method in [AI-assisted share](#ai-assisted-share-of-the-code). Each prompt was copied from its entry; each package and version in the stack from `package.json`; Sort's status from `registered-variants.ts` and `PendingLevelContentPolicy`; each folder in the tree from `git ls-tree`.
+- **Team changes:** The member held this work while the teammate changed the tests (entry 48), then asked to resume it once that pull request was merged.
+- **Lessons or limitations:** (draft) A summary with counts goes stale with every new entry, so it carries its date and is measured again before each delivery.
+
+### 50. The team reflection (2026-12-11, César Reyes)
+
+- **Task:** Write the team reflection (§7.2), still a placeholder before the 2026-12-14 delivery.
+- **Branch / PR:** `docs/team-reflection-cesar-reyes`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "A short reflection adapted from the game's, with the backend's own numbers."
+- **Result:** Four short paragraphs (productivity, quality, learning, our take) that link to the game's reflection and take their examples from this log.
+- **Verification:** Every figure checked against the mistakes table and the at-a-glance summary; every entry cited read again.
+- **Team changes:** The member chose a short reflection adapted from the game's, with this log's own examples, approved the text, and confirmed the drafted prompt choice and kinds of mistakes.
+- **Lessons or limitations:** The process was the same in both repositories; only the numbers change, so the backend's reflection links to the game's and adds its own figures.
+
+### 51. The review of pull request 32: Hexa Sort no longer waits for a format (2026-12-11, César Sánchez)
+
+- **Task:** César Reyes's review of #32: two places still said Hexa Sort's level format would come, though the README's status line now says Sort is out of scope.
+- **Branch / PR:** `docs/delivery-docs-cesar-sanchez`, pull request 32
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Yes, do all the fixes and drop the drafts"
+- **Result:** The README's levels paragraph and the comment on `SORT` (`sort.variant.ts`) say Sort's content is accepted as sent because Sort is out of scope since 2026-12-08, not because a format is still to be agreed. Two more places said the same and changed with them: the README's Strategy row no longer calls `PendingLevelContentPolicy` a temporary placeholder, and that class's comment no longer says to replace it. No code changed.
+- **Verification:** format check, lint and the unit tests passed locally; a search finds no "agreed format", "until a Sort format" or "TEMPORARY" left about Sort.
+- **Team changes:** None; the changes are the reviewer's request, and Claude added the two places the review did not name.
+- **Lessons or limitations:** (draft) A decision changes every sentence written under the old plan; searching for the old plan's words finds the ones a review misses.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-Computed from git on 2026-11-27, at the tip of `test/save-and-restore-merge-and-fit` (commit `1389952`), without merge commits and without the generated Prisma client:
+Computed from git on 2026-12-11, at the tip of `develop` (commit `1cdc307`), without merge commits and without the generated Prisma client:
 
 | Measure | AI-assisted | Total | Share |
 |---|---|---|---|
-| Commits with a `Co-Authored-By: Claude` trailer | 64 | 65 | 98% |
-| Lines added under `src/` and `test/` by those commits | 10 255 | 10 255 | 100% |
+| Commits with a `Co-Authored-By: Claude` trailer | 113 | 114 | 99% |
+| Lines added under `src/` and `test/` by those commits | 14 116 | 14 116 | 100% |
+
+The commit without the trailer is the repository's initial commit. The first measure, on 2026-11-27 at commit `1389952`, gave 64 of 65 commits and 10 255 of 10 255 lines.
 
 To repeat it: `git rev-list --no-merges HEAD | wc -l` for the total, and `git log --no-merges --format=%B` searched for the trailer. "AI-assisted" means the AI wrote the first version; a member asked for it, reviewed it and approved each pull request, and the entries' **Team changes** fields record what the team changed. The figure says that the AI typed almost everything first. It does not say who decided: we chose the design and corrected the AI (the **Team changes** fields record it), but those corrections were also typed by the AI, so they count as AI lines. It also does not measure how much of the code we understand.
 
 ### Incorrect or suboptimal results
+
+The table below holds 6 rows, each a result the AI got wrong or could have done better. Claude sorted them into two kinds, and the team confirmed them; who caught each is read from the row's own wording.
+
+| Kind | Rows | Examples (entry) | Caught by |
+|---|---|---|---|
+| Claims not checked against the code or the result | 5 | A README step that fails (29); a class diagram blank below its middle, logged as checked (31); the API's address guessed from the service name (45) | Claude 3, the teammate's review 2 |
+| A wrong assumption about the deploy | 1 | `trust proxy = 1`, assuming one proxy in front of Render (43) | A smoke test on the deployed API |
 
 | Entry | What the AI produced | How the team detected it | Correction |
 |---|---|---|---|
@@ -601,4 +684,12 @@ To repeat it: `git rev-list --no-merges HEAD | wc -l` for the total, and `git lo
 
 ### Team reflection
 
-_To be written by the team before delivery: the effect of AI on productivity and code quality (§7.2)._
+The game's log has the [full reflection](https://github.com/grupo-13-dds/hexablock-game/blob/main/AI_USAGE.md#team-reflection), written by the same team. This one keeps its view and adds what the backend showed.
+
+**Productivity.** AI made us faster once the design came from us. The first domain came with Domain-Driven Design vocabulary we had not asked for, and had to be redesigned (entry 5). After that, the layers, the per-game variability and the test architecture were our decisions, and the AI planned each large task in plan mode and built it from the plan we approved. The slow parts were still the decisions themselves: the persistence tools (entry 21), the test architecture (entries 34 and 48) and the deploy (entries 42 to 44).
+
+**Quality.** Five of the 6 mistakes in this log are claims not checked against the code or the result: Claude caught three and the teammate's review the other two. The sixth, a wrong assumption about Render's proxies, only showed up in a smoke test on the deployed API, and the review of its fix found one more hole (entry 47). What held the quality was rule 3: a check counts only once it has run on disk, plus the review of every pull request.
+
+**Learning.** Because the team answers for every line (§7.1), AI mostly taught us by making us defend each choice, and its explanations taught us something only when we challenged them. The tests show it here: we rewrote them against the class solution (entry 48) until we could explain each `given` and `when`.
+
+**Our take.** AI works very well when it follows a design and rules of your own. Used for quick results, it hides mistakes and bad design under fancy names. We would keep designing before prompting and refusing claims nobody checked.

@@ -30,7 +30,30 @@ The REST API of HexaBlock Suite, a mobile app with hexagonal puzzle games built 
 
 The game client lives in its own repository: [grupo-13-dds/hexablock-game](https://github.com/grupo-13-dds/hexablock-game).
 
-Status: the four layers are built and wired. Every endpoint below works over PostgreSQL (Prisma), with JWT sessions, bcrypt password hashes, one error shape, three aspects and Swagger docs. Hexa Fit level content is checked in the client's format; Hexa Sort's waits for an agreed format.
+Status: the four layers are built and wired. Every endpoint below works over PostgreSQL (Prisma), with JWT sessions, bcrypt password hashes, one error shape, three aspects and Swagger docs. Hexa Fit level content is checked in the client's format. Hexa Sort is out of scope since 2026-12-08, as agreed with the teacher: the game client builds three games. Sort stays registered here, and its level content is kept as sent, unchecked (`PendingLevelContentPolicy`).
+
+### Tech stack and project structure
+
+TypeScript 6 on Node.js 26, with NestJS 12. PostgreSQL through Prisma 7 and its `pg` driver adapter; JWT sessions with `@nestjs/jwt`, password hashes with bcryptjs, the log-in rate limit with `@nestjs/throttler`, and the Swagger page with `@nestjs/swagger`. Tests run on Vitest, with supertest for HTTP; ESLint, Prettier, dependency-cruiser and commitlint (through a husky hook) check the code and the commits. A local database runs in Docker Compose; the public API runs on Render, with its database on Neon.
+
+```text
+hexablock-backend/
+├── src/
+│   ├── domain/              entities, values and rules; one folder per game in variants/
+│   ├── application/         use cases, the ports they declare, and the aspects
+│   ├── interface-adapters/  HTTP controllers and the Prisma repositories
+│   └── infrastructure/      database, JWT, hashing, Swagger, composition root
+├── test/
+│   ├── unit/                behavior tests; adapter tests one file per class
+│   ├── e2e/                 end-to-end tests over HTTP
+│   ├── db/                  repository tests against a real PostgreSQL
+│   ├── support/             Testing APIs and Object Mothers
+│   └── fakes/               hand-written test doubles
+├── prisma/                  schema and migrations
+├── docs/                    API examples and diagrams
+├── .claude/agents/          the verifier and extensibility-reviewer subagents
+└── Dockerfile, docker-compose.yml, render.yaml
+```
 
 ## Architecture
 
@@ -136,7 +159,7 @@ classDiagram
 | Hexa Fit (`fit`) | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs` (optional); overall (computed): `stars` summed, `levels` won | level: more stars, then a mark with time over one without, then less time; overall: more stars, then more levels |
 | Hexa Sort (`sort`) | `CompletedLevelsProgressModel` | per level: `completed` (always 1); overall (computed): `levels` completed | level: the first completion stays; overall: more levels |
 
-The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. A Fit level saved before this check with other content, such as `{}`, now fails when the levels are read: delete or fix its row directly in the local database (no server is deployed yet, so no real data is affected). Sort's content is still accepted as sent (`PendingLevelContentPolicy`), because the game client has no Sort levels and so no agreed format yet.
+The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. A Fit level saved before this check with other content, such as `{}`, now fails when the levels are read: delete or fix its row directly in the local database (no server is deployed yet, so no real data is affected). Sort's content is accepted as sent (`PendingLevelContentPolicy`): Hexa Sort is out of scope since 2026-12-08, so the game client has no Sort levels and there is no format to check.
 
 ### Use cases
 
@@ -191,7 +214,7 @@ The backend's patterns are behavioural and structural. Creational patterns are n
 | Pattern | Category | Where | Problem it solves | Test that proves it |
 |---|---|---|---|---|
 | Strategy | Behavioral | [`IProgressModel`](src/domain/progress/i-progress-model.ts): [`HighScoreProgressModel`](src/domain/progress/high-score-progress-model.ts), [`LevelStarsProgressModel`](src/domain/progress/level-stars-progress-model.ts), [`CompletedLevelsProgressModel`](src/domain/progress/completed-levels-progress-model.ts) | The four games keep progress differently (a high score, stars per level, completed levels). `Progress.absorb()` receives the game's model and never asks which game it is, so a new way of keeping progress is a new class, not an `if` | [`progress-models.spec.ts`](test/unit/domain/progress/progress-models.spec.ts); [`progress.use-cases.spec.ts`](test/unit/application/progress/progress.use-cases.spec.ts) syncs a made-up test game through the real use case |
-| Strategy | Behavioral | [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts): [`FitLevelContentPolicy`](src/domain/variants/fit/fit-level-content-policy.ts) | Each game with levels checks its own level format. `FitLevelContentPolicy` is the one real strategy today. [`PendingLevelContentPolicy`](src/domain/levels/pending-level-content-policy.ts), used by Sort, is a **temporary placeholder** that accepts any JSON object until a Sort format is agreed; it behaves like a Null Object, it is not a second real strategy | [`fit-level-content-policy.spec.ts`](test/unit/domain/variants/fit/fit-level-content-policy.spec.ts), [`level-content-policies.spec.ts`](test/unit/domain/levels/level-content-policies.spec.ts) |
+| Strategy | Behavioral | [`ILevelContentPolicy`](src/domain/levels/i-level-content-policy.ts): [`FitLevelContentPolicy`](src/domain/variants/fit/fit-level-content-policy.ts) | Each game with levels checks its own level format. `FitLevelContentPolicy` is the one real strategy today. [`PendingLevelContentPolicy`](src/domain/levels/pending-level-content-policy.ts), used by Sort, accepts any JSON object, because Sort is out of scope and has no level format; it behaves like a Null Object, it is not a second real strategy | [`fit-level-content-policy.spec.ts`](test/unit/domain/variants/fit/fit-level-content-policy.spec.ts), [`level-content-policies.spec.ts`](test/unit/domain/levels/level-content-policies.spec.ts) |
 | Decorator | Structural | [`LoggingUseCaseDecorator`](src/application/aspects/logging.use-case-decorator.ts), [`AuthorizationUseCaseDecorator`](src/application/aspects/authorization.use-case-decorator.ts), [`RetryOnConflictUseCaseDecorator`](src/application/aspects/retry-on-conflict.use-case-decorator.ts) over [`IUseCase<TInput, TOutput>`](src/application/shared/i-use-case.ts) | Logging, access checks and retries are needed around many use cases. Each aspect implements `IUseCase` and wraps another one, so it is added in the composition root without touching any use case (see [AOP](#aop)) | [`aspects.spec.ts`](test/unit/application/aspects/aspects.spec.ts), [`retry-on-conflict.spec.ts`](test/unit/application/aspects/retry-on-conflict.spec.ts) (including that logging outside the retry logs one success) |
 | Adapter | Structural | Target = a port; adaptee = a library. [`BcryptPasswordHasher`](src/infrastructure/security/bcrypt-password-hasher.ts) adapts `bcryptjs` to `IPasswordHasher`; [`JwtTokenService`](src/infrastructure/security/jwt-token-service.ts) adapts `@nestjs/jwt` to `ITokenService`; the four classes in [`src/interface-adapters/persistence`](src/interface-adapters/persistence) adapt the generated `PrismaClient` to `IPlayerRepository`, `IProgressRepository`, `ILevelRepository` and `ILeaderboardReader` | The use cases speak in domain terms (`Progress`, `PlayerId`); the libraries speak in rows, salts and claims. Each adapter translates one way of talking into the other, so a library can be replaced behind its port | [`security-adapters.spec.ts`](test/unit/infrastructure/security/security-adapters.spec.ts); the [`test/db/`](test/db/) suites run the Prisma adapters against PostgreSQL |
 | Repository *(architectural, Fowler / DDD; not GoF)* | — | The ports [`IPlayerRepository`](src/application/ports/i-player-repository.ts), [`IProgressRepository`](src/application/ports/i-progress-repository.ts), [`ILevelRepository`](src/application/ports/i-level-repository.ts) | The use cases load and save whole domain objects without knowing there is a database | [`in-memory-repositories.ts`](test/fakes/in-memory-repositories.ts) stands in for PostgreSQL in every use-case and end-to-end test, and the same use cases pass with both |
@@ -389,7 +412,7 @@ The PNGs are rendered with the Mermaid CLI: `npx -y @mermaid-js/mermaid-cli@12.0
 
 ## AI Usage Documentation
 
-The team used Claude Code (Anthropic) to write most of this repository's code, tests and documentation, with a member orchestrating every session and reviewing every pull request. Every AI-assisted change is logged in [AI_USAGE.md](AI_USAGE.md), with the tool, the prompt, the result, what the team changed and how it was verified; it also holds the AI-assisted share computed from git and the critical evaluation.
+The team used Claude Code (Anthropic) to write most of this repository's code, tests and documentation, with a member orchestrating every session and reviewing every pull request. Every AI-assisted change is logged in [AI_USAGE.md](AI_USAGE.md), with the tool, the prompt, the result, what the team changed and how it was verified; it also holds the AI-assisted share computed from git and the critical evaluation. As of 2026-12-11, 113 of the 114 commits on `develop` carry Claude's trailer (all but the repository's initial commit), and they added all 14,116 lines under `src/` and `test/`.
 
 ## Contributing
 
