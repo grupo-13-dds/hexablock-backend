@@ -71,15 +71,22 @@ export class KeepTheBestTestApi {
     return this;
   }
 
-  /** The same marks arrive one by one, in every possible order, each order to its own progress. */
+  /**
+   * The same marks arrive one by one, in every possible order. Each order goes to its own copy of
+   * the scene the `given...` calls describe.
+   */
   whenTheSameMarksArriveInEveryOrder(...marks: readonly SentMark[]): this {
-    this.outcomes = orders(marks).map((order) => {
-      const progress = this.started();
-      for (const mark of order) {
-        progress.absorb(this.stageMarks([mark]), this.model(), DAYS.tuesday);
-      }
-      return progress;
-    });
+    this.before = this.built().toSnapshot();
+    const outcomes = this.failure.attemptNow(() =>
+      orders(marks).map((order) => {
+        const progress = this.built();
+        for (const mark of order) {
+          progress.absorb(this.stageMarks([mark]), this.model(), DAYS.tuesday);
+        }
+        return progress;
+      }),
+    );
+    this.outcomes = outcomes ?? [this.built()];
     return this;
   }
 
@@ -173,13 +180,19 @@ export class KeepTheBestTestApi {
     return this;
   }
 
-  /** The progress the `given...` calls describe: the game started, then Monday's marks. */
+  /** The scene the request runs on, kept as the only outcome. */
   private scene(): Progress {
+    const progress = this.built();
+    this.outcomes = [progress];
+    return progress;
+  }
+
+  /** A new progress as the `given...` calls describe it: the game started, then Monday's marks. */
+  private built(): Progress {
     const progress = this.started();
     for (const marks of this.earlier) {
       progress.absorb(this.stageMarks(marks), this.model(), DAYS.monday);
     }
-    this.outcomes = [progress];
     return progress;
   }
 
