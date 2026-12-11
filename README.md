@@ -30,7 +30,30 @@ The REST API of HexaBlock Suite, a mobile app with hexagonal puzzle games built 
 
 The game client lives in its own repository: [grupo-13-dds/hexablock-game](https://github.com/grupo-13-dds/hexablock-game).
 
-Status: the four layers are built and wired. Every endpoint below works over PostgreSQL (Prisma), with JWT sessions, bcrypt password hashes, one error shape, three aspects and Swagger docs. Hexa Fit level content is checked in the client's format; Hexa Sort's waits for an agreed format.
+Status: the four layers are built and wired. Every endpoint below works over PostgreSQL (Prisma), with JWT sessions, bcrypt password hashes, one error shape, three aspects and Swagger docs. Hexa Fit level content is checked in the client's format. Hexa Sort is out of scope since 2026-12-08, as agreed with the teacher: the game client builds three games. Sort stays registered here, and its level content is kept as sent, unchecked (`PendingLevelContentPolicy`).
+
+### Tech stack and project structure
+
+TypeScript 6 on Node.js 26, with NestJS 12. PostgreSQL through Prisma 7 and its `pg` driver adapter; JWT sessions with `@nestjs/jwt`, password hashes with bcryptjs, the log-in rate limit with `@nestjs/throttler`, and the Swagger page with `@nestjs/swagger`. Tests run on Vitest, with supertest for HTTP; ESLint, Prettier, dependency-cruiser and commitlint (through a husky hook) check the code and the commits. A local database runs in Docker Compose; the public API runs on Render, with its database on Neon.
+
+```text
+hexablock-backend/
+├── src/
+│   ├── domain/              entities, values and rules; one folder per game in variants/
+│   ├── application/         use cases, the ports they declare, and the aspects
+│   ├── interface-adapters/  HTTP controllers and the Prisma repositories
+│   └── infrastructure/      database, JWT, hashing, Swagger, composition root
+├── test/
+│   ├── unit/                behavior tests; adapter tests one file per class
+│   ├── e2e/                 end-to-end tests over HTTP
+│   ├── db/                  repository tests against a real PostgreSQL
+│   ├── support/             Testing APIs and Object Mothers
+│   └── fakes/               hand-written test doubles
+├── prisma/                  schema and migrations
+├── docs/                    API examples and diagrams
+├── .claude/agents/          the verifier and extensibility-reviewer subagents
+└── Dockerfile, docker-compose.yml, render.yaml
+```
 
 ## Architecture
 
@@ -389,7 +412,7 @@ The PNGs are rendered with the Mermaid CLI: `npx -y @mermaid-js/mermaid-cli@12.0
 
 ## AI Usage Documentation
 
-The team used Claude Code (Anthropic) to write most of this repository's code, tests and documentation, with a member orchestrating every session and reviewing every pull request. Every AI-assisted change is logged in [AI_USAGE.md](AI_USAGE.md), with the tool, the prompt, the result, what the team changed and how it was verified; it also holds the AI-assisted share computed from git and the critical evaluation.
+The team used Claude Code (Anthropic) to write most of this repository's code, tests and documentation, with a member orchestrating every session and reviewing every pull request. Every AI-assisted change is logged in [AI_USAGE.md](AI_USAGE.md), with the tool, the prompt, the result, what the team changed and how it was verified; it also holds the AI-assisted share computed from git and the critical evaluation. As of 2026-12-11, 113 of the 114 commits on `develop` carry Claude's trailer (all but the repository's initial commit), and they added all 14,116 lines under `src/` and `test/`.
 
 ## Contributing
 

@@ -1,4 +1,5 @@
-// Conventional Commits (assignment §6.2). Scopes are not restricted until the team agrees on a list.
+// Conventional Commits (assignment §6.2). Scopes are free: there is no fixed list (README,
+// Contributing).
 export default {
   extends: ['@commitlint/config-conventional'],
 };
