@@ -12,7 +12,7 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 50 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 1 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 51 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 2 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on Opus 5.5, with the `verifier` subagent on Haiku 5.5 and the `extensibility-reviewer` on Sonnet 5.5; five tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the lines under `src/` and `test/`: 113 of the 114 commits on `develop` carry Claude's trailer (all but the initial commit), adding 14,116 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 6: five claims not checked against the code or the result, and one wrong assumption about the deploy. See [mistakes by kind](#incorrect-or-suboptimal-results) |
@@ -24,7 +24,7 @@ As of 2026-12-11:
 | Tool | Version or model | Role in our workflow | Used by |
 |---|---|---|---|
 | Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Comparing documentation formats and drafting this repository's documentation skeleton (entry 1), reviewed by the member | César Reyes |
-| Claude Code (Anthropic), main session | Opus 5.5 | Writing the code, tests and documentation of every layer from the member's requests, in plan mode for large tasks; running the checks; opening draft pull requests for review (most entries from 3 on) | César Reyes; César Sánchez (entry 49) |
+| Claude Code (Anthropic), main session | Opus 5.5 | Writing the code, tests and documentation of every layer from the member's requests, in plan mode for large tasks; running the checks; opening draft pull requests for review (most entries from 3 on) | César Reyes; César Sánchez (entries 49 and 51) |
 | Claude Code subagent `verifier` ([`.claude/agents/verifier.md`](.claude/agents/verifier.md)) | Haiku 5.5, high effort | Running format, lint, types, layer rules, tests and build, and reporting the real output before a task is called done (entry 20) | César Reyes |
 | Claude Code subagent `extensibility-reviewer` ([`.claude/agents/extensibility-reviewer.md`](.claude/agents/extensibility-reviewer.md)) | Sonnet 5.5, high effort | Reviewing a change against the layer rules and the per-game variability before a pull request | César Reyes |
 | Claude Code subagents for delegated work and the `llm-council` skill | Opus 5.5 | Carrying out a stacked pull request end to end in its own context, and a council of independent reviewers that judged which design patterns the backend should claim (entry 31) | César Reyes |
@@ -69,7 +69,7 @@ Rules:
 | Errors, level formats and the README | 11-26 to 11-30 | 26 to 32 | One error shape, Fit's level format checked as the client reads it, the diagrams and design sections, the review of #15 |
 | Test architecture | 12-01 to 12-03 | 33 to 41 | Testing APIs and Object Mothers for every behavior, one test app for the end-to-end tests, review fixes |
 | Deploy and rate limit | 12-03 to 12-10 | 42 to 47 | Vercel, then Render with Neon; the log-in rate limit per client and two fixes to it |
-| Tests and delivery docs | 12-10 to 12-11 | 48 to 50 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection |
+| Tests and delivery docs | 12-10 to 12-11 | 48 to 51 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection; the review of #32 |
 
 ## Usage log
 
@@ -637,6 +637,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Verification:** Every figure checked against the mistakes table and the at-a-glance summary; every entry cited read again.
 - **Team changes:** The member chose a short reflection adapted from the game's, with this log's own examples, approved the text, and confirmed the drafted prompt choice and kinds of mistakes.
 - **Lessons or limitations:** The process was the same in both repositories; only the numbers change, so the backend's reflection links to the game's and adds its own figures.
+
+### 51. The review of pull request 32: Hexa Sort no longer waits for a format (2026-12-11, César Sánchez)
+
+- **Task:** César Reyes's review of #32: two places still said Hexa Sort's level format would come, though the README's status line now says Sort is out of scope.
+- **Branch / PR:** `docs/delivery-docs-cesar-sanchez`, pull request 32
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Yes, do all the fixes and drop the drafts"
+- **Result:** The README's levels paragraph and the comment on `SORT` (`sort.variant.ts`) say Sort's content is accepted as sent because Sort is out of scope since 2026-12-08, not because a format is still to be agreed. Two more places said the same and changed with them: the README's Strategy row no longer calls `PendingLevelContentPolicy` a temporary placeholder, and that class's comment no longer says to replace it. No code changed.
+- **Verification:** format check, lint and the unit tests passed locally; a search finds no "agreed format", "until a Sort format" or "TEMPORARY" left about Sort.
+- **Team changes:** None; the changes are the reviewer's request, and Claude added the two places the review did not name.
+- **Lessons or limitations:** (draft) A decision changes every sentence written under the old plan; searching for the old plan's words finds the ones a review misses.
 
 ## Critical evaluation
 
