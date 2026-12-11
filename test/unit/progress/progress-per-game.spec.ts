@@ -125,22 +125,33 @@ describe('Defining a progress model', () => {
     api.thenItFailsWith(InvalidProgressModelError);
   });
 
-  it('should_fail_when_a_level_stars_model_is_inconsistent', () => {
+  it('should_fail_when_a_level_stars_model_has_no_stars', () => {
     const api = new KeepTheBestTestApi();
 
     api.whenALevelStarsModelIsDefinedAs({
       levelMetrics: [{ metric: 'elapsedMs', min: 0 }],
       levelRanking: [{ metric: 'elapsedMs', wins: 'less' }],
     });
+
     api.thenItFailsWith(InvalidProgressModelError);
+  });
+
+  it('should_fail_when_a_level_stars_ranking_uses_a_metric_outside_the_schema', () => {
+    const api = new KeepTheBestTestApi();
 
     api.whenALevelStarsModelIsDefinedAs({ levelRanking: [{ metric: 'score', wins: 'more' }] });
+
     api.thenItFailsWith(InvalidProgressModelError);
+  });
+
+  it('should_fail_when_the_overall_ranking_uses_a_metric_other_than_stars_or_levels', () => {
+    const api = new KeepTheBestTestApi();
 
     api.whenALevelStarsModelIsDefinedAs({
       levelRanking: [{ metric: 'stars', wins: 'more' }],
       overallRanking: [{ metric: 'elapsedMs', wins: 'less' }],
     });
+
     api.thenItFailsWith(InvalidProgressModelError);
   });
 });

@@ -84,13 +84,19 @@ describe('Finding a game', () => {
     api.thenItFailsWith(InvalidGameVariantError);
   });
 
-  it('should_reject_variant_when_its_display_name_is_empty', () => {
+  it('should_reject_a_game_without_levels_when_its_display_name_is_empty', () => {
     const api = new GameCatalogTestApi();
 
     api.whenATestGameIsDefinedAs({ name: ' ' });
+
     api.thenItFailsWith(InvalidGameVariantError);
+  });
+
+  it('should_reject_a_game_with_levels_when_its_display_name_is_empty', () => {
+    const api = new GameCatalogTestApi();
 
     api.whenATestGameIsDefinedAs({ name: ' ', withLevels: true });
+
     api.thenItFailsWith(InvalidGameVariantError);
   });
 });
@@ -122,11 +128,16 @@ describe('Defining a game', () => {
     api.thenItFailsWith(InvalidMetricSchemaError);
   });
 
-  it('should_reject_the_game_when_its_ranking_has_no_criteria_or_repeats_a_metric', () => {
+  it('should_reject_the_game_when_its_ranking_has_no_criteria', () => {
     const api = new GameCatalogTestApi();
 
     api.whenATestGameIsDefinedAs({ ranking: [] });
+
     api.thenItFailsWith(InvalidRankingError);
+  });
+
+  it('should_reject_the_game_when_its_ranking_repeats_a_metric', () => {
+    const api = new GameCatalogTestApi();
 
     api.whenATestGameIsDefinedAs({
       ranking: [
@@ -134,6 +145,7 @@ describe('Defining a game', () => {
         { metric: 'moves', wins: 'more' },
       ],
     });
+
     api.thenItFailsWith(InvalidRankingError);
   });
 

@@ -10,11 +10,12 @@ import { Failure } from './failure.js';
 
 /**
  * Testing API for the format of a level's content: how the content an admin sends is read and
- * checked. By default, the format of Hexa Fit. `when...` keeps the content read or the error,
- * `then...` checks them. Every method returns `this`.
+ * checked. By default, the format of Hexa Fit. `given...` only notes the scene; `when...` reads the
+ * content and keeps it or the error; `then...` checks them. Every method returns `this`.
  */
 export class LevelFormatTestApi {
   private policy: ILevelContentPolicy = new FitLevelContentPolicy();
+  private earlier: JsonObject | null = null;
   private content: ILevelContent | null = null;
   private readonly failure = new Failure();
 
@@ -24,8 +25,9 @@ export class LevelFormatTestApi {
     return this;
   }
 
+  /** This content was read before the request. */
   givenTheContentWasRead(json: JsonObject): this {
-    this.content = this.policy.parse(json);
+    this.earlier = json;
     return this;
   }
 
@@ -36,6 +38,7 @@ export class LevelFormatTestApi {
 
   /** Someone changes the JSON the content gave them. */
   whenTheReturnedJsonIsModified(): this {
+    if (this.earlier !== null) this.content = this.policy.parse(this.earlier);
     Object.assign(this.read().toJson(), { figure: 'tampered' });
     return this;
   }

@@ -17,9 +17,10 @@ You are the verifier of the HexaBlock backend. You do not edit files.
 5. Check that the names of new tests follow `should_[expected]_when_[condition]`.
 6. Check the new or changed tests against the "Tests" section of `AGENTS.md`. In the behavior
    folders of `test/unit/` (every folder but `interface-adapters/` and `infrastructure/`), report
-   FAIL when an `it` calls `expect`, builds anything with `new` but its Testing API or an error,
-   calls a domain factory (such as `Progress.start` or `LevelDefinition.create`) or sets up a fake.
-   `npm run lint` catches `expect` and `new`; check the factories and fakes yourself. Elsewhere,
+   FAIL when an `it` calls `expect`, builds anything with `new` but its Testing API, calls a
+   domain factory (such as `Progress.start` or `LevelDefinition.create`), sets up a fake, or has
+   more or fewer than one `when...`.
+   `npm run lint` catches `expect` and `new`; check the factories, fakes and `when...` yourself. Elsewhere,
    report WARN when a test builds a domain object field by field instead of using a Mother.
 
 Answer briefly: one verdict line (PASS or FAIL), then the evidence, then any WARN lines.

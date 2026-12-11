@@ -3,7 +3,11 @@ import { expect } from 'vitest';
 import type { IProgressModel } from '../../src/domain/progress/i-progress-model.js';
 import { Mark } from '../../src/domain/progress/mark.js';
 import type { MetricValues } from '../../src/domain/progress/metric-name.js';
-import { Progress, type StageMark } from '../../src/domain/progress/progress.js';
+import {
+  Progress,
+  type ProgressSnapshot,
+  type StageMark,
+} from '../../src/domain/progress/progress.js';
 import { Stage } from '../../src/domain/progress/stage.js';
 import { GameId } from '../../src/domain/shared/game-id.js';
 import { ActorMother } from './actor-mother.js';
@@ -30,50 +34,60 @@ export interface RestoredProgress {
 /**
  * Testing API for how a player's progress keeps the best mark per stage (`Progress` and the
  * progress model of each game). It is the only place that knows how a progress is started,
- * restored and fed marks: the tests talk about games, levels and marks. `given...` and `when...`
- * return `this`; `when...` keeps the answer or the error, `then...` checks them.
+ * restored and fed marks: the tests talk about games, levels and marks. `given...` only notes the
+ * scene, so the order of the `given...` calls does not matter; `when...` builds it, runs one request
+ * and keeps the answer or the error; `then...` checks them. Every method returns `this`.
  */
 export class KeepTheBestTestApi {
   private readonly catalog = GameCatalogMother.registered();
   private gameId = 'fit';
-  private progress = this.started();
-  private before = this.progress.toSnapshot();
+  private earlier: (readonly SentMark[])[] = [];
+  /** The progresses the request left: one, or one per order in which the marks arrived. */
+  private outcomes: readonly Progress[] = [];
+  private before: ProgressSnapshot | null = null;
   private improved: readonly Stage[] | null = null;
   private restored: Progress | null = null;
   private readonly failure = new Failure();
 
-  /** One of the registered games, by its id. */
+  /** One of the registered games, by its id. Defaults to 'fit'. */
   givenTheGame(gameId: string): this {
     this.gameId = gameId;
-    this.progress = this.started();
     return this;
   }
 
   /** The player made these marks on Monday, sent together. */
   givenThePlayerFinished(...marks: readonly SentMark[]): this {
-    this.progress.absorb(this.stageMarks(marks), this.model(), DAYS.monday);
+    this.earlier.push(marks);
     return this;
   }
 
   /** The player sends these marks on Tuesday, together. */
   whenThePlayerFinishes(...marks: readonly SentMark[]): this {
-    this.before = this.progress.toSnapshot();
+    const progress = this.scene();
+    this.before = progress.toSnapshot();
     this.improved = this.failure.attemptNow(() =>
-      this.progress.absorb(this.stageMarks(marks), this.model(), DAYS.tuesday),
+      progress.absorb(this.stageMarks(marks), this.model(), DAYS.tuesday),
     );
     return this;
   }
 
-  /** The player sends these marks one by one, in this order. */
-  whenThePlayerFinishesOneByOne(...marks: readonly SentMark[]): this {
-    for (const mark of marks) this.whenThePlayerFinishes(mark);
+  /** The same marks arrive one by one, in every possible order, each order to its own progress. */
+  whenTheSameMarksArriveInEveryOrder(...marks: readonly SentMark[]): this {
+    this.outcomes = orders(marks).map((order) => {
+      const progress = this.started();
+      for (const mark of order) {
+        progress.absorb(this.stageMarks([mark]), this.model(), DAYS.tuesday);
+      }
+      return progress;
+    });
     return this;
   }
 
   /** The progress is saved and read back; `changes` alters the saved copy first. */
   whenTheProgressIsSavedAndRestored(changes: { readonly version?: number } = {}): this {
+    const progress = this.scene();
     this.restored = this.failure.attemptNow(() =>
-      Progress.restore({ ...this.progress.toSnapshot(), ...changes }),
+      Progress.restore({ ...progress.toSnapshot(), ...changes }),
     );
     return this;
   }
@@ -81,11 +95,7 @@ export class KeepTheBestTestApi {
   /** A saved progress of this game is read back, as `saved` describes it. */
   whenASavedProgressIsRestored(saved: RestoredProgress): this {
     this.restored = this.failure.attemptNow(() =>
-      ProgressMother.withBests(
-        this.gameId,
-        saved.bests ?? [],
-        saved.version ?? this.progress.toSnapshot().version,
-      ),
+      ProgressMother.withBests(this.gameId, saved.bests ?? [], saved.version ?? 0),
     );
     return this;
   }
@@ -102,20 +112,23 @@ export class KeepTheBestTestApi {
     return this;
   }
 
-  /** The best of one stage; `levelId` is `null` for the overall stage. */
+  /** The best of one stage, in every progress the request left; `null` is the overall stage. */
   thenTheBestIs(levelId: string | null, metrics: MetricValues): this {
-    expect(this.bestAt(levelId)?.mark.toValues(), `best of ${levelId ?? 'overall'}`).toEqual(
-      metrics,
-    );
+    for (const progress of this.outcomes) {
+      expect(
+        progress.bestAt(Stage.restore(levelId))?.mark.toValues(),
+        `best of ${levelId ?? 'overall'}`,
+      ).toEqual(metrics);
+    }
     return this;
   }
 
   thenTheBestWasAchievedOn(levelId: string | null, day: Day): this {
-    expect(this.bestAt(levelId)?.achievedAt()).toEqual(DAYS[day]);
+    expect(this.progress().bestAt(Stage.restore(levelId))?.achievedAt()).toEqual(DAYS[day]);
     return this;
   }
 
-  /** The stages the last request improved, in order; `null` is the overall stage. */
+  /** The stages the request improved, in order; `null` is the overall stage. */
   thenTheImprovedStagesAre(...levelIds: readonly (string | null)[]): this {
     expect(this.improved?.map((stage) => stage.toSnapshot())).toEqual(levelIds);
     return this;
@@ -132,15 +145,15 @@ export class KeepTheBestTestApi {
 
   /** The failed request left the progress as it was. */
   thenNothingChanged(): this {
-    expect(this.progress.toSnapshot()).toEqual(this.before);
+    expect(this.progress().toSnapshot()).toEqual(this.before);
     return this;
   }
 
   /** The restored progress has the same bests and is the same progress (same player and game). */
   thenTheRestoredProgressIsTheSame(): this {
     const restored = this.restoredProgress();
-    expect(restored.toSnapshot()).toEqual(this.progress.toSnapshot());
-    expect(restored.equals(this.progress)).toBe(true);
+    expect(restored.toSnapshot()).toEqual(this.progress().toSnapshot());
+    expect(restored.equals(this.progress())).toBe(true);
     return this;
   }
 
@@ -151,13 +164,23 @@ export class KeepTheBestTestApi {
   }
 
   thenTheVersionIs(version: number): this {
-    expect(this.progress.toSnapshot().version).toBe(version);
+    expect(this.progress().toSnapshot().version).toBe(version);
     return this;
   }
 
   thenTheRestoredVersionIs(version: number): this {
     expect(this.restoredProgress().toSnapshot().version).toBe(version);
     return this;
+  }
+
+  /** The progress the `given...` calls describe: the game started, then Monday's marks. */
+  private scene(): Progress {
+    const progress = this.started();
+    for (const marks of this.earlier) {
+      progress.absorb(this.stageMarks(marks), this.model(), DAYS.monday);
+    }
+    this.outcomes = [progress];
+    return progress;
   }
 
   private started(): Progress {
@@ -175,8 +198,10 @@ export class KeepTheBestTestApi {
     }));
   }
 
-  private bestAt(levelId: string | null): ReturnType<Progress['bestAt']> {
-    return this.progress.bestAt(Stage.restore(levelId));
+  private progress(): Progress {
+    const [progress] = this.outcomes;
+    if (progress === undefined) throw new Error('No request ran: call a when... first');
+    return progress;
   }
 
   private restoredProgress(): Progress {
@@ -185,4 +210,12 @@ export class KeepTheBestTestApi {
     }
     return this.restored;
   }
+}
+
+/** Every order of `items`. */
+function orders<TItem>(items: readonly TItem[]): (readonly TItem[])[] {
+  if (items.length <= 1) return [items];
+  return items.flatMap((item, index) =>
+    orders([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]),
+  );
 }

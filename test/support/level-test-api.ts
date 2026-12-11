@@ -30,16 +30,20 @@ const DAYS = {
 
 /**
  * Testing API for what makes a level valid (`LevelDefinition`): creating, revising and restoring a
- * Fit level. It is the only place that knows how a level and its draft are built. `when...` keeps
- * the level or the error, `then...` checks them. Every method returns `this`.
+ * Fit level. It is the only place that knows how a level and its draft are built. `given...` only
+ * notes the scene; `when...` builds it, runs one request and keeps the level, the answer or the
+ * error; `then...` checks them. Every method returns `this`.
  */
 export class LevelTestApi {
+  private saved: FitLevelValues = {};
   private level: LevelDefinition | null = null;
   private restored: LevelDefinition | null = null;
+  private changed: boolean | null = null;
   private readonly failure = new Failure();
 
+  /** A Fit level already saved on Monday, with these values. */
   givenALevel(values: FitLevelValues = {}): this {
-    this.level = LevelMother.fit(values.order ?? 1, values);
+    this.saved = values;
     return this;
   }
 
@@ -50,7 +54,7 @@ export class LevelTestApi {
 
   /** An admin saves the level again on Tuesday; what `values` leaves out stays as it was. */
   whenTheLevelIsRevisedWith(values: FitLevelValues & { readonly revision: number }): this {
-    const level = this.created();
+    const level = this.scene();
     const current = level.toSnapshot();
     this.failure.attemptNow(() => {
       const draft = LevelMother.fitDraft(values.order ?? current.order, {
@@ -66,15 +70,21 @@ export class LevelTestApi {
 
   /** Someone changes the copy of the level they were given. */
   whenACopyOfTheLevelIsModified(): this {
-    Object.assign(this.created().toSnapshot().content, { figure: 'tampered' });
+    Object.assign(this.scene().toSnapshot().content, { figure: 'tampered' });
     return this;
   }
 
   whenTheLevelIsSavedAndRestored(): this {
-    const snapshot = this.created().toSnapshot();
+    const snapshot = this.scene().toSnapshot();
     this.restored = this.failure.attemptNow(() =>
       LevelDefinition.restore(snapshot, new FitLevelContentPolicy()),
     );
+    return this;
+  }
+
+  /** Someone who saw the level at `revision` asks whether it changed since. */
+  whenAskedWhetherItChangedAfter(revision: number): this {
+    this.changed = this.scene().wasChangedAfter(revision);
     return this;
   }
 
@@ -92,19 +102,20 @@ export class LevelTestApi {
     return this;
   }
 
-  thenItCountsAsChangedAfter(revision: number): this {
-    expect(this.created().wasChangedAfter(revision)).toBe(true);
+  thenItChanged(): this {
+    expect(this.changed).toBe(true);
     return this;
   }
 
-  thenItDoesNotCountAsChangedAfter(revision: number): this {
-    expect(this.created().wasChangedAfter(revision)).toBe(false);
+  thenItDidNotChange(): this {
+    expect(this.changed).toBe(false);
     return this;
   }
 
   thenTheRestoredLevelIsTheSame(): this {
-    if (this.restored === null)
-      throw new Error(`Nothing was restored: ${this.failure.message ?? ''}`);
+    if (this.restored === null) {
+      throw new Error(`Nothing was restored: ${this.failure.message ?? 'it never ran'}`);
+    }
     expect(this.restored.toSnapshot()).toEqual(this.snapshot());
     return this;
   }
@@ -114,14 +125,16 @@ export class LevelTestApi {
     return this;
   }
 
-  private created(): LevelDefinition {
-    if (this.level === null) {
-      throw new Error(`There is no level: ${this.failure.message ?? 'none was created'}`);
-    }
+  /** The level the `given...` describes, built once. */
+  private scene(): LevelDefinition {
+    this.level ??= LevelMother.fit(this.saved.order ?? 1, this.saved);
     return this.level;
   }
 
   private snapshot(): LevelSnapshot {
-    return this.created().toSnapshot();
+    if (this.level === null) {
+      throw new Error(`There is no level: ${this.failure.message ?? 'none was created'}`);
+    }
+    return this.level.toSnapshot();
   }
 }

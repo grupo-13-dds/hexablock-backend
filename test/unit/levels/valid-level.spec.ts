@@ -28,13 +28,19 @@ describe('A valid level', () => {
     api.thenTheLevelIs({ title: 'Easier start', difficulty: 2, revision: 5, changedOn: 'tuesday' });
   });
 
-  it('should_reject_revision_when_draft_changes_the_id_or_the_order', () => {
+  it('should_reject_revision_when_draft_changes_the_id', () => {
     const api = new LevelTestApi().givenALevel({ revision: 1 });
 
     api.whenTheLevelIsRevisedWith({ levelId: 'fit-9', revision: 2 });
-    api.thenItFailsWith(InvalidLevelError);
+
+    api.thenItFailsWith(InvalidLevelError).thenTheLevelIs({ revision: 1 });
+  });
+
+  it('should_reject_revision_when_draft_changes_the_order', () => {
+    const api = new LevelTestApi().givenALevel({ revision: 1 });
 
     api.whenTheLevelIsRevisedWith({ order: 2, revision: 2 });
+
     api.thenItFailsWith(InvalidLevelError).thenTheLevelIs({ revision: 1 });
   });
 
@@ -58,7 +64,17 @@ describe('A valid level', () => {
   it('should_tell_it_changed_when_its_revision_is_newer', () => {
     const api = new LevelTestApi().givenALevel({ revision: 4 });
 
-    api.thenItCountsAsChangedAfter(3).thenItDoesNotCountAsChangedAfter(4);
+    api.whenAskedWhetherItChangedAfter(3);
+
+    api.thenItChanged();
+  });
+
+  it('should_tell_it_did_not_change_when_its_revision_is_the_same', () => {
+    const api = new LevelTestApi().givenALevel({ revision: 4 });
+
+    api.whenAskedWhetherItChangedAfter(4);
+
+    api.thenItDidNotChange();
   });
 
   it('should_keep_its_content_unchanged_when_a_snapshot_is_modified', () => {

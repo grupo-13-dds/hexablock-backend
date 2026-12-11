@@ -33,19 +33,15 @@ describe('Keeping the best progress', () => {
   });
 
   it('should_end_with_the_same_best_when_marks_arrive_in_any_order', () => {
-    const marks = [
+    const api = new KeepTheBestTestApi().givenTheGame('fit');
+
+    api.whenTheSameMarksArriveInEveryOrder(
       { levelId: 'level-1', metrics: { stars: 1, elapsedMs: 9000 } },
       { levelId: 'level-1', metrics: { stars: 3, elapsedMs: 50000 } },
       { levelId: 'level-1', metrics: { stars: 2, elapsedMs: 1000 } },
-    ];
-    const forward = new KeepTheBestTestApi().givenTheGame('fit');
-    const backward = new KeepTheBestTestApi().givenTheGame('fit');
+    );
 
-    forward.whenThePlayerFinishesOneByOne(...marks);
-    backward.whenThePlayerFinishesOneByOne(...[...marks].reverse());
-
-    forward.thenTheBestIs('level-1', { stars: 3, elapsedMs: 50000 });
-    backward.thenTheBestIs('level-1', { stars: 3, elapsedMs: 50000 });
+    api.thenTheBestIs('level-1', { stars: 3, elapsedMs: 50000 });
   });
 
   it('should_sum_stars_into_overall_when_level_marks_are_absorbed', () => {
@@ -72,15 +68,20 @@ describe('Keeping the best progress', () => {
     api.thenItFailsWith(InvalidMarkError).thenNothingChanged();
   });
 
-  it('should_reject_stage_when_the_model_does_not_keep_it', () => {
-    const lines = new KeepTheBestTestApi().givenTheGame('lines');
-    const fit = new KeepTheBestTestApi().givenTheGame('fit');
+  it('should_reject_a_level_mark_when_the_game_has_no_levels', () => {
+    const api = new KeepTheBestTestApi().givenTheGame('lines');
 
-    lines.whenThePlayerFinishes({ levelId: 'level-1', metrics: { score: 5 } });
-    fit.whenThePlayerFinishes({ metrics: { stars: 9, levels: 3 } });
+    api.whenThePlayerFinishes({ levelId: 'level-1', metrics: { score: 5 } });
 
-    lines.thenItFailsWith(StageNotSupportedError).thenNothingChanged();
-    fit.thenItFailsWith(StageNotSupportedError).thenNothingChanged();
+    api.thenItFailsWith(StageNotSupportedError).thenNothingChanged();
+  });
+
+  it('should_reject_an_overall_fit_mark_when_the_client_sends_it', () => {
+    const api = new KeepTheBestTestApi().givenTheGame('fit');
+
+    api.whenThePlayerFinishes({ metrics: { stars: 9, levels: 3 } });
+
+    api.thenItFailsWith(StageNotSupportedError).thenNothingChanged();
   });
 
   it('should_restore_equal_progress_when_built_from_its_own_snapshot', () => {

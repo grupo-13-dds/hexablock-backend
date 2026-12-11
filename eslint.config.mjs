@@ -35,9 +35,9 @@ const cleanTest = [
       'AGENTS.md "Tests": no `expect` in a test; check through a `then...` of its Testing API.',
   },
   {
-    selector: 'NewExpression:not([callee.name=/(TestApi|Error)$/])',
+    selector: 'NewExpression:not([callee.name=/TestApi$/])',
     message:
-      'AGENTS.md "Tests": a test builds only its Testing API and errors; objects come from a Mother or the API.',
+      'AGENTS.md "Tests": a test builds only its Testing API; objects come from a Mother or the API.',
   },
 ];
 
