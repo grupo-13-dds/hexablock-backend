@@ -27,6 +27,20 @@ const noUnknown = {
   message: 'AGENTS.md rule 5: no `unknown`; give the value a real type.',
 };
 
+// AGENTS.md "Tests": a test of a behavior says WHAT happens; its Testing API builds and checks.
+const cleanTest = [
+  {
+    selector: "CallExpression[callee.name='expect']",
+    message:
+      'AGENTS.md "Tests": no `expect` in a test; check through a `then...` of its Testing API.',
+  },
+  {
+    selector: 'NewExpression:not([callee.name=/TestApi$/])',
+    message:
+      'AGENTS.md "Tests": a test builds only its Testing API; objects come from a Mother or the API.',
+  },
+];
+
 export default tseslint.config(
   { ignores: ['dist/', 'coverage/', 'node_modules/', 'src/infrastructure/persistence/generated/'] },
   {
@@ -61,5 +75,13 @@ export default tseslint.config(
         { patterns: [{ regex: '^(?!\\.)', message: 'AGENTS.md rule 1: no libraries here.' }] },
       ],
     },
+  },
+  {
+    // Tests of a behavior: the domain, the use cases and the aspects. Adapter and infrastructure
+    // tests follow one class each (AGENTS.md, "Tests").
+    files: [
+      'test/unit/{application,aspects,games,identity,leaderboard,levels,progress}/**/*.spec.ts',
+    ],
+    rules: { 'no-restricted-syntax': ['error', ...cleanTest] },
   },
 );

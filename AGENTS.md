@@ -13,7 +13,8 @@ One folder per Clean Architecture layer. Subfolders inside each layer are **TBD*
 | `src/domain/` | Domain | Entities, the values they are made of, domain rules, in plain TypeScript | nothing |
 | `src/application/` | Application | Use cases and the ports they declare | domain |
 | `src/interface-adapters/` | Interface adapters | HTTP controllers, DTOs, mappers, presenters, and the repository implementations over the Prisma client (`persistence/`) | application, domain; `persistence/` also the generated Prisma client |
-| `src/infrastructure/` | Infrastructure | Database connection and generated Prisma client, JWT, password hashing, framework wiring, composition root (`app.module.ts`), entry point (`main.ts`) | everything inside || `test/unit/` | — | Unit tests, grouped by behavior: one file per use case or business rule (for example `sync-progress.spec.ts`), not one file per class. Older files that mirror `src/` move when a task touches them | — |
+| `src/infrastructure/` | Infrastructure | Database connection and generated Prisma client, JWT, password hashing, framework wiring, composition root (`app.module.ts`), entry point (`main.ts`) | everything inside |
+| `test/unit/` | — | Unit tests, grouped by behavior: one file per use case or business rule (for example `sync-progress.spec.ts`), not one file per class. Adapter and infrastructure tests keep one file per class (see "Tests") | — |
 | `test/e2e/` | — | End-to-end tests over HTTP (`*.e2e-spec.ts`) | — |
 | `test/db/` | — | Tests of the Prisma repositories against a real PostgreSQL (`*.db-spec.ts`) | — |
 | `prisma/` | — | Database schema and migrations; the client is generated into `src/infrastructure/persistence/generated/` (not in git) | — |
@@ -40,7 +41,7 @@ Node.js 26 (see `.nvmrc`), npm.
 | `npm run test:e2e` | End-to-end tests (Vitest + supertest) |
 | `npm run test:db` | Database tests against `DATABASE_URL`, migrated; not part of `npm test` |
 | `npm test` | Unit, then end-to-end |
-| `npm run test:cov` | Unit tests with coverage; fails below 80% in `src/domain` and `src/application` |
+| `npm run test:cov` | Unit tests with coverage of all `src/` (the generated client apart); fails below 80% in `src/domain` and `src/application` |
 | `npm run build` | Compile to `dist/` |
 
 CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, depcruise, unit tests with coverage, e2e tests, migrations plus database tests on a PostgreSQL service, and build on every pull request and on every push to `develop` and `main`; commitlint runs on pull requests. A commit hook (husky) runs commitlint locally.
@@ -67,7 +68,8 @@ Tests follow a three-level test architecture. Each level changes for one reason 
 
 ```text
 test (it)       says WHAT happens, in the words of the game: given…, when…, then…
-   │            no `new` of a use case and no fake set up inside the `it`
+   │            builds only its Testing API: no `new` of a use case or domain object,
+   │            no domain factory (`Progress.start`), no fake and no `expect` inside the `it`
    ▼
 Testing API     <Feature>TestApi: given…/when…/then… methods that return `this`;
    │            builds the subject under test with the fakes and checks the results
@@ -80,9 +82,12 @@ Object Mother   <Thing>Mother: builds valid domain objects (`PlayerMother.regist
 - Write the clean `it` first (its name and its given/when/then lines), then the Testing API it needs, then the production code.
 - For each use case: one happy path, then its edge and error cases. Each error case checks that nothing was saved or sent.
 - Test doubles are the hand-written fakes in `test/fakes/`. Do not add a mocking library without asking.
+- The three levels hold for domain rules too: a domain rule gets its own Testing API (`KeepTheBestTestApi`), with the real domain objects and no fakes. Inside the `it`, `new` is only for the Testing API: values are primitives or come from a Mother, and the Testing API creates even the errors a scene needs (`givenTheUseCaseFailsWith('conflict')`). Each `it` has one `when...`; its `given...` calls only note the scene, so their order does not matter, and the `when...` builds it. `npm run lint` refuses `expect` and any other `new` in the behavior folders of `test/unit/`.
 - Group tests by behavior, not by class: a file per use case or business rule. One test file per production class couples the tests to the structure of the code (structural coupling).
+- Exception: `test/unit/interface-adapters/` and `test/unit/infrastructure/` keep one file per class. Each adapter is one translation (HTTP, JSON, JWT, the clock), so its class is its behavior. These tests give up some resistance to refactoring; the end-to-end tests cover the whole flow. The lint rule above does not apply to them.
 - Testing APIs and Mothers live in `test/support/`. Unit and end-to-end tests may share them.
 - A Mother builds valid domain objects by default. A test may override the one part it wants invalid, to check the rule that refuses it (`GameCatalogMother.withTestPuzzle({ metrics: [] })`).
+- `thenItFailsWith` checks the type of the error, not its message, so rewording a message breaks no test. Trade-off: when one rule has many reasons under one error type (the Fit level format), the test also checks the message, to be sure each case fails for its own reason; it gives up some resistance to refactoring.
 - Names are `should_[expected]_when_[condition]`. Inside a test, Arrange–Act–Assert is the same as given–when–then.
 - The 80% coverage threshold is a floor, not a goal. Do not write a test only to raise coverage, and do not aim for 100%.
 - Existing tests that build the use case in a `setUp()` function move to a Testing API when a task touches them. No mass rewrite.
