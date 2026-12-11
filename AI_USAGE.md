@@ -660,14 +660,14 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** None; the member confirmed the lessons as written.
 - **Lessons or limitations:** A lesson Claude drafts is closed fastest when it is put to the member as a yes-or-no question beside its text.
 
-### 53. `AGENTS.md` describes the built layout instead of a design still to decide (2026-12-11, César Sánchez)
+### 53. A docs sweep: `AGENTS.md` describes the built layout, and the README links the regrouped tests (2026-12-11, César Sánchez)
 
 - **Task:** A sweep of both repositories' docs for leftovers found that `AGENTS.md` still said the backend design was being decided and marked the subfolders of each layer as TBD.
 - **Branch / PR:** `docs/stale-doc-sweep-cesar-sanchez`
 - **Tool:** Claude Code, `claude-opus-5-5`.
-- **Prompt:** "Update checklist and check for similar issues on docs. Are there any still?", then, asked whether to fill the TBD in or leave it to César Reyes, "Yes, and do it yourself. Then apk still has to wait"
-- **Result:** The status note says the design is built, points to the README's Architecture section, and keeps the rule that a new design decision is the team's. The TBD on the layer subfolders is replaced by the subfolders `src/` holds: one per feature, plus `shared/` and `variants/` in the domain, `ports/`, `aspects/` and `shared/` in the application, `http/` and `persistence/` in the interface adapters, and `persistence/`, `security/`, `system/`, `docs/` and `scripts/` in the infrastructure.
-- **Verification:** Documentation only. Each subfolder and what the file says it holds was checked against `git ls-tree` of `src/`; a search finds no TBD left in `AGENTS.md`.
+- **Prompt:** "Update checklist and check for similar issues on docs. Are there any still?", then, asked whether to fill the TBD in or leave it to César Reyes, "Yes, and do it yourself. Then apk still has to wait"; after a second sweep ("Do another sweep to check, both repos"), "Yeah" to fixing the README's links.
+- **Result:** The status note says the design is built, points to the README's Architecture section, and keeps the rule that a new design decision is the team's. The TBD on the layer subfolders is replaced by the subfolders `src/` holds: one per feature, plus `shared/` and `variants/` in the domain, `ports/`, `aspects/` and `shared/` in the application, `http/` and `persistence/` in the interface adapters, and `persistence/`, `security/`, `system/`, `docs/` and `scripts/` in the infrastructure. The second sweep found nine README links to unit test files that no longer exist, since the tests were regrouped into one file per behavior; they now point to `progress-per-game.spec.ts`, `sync-progress.spec.ts` (twice), `fit-level-format.spec.ts`, `logging.spec.ts`, `authorization.spec.ts`, `retry-on-conflict.spec.ts` and `keep-the-best.spec.ts`, each checked to hold the case the README says it proves.
+- **Verification:** Documentation only. Each subfolder and what the file says it holds was checked against `git ls-tree` of `src/`; a search finds no TBD left in `AGENTS.md`. A script that resolves every relative link and anchor in the Markdown files finds none broken after the change.
 - **Team changes:** The member chose to have Claude fill the TBD in rather than leave it to César Reyes.
 - **Lessons or limitations:** A file that tells agents to wait for a decision keeps saying so after the decision is made, until someone rereads it.
 
