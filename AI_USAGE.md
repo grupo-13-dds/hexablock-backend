@@ -12,7 +12,7 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 52 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 3 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 53 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 4 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on Opus 5.5, with the `verifier` subagent on Haiku 5.5 and the `extensibility-reviewer` on Sonnet 5.5; five tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the lines under `src/` and `test/`: 113 of the 114 commits on `develop` carry Claude's trailer (all but the initial commit), adding 14,116 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 6: five claims not checked against the code or the result, and one wrong assumption about the deploy. See [mistakes by kind](#incorrect-or-suboptimal-results) |
@@ -69,7 +69,7 @@ Rules:
 | Errors, level formats and the README | 11-26 to 11-30 | 26 to 32 | One error shape, Fit's level format checked as the client reads it, the diagrams and design sections, the review of #15 |
 | Test architecture | 12-01 to 12-03 | 33 to 41 | Testing APIs and Object Mothers for every behavior, one test app for the end-to-end tests, review fixes |
 | Deploy and rate limit | 12-03 to 12-10 | 42 to 47 | Vercel, then Render with Neon; the log-in rate limit per client and two fixes to it |
-| Tests and delivery docs | 12-10 to 12-11 | 48 to 52 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection; the review of #32 |
+| Tests and delivery docs | 12-10 to 12-11 | 48 to 53 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection; the review of #32 |
 
 ## Usage log
 
@@ -659,6 +659,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Verification:** Documentation only. A search finds no "(draft)" left in an earlier entry.
 - **Team changes:** None; the member confirmed the lessons as written.
 - **Lessons or limitations:** A lesson Claude drafts is closed fastest when it is put to the member as a yes-or-no question beside its text.
+
+### 53. `AGENTS.md` describes the built layout instead of a design still to decide (2026-12-11, César Sánchez)
+
+- **Task:** A sweep of both repositories' docs for leftovers found that `AGENTS.md` still said the backend design was being decided and marked the subfolders of each layer as TBD.
+- **Branch / PR:** `docs/stale-doc-sweep-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Update checklist and check for similar issues on docs. Are there any still?", then, asked whether to fill the TBD in or leave it to César Reyes, "Yes, and do it yourself. Then apk still has to wait"
+- **Result:** The status note says the design is built, points to the README's Architecture section, and keeps the rule that a new design decision is the team's. The TBD on the layer subfolders is replaced by the subfolders `src/` holds: one per feature, plus `shared/` and `variants/` in the domain, `ports/`, `aspects/` and `shared/` in the application, `http/` and `persistence/` in the interface adapters, and `persistence/`, `security/`, `system/`, `docs/` and `scripts/` in the infrastructure.
+- **Verification:** Documentation only. Each subfolder and what the file says it holds was checked against `git ls-tree` of `src/`; a search finds no TBD left in `AGENTS.md`.
+- **Team changes:** The member chose to have Claude fill the TBD in rather than leave it to César Reyes.
+- **Lessons or limitations:** A file that tells agents to wait for a decision keeps saying so after the decision is made, until someone rereads it.
 
 ## Critical evaluation
 

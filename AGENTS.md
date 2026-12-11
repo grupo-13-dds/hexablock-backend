@@ -2,11 +2,16 @@
 
 REST API for HexaBlock Suite: users with JWT, progress per `gameId`, leaderboard, editable levels, and Swagger docs. Built with NestJS (TypeScript) in Clean Architecture layers. The game client (Flutter) lives in a separate repository, `grupo-13-dds/hexablock-game`, with its own domain and its own `AGENTS.md`.
 
-> Status: the backend design is still being decided by the team. Sections marked **TBD** wait for those decisions. Do not fill them in on your own: ask.
+> Status: the design is built; the README's Architecture section and its diagrams describe it. A new design decision is still the team's to make: ask before making one.
 
 ## Repository map
 
-One folder per Clean Architecture layer. Subfolders inside each layer are **TBD** (decided with the design), except `src/interface-adapters/persistence/`, which holds the repository implementations.
+One folder per Clean Architecture layer. Inside a layer, each feature has its own subfolder (`identity`, `progress`, `levels`, and `leaderboard` outside the domain), next to these:
+
+- `src/domain/`: `shared/` (the ids and the domain error) and `variants/` (one folder per game).
+- `src/application/`: `ports/`, `aspects/` (the decorators over `IUseCase`) and `shared/` (`IUseCase`, the actor and the application error).
+- `src/interface-adapters/`: `http/` (guards, the error filter, request helpers) and `persistence/` (the repository implementations).
+- `src/infrastructure/`: `persistence/` (the database connection and the Prisma client), `security/` (password hashing, JWT), `system/` (clock, ids, logger), `docs/` (Swagger) and `scripts/` (the scripts that make an account admin).
 
 | Folder | Layer | Holds | May depend on |
 |---|---|---|---|
