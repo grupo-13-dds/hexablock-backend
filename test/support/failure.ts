@@ -18,8 +18,18 @@ export class Failure {
       return await request();
     } catch (error) {
       if (!(error instanceof Error)) throw error;
-      this.error = error;
-      return null;
+      return this.keep(error);
+    }
+  }
+
+  /** The same as `attempt`, for a request that answers at once, such as a call to the domain. */
+  attemptNow<TAnswer>(request: () => TAnswer): TAnswer | null {
+    this.error = null;
+    try {
+      return request();
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      return this.keep(error);
     }
   }
 
@@ -28,12 +38,19 @@ export class Failure {
     return this.error?.message;
   }
 
-  expectToBeA(errorType: ErrorType): void {
+  /** The kept error is an `errorType`, and, when `message` is given, has that very message. */
+  expectToBeA(errorType: ErrorType, message?: string): void {
     expect(this.error).toBeInstanceOf(errorType);
+    if (message !== undefined) expect(this.error?.message).toBe(message);
   }
 
   /** The very error that was thrown, not a copy. */
   expectToBe(error: Error): void {
     expect(this.error).toBe(error);
+  }
+
+  private keep(error: Error): null {
+    this.error = error;
+    return null;
   }
 }
