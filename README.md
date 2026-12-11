@@ -415,7 +415,7 @@ The PNGs are rendered with the Mermaid CLI: `npx -y @mermaid-js/mermaid-cli@12.0
 
 ## AI Usage Documentation
 
-The team used Claude Code (Anthropic) to write most of this repository's code, tests and documentation, with a member orchestrating every session and reviewing every pull request. Every AI-assisted change is logged in [AI_USAGE.md](AI_USAGE.md), with the tool, the prompt, the result, what the team changed and how it was verified; it also holds the AI-assisted share computed from git and the critical evaluation. As of 2026-12-11, 113 of the 114 commits on `develop` carry Claude's trailer (all but the repository's initial commit), and they added all 14,116 lines under `src/` and `test/`.
+The team used Claude Code (Anthropic) to write most of this repository's code, tests and documentation, with a member orchestrating every session and reviewing every pull request. Every AI-assisted change is logged in [AI_USAGE.md](AI_USAGE.md), with the tool, the prompt, the result, what the team changed and how it was verified; it also holds the AI-assisted share computed from git and the critical evaluation. As of 2026-12-11, 123 of the 124 commits on `develop` carry Claude's trailer (all but the repository's initial commit), and they added all 14,121 lines under `src/` and `test/`.
 
 ## Contributing
 

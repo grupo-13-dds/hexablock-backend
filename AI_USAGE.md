@@ -12,10 +12,10 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 54 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 5 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 55 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 6 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on Opus 5.5, with the `verifier` subagent on Haiku 5.5 and the `extensibility-reviewer` on Sonnet 5.5; five tools in all, in [Tools](#tools) |
-| AI-assisted share | 100 % of the lines under `src/` and `test/`: 113 of the 114 commits on `develop` carry Claude's trailer (all but the initial commit), adding 14,116 lines; [how it is measured](#ai-assisted-share-of-the-code) |
-| AI mistakes logged | 7: six claims not checked against the code or the result, and one wrong assumption about the deploy. See [mistakes by kind](#incorrect-or-suboptimal-results) |
+| AI-assisted share | 100 % of the lines under `src/` and `test/`: 123 of the 124 commits on `develop` carry Claude's trailer (all but the initial commit), adding 14,121 lines; [how it is measured](#ai-assisted-share-of-the-code) |
+| AI mistakes logged | 8: seven claims not checked against the code or the result, and one wrong assumption about the deploy. See [mistakes by kind](#incorrect-or-suboptimal-results) |
 | Prompts that worked best | Six, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
 | Team reflection | [Written by the team](#team-reflection) on 2026-12-11: faster once the design came from us, and quality held by checks run on disk and reviews |
 
@@ -69,7 +69,7 @@ Rules:
 | Errors, level formats and the README | 11-26 to 11-30 | 26 to 32 | One error shape, Fit's level format checked as the client reads it, the diagrams and design sections, the review of #15 |
 | Test architecture | 12-01 to 12-03 | 33 to 41 | Testing APIs and Object Mothers for every behavior, one test app for the end-to-end tests, review fixes |
 | Deploy and rate limit | 12-03 to 12-10 | 42 to 47 | Vercel, then Render with Neon; the log-in rate limit per client and two fixes to it |
-| Tests and delivery docs | 12-10 to 12-11 | 48 to 54 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection; the review of #32 |
+| Tests and delivery docs | 12-10 to 12-11 | 48 to 55 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection; the reviews of #32 and #34 |
 
 ## Usage log
 
@@ -680,18 +680,29 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Result:** The audit found no layer violation and no `any`, `unknown` or cast in the backend. The README no longer says no server is deployed; says that a release build of the game calls the deployed API by default and a debug build `localhost`; describes CI as it runs (on pull requests and on pushes to `develop` and `main`, with the migrations and the database tests) and the `develop`-to-`main` flow; and records why `GetLeaderboardUseCase` sorts in memory and what it costs.
 - **Verification:** The CI and branch claims were read against `.github/workflows/ci.yml`, the game's default address against its `main.dart`, the leaderboard's against `GetLeaderboardUseCase`. The unit tests (30 files, 295 tests) and end-to-end tests (9 files, 72 tests) passed locally after `npm run db:generate`.
 - **Team changes:** None to this repository's wording; César Reyes is told of the changes on the pull request.
-- **Lessons or limitations:** (draft) A sentence true before the deploy ("no server is deployed yet") outlives it unless the deploy's own change rereads the README.
+- **Lessons or limitations:** A sentence true before the deploy ("no server is deployed yet") outlives it unless the deploy's own change rereads the README.
+
+### 55. The review of pull request 34: the log's counts and the domain diagram brought up to date (2026-12-11, César Sánchez)
+
+- **Task:** Apply César Reyes's notes on pull request 34 and check whether every diagram of both repositories is still true to the code.
+- **Branch / PR:** `docs/review-notes-cesar-sanchez`, merged into `develop`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Check PRs for comments and requests, both game and backend", then "What are the things to fix? Enumerate them", then "Apply the fixes and check each diagram and if it remains true".
+- **Result:** In the mistakes by kind, the "Claims not checked" row credits Claude with 4 and the summary and the Quality paragraph count them again; entry 54's lesson loses its "(draft)" mark; the AI-assisted share is measured again at `42e4b79`: 123 of 124 commits and 14,121 lines, here and in the README. Of the five diagrams and the README's two, only the domain class diagram was out of date: `PendingLevelContentPolicy` was still labeled a temporary placeholder, and is now `<<Null Object · Sort, out of scope>>`, as the README's Strategy row describes it.
+- **Verification:** Documentation only. A script compared every class, member and type parameter the diagrams draw with the declarations under `src/`; its two flags were its own parsing mistakes, read by hand. The use cases' constructors were read against the application diagram's arrows. The share was measured with the method this file describes, which gives back the old figure (14,116 lines) at the old commit `1cdc307`. The domain diagram's PNG was rendered again and opened whole.
+- **Team changes:** None to the wording; the member chose the branch name.
+- **Lessons or limitations:** (draft) A wording fix has to search the diagrams too: entry 51 changed the README and the code comment about Sort's policy, and the diagram kept the old label.
 
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-Computed from git on 2026-12-11, at the tip of `develop` (commit `1cdc307`), without merge commits and without the generated Prisma client:
+Computed from git on 2026-12-11, at the tip of `develop` (commit `42e4b79`), without merge commits and without the generated Prisma client:
 
 | Measure | AI-assisted | Total | Share |
 |---|---|---|---|
-| Commits with a `Co-Authored-By: Claude` trailer | 113 | 114 | 99% |
-| Lines added under `src/` and `test/` by those commits | 14 116 | 14 116 | 100% |
+| Commits with a `Co-Authored-By: Claude` trailer | 123 | 124 | 99% |
+| Lines added under `src/` and `test/` by those commits | 14 121 | 14 121 | 100% |
 
 The commit without the trailer is the repository's initial commit. The first measure, on 2026-11-27 at commit `1389952`, gave 64 of 65 commits and 10 255 of 10 255 lines.
 
@@ -699,11 +710,11 @@ To repeat it: `git rev-list --no-merges HEAD | wc -l` for the total, and `git lo
 
 ### Incorrect or suboptimal results
 
-The table below holds 7 rows, each a result the AI got wrong or could have done better. Claude sorted them into two kinds, and the team confirmed them; who caught each is read from the row's own wording.
+The table below holds 8 rows, each a result the AI got wrong or could have done better. Claude sorted them into two kinds, and the team confirmed them; who caught each is read from the row's own wording.
 
 | Kind | Rows | Examples (entry) | Caught by |
 |---|---|---|---|
-| Claims not checked against the code or the result | 6 | A README step that fails (29); a class diagram blank below its middle, logged as checked (31); the API's address guessed from the service name (45) | Claude 3, the teammate's review 2 |
+| Claims not checked against the code or the result | 7 | A README step that fails (29); a class diagram blank below its middle, logged as checked (31); the API's address guessed from the service name (45) | Claude 5, the teammate's review 2 |
 | A wrong assumption about the deploy | 1 | `trust proxy = 1`, assuming one proxy in front of Render (43) | A smoke test on the deployed API |
 
 | Entry | What the AI produced | How the team detected it | Correction |
@@ -715,6 +726,7 @@ The table below holds 7 rows, each a result the AI got wrong or could have done 
 | 43 | `trust proxy = 1` for the rate limit, assuming one proxy in front of Render; it counted a proxy's IP | The smoke test on the deployed API: 30 log-ins mixed 401 and 429 | Counted by Cloudflare's `CF-Connecting-IP` header (entry 44) |
 | 45 | The API's address guessed from the service name, `hexablock-api.onrender.com`, which is another project's | The AI, when that service's login asked for a username instead of an email | The real address, with its `-pro5` suffix, checked and written in the README |
 | 54 | README claims left stale after the deploy: "no server is deployed yet", a game that calls `localhost` unless its build names the API, and a CI line without the push runs, the migrations or the database tests | Claude's audit of both repositories at César Sánchez's request | Rewritten against `ci.yml` and the game's `main.dart` (entry 54) |
+| 51 | The Sort wording fixed in the README and the code comment, but the domain class diagram still labeling `PendingLevelContentPolicy` a temporary placeholder | Claude, checking every diagram at César Sánchez's request (entry 55) | Relabeled as the Null Object for Sort, out of scope (entry 55) |
 
 ### Team reflection
 
@@ -722,7 +734,7 @@ The game's log has the [full reflection](https://github.com/grupo-13-dds/hexablo
 
 **Productivity.** AI made us faster once the design came from us. The first domain came with Domain-Driven Design vocabulary we had not asked for, and had to be redesigned (entry 5). After that, the layers, the per-game variability and the test architecture were our decisions, and the AI planned each large task in plan mode and built it from the plan we approved. The slow parts were still the decisions themselves: the persistence tools (entry 21), the test architecture (entries 34 and 48) and the deploy (entries 42 to 44).
 
-**Quality.** Five of the 6 mistakes in this log are claims not checked against the code or the result: Claude caught three and the teammate's review the other two. The sixth, a wrong assumption about Render's proxies, only showed up in a smoke test on the deployed API, and the review of its fix found one more hole (entry 47). What held the quality was rule 3: a check counts only once it has run on disk, plus the review of every pull request.
+**Quality.** Seven of the 8 mistakes in this log are claims not checked against the code or the result: Claude caught five and the teammate's review the other two. The eighth, a wrong assumption about Render's proxies, only showed up in a smoke test on the deployed API, and the review of its fix found one more hole (entry 47). What held the quality was rule 3: a check counts only once it has run on disk, plus the review of every pull request.
 
 **Learning.** Because the team answers for every line (§7.1), AI mostly taught us by making us defend each choice, and its explanations taught us something only when we challenged them. The tests show it here: we rewrote them against the class solution (entry 48) until we could explain each `given` and `when`.
 
