@@ -5,6 +5,7 @@ import { LoggingUseCaseDecorator } from '../../src/application/aspects/logging.u
 import { RetryOnConflictUseCaseDecorator } from '../../src/application/aspects/retry-on-conflict.use-case-decorator.js';
 import type { Actor } from '../../src/application/shared/actor.js';
 import type { IActorRequest } from '../../src/application/shared/i-actor-request.js';
+import { NotAuthenticatedError } from '../../src/application/shared/application-error.js';
 import type { IUseCase } from '../../src/application/shared/i-use-case.js';
 import { FixedClock, type LogEntry, SpyLogger } from '../fakes/fake-services.js';
 import { FakeUseCase } from '../fakes/fake-use-case.js';
@@ -80,6 +81,17 @@ export class AspectsTestApi {
   /** The log has exactly these entries, each with at least the given fields. */
   thenTheLogIs(...entries: readonly Partial<LogEntry>[]): this {
     expect(this.logger.entries).toMatchObject(entries);
+    return this;
+  }
+
+  /** The actor is nobody: it is not authenticated and has neither a player id nor a role. */
+  thenTheActorHasNoPlayer(): this {
+    expect(this.actor.isAuthenticated()).toBe(false);
+    const asked = new Failure();
+    asked.attemptNow(() => this.actor.playerId());
+    asked.expectToBeA(NotAuthenticatedError);
+    asked.attemptNow(() => this.actor.playerRole());
+    asked.expectToBeA(NotAuthenticatedError);
     return this;
   }
 
