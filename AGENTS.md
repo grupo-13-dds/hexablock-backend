@@ -40,7 +40,7 @@ Node.js 26 (see `.nvmrc`), npm.
 | `npm run test:e2e` | End-to-end tests (Vitest + supertest) |
 | `npm run test:db` | Database tests against `DATABASE_URL`, migrated; not part of `npm test` |
 | `npm test` | Unit, then end-to-end |
-| `npm run test:cov` | Unit tests with coverage; fails below 80% in `src/domain` and `src/application` |
+| `npm run test:cov` | Unit tests with coverage of all `src/` (the generated client apart); fails below 80% in `src/domain` and `src/application` |
 | `npm run build` | Compile to `dist/` |
 
 CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, depcruise, unit tests with coverage, e2e tests, migrations plus database tests on a PostgreSQL service, and build on every pull request and on every push to `develop` and `main`; commitlint runs on pull requests. A commit hook (husky) runs commitlint locally.
@@ -67,7 +67,8 @@ Tests follow a three-level test architecture. Each level changes for one reason 
 
 ```text
 test (it)       says WHAT happens, in the words of the game: given…, when…, then…
-   │            no `new` of a use case and no fake set up inside the `it`
+   │            builds only its Testing API: no `new` of a use case or domain object,
+   │            no domain factory (`Progress.start`), no fake and no `expect` inside the `it`
    ▼
 Testing API     <Feature>TestApi: given…/when…/then… methods that return `this`;
    │            builds the subject under test with the fakes and checks the results
@@ -80,7 +81,9 @@ Object Mother   <Thing>Mother: builds valid domain objects (`PlayerMother.regist
 - Write the clean `it` first (its name and its given/when/then lines), then the Testing API it needs, then the production code.
 - For each use case: one happy path, then its edge and error cases. Each error case checks that nothing was saved or sent.
 - Test doubles are the hand-written fakes in `test/fakes/`. Do not add a mocking library without asking.
+- The three levels hold for domain rules too: a domain rule gets its own Testing API (`KeepTheBestTestApi`), with the real domain objects and no fakes. Inside the `it`, `new` is only for the Testing API and for an error the scene needs (`givenTheUseCaseFailsWith(new ConcurrentUpdateError())`); every other value is a primitive or comes from a Mother. `npm run lint` refuses `expect` and any other `new` in the behavior folders of `test/unit/`.
 - Group tests by behavior, not by class: a file per use case or business rule. One test file per production class couples the tests to the structure of the code (structural coupling).
+- Exception: `test/unit/interface-adapters/` and `test/unit/infrastructure/` keep one file per class. Each adapter is one translation (HTTP, JSON, JWT, the clock), so its class is its behavior. These tests give up some resistance to refactoring; the end-to-end tests cover the whole flow. The lint rule above does not apply to them.
 - Testing APIs and Mothers live in `test/support/`. Unit and end-to-end tests may share them.
 - A Mother builds valid domain objects by default. A test may override the one part it wants invalid, to check the rule that refuses it (`GameCatalogMother.withTestPuzzle({ metrics: [] })`).
 - Names are `should_[expected]_when_[condition]`. Inside a test, Arrange–Act–Assert is the same as given–when–then.
