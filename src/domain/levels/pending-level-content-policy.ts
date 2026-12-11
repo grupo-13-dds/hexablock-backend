@@ -13,9 +13,8 @@ class UncheckedLevelContent implements ILevelContent {
 }
 
 /**
- * TEMPORARY. The content policy of a game whose level format is not agreed with the client yet
- * (question Q-4 of the game repository); today only Hexa Sort. It accepts any JSON object and keeps it as is.
- * Replace it with the game's own policy once the format is defined.
+ * The content policy of a game with no level format to check; today only Hexa Sort, out of scope
+ * since 2026-12-08. It accepts any JSON object and keeps it as is.
  *
  * Strategy pattern: a concrete strategy of `ILevelContentPolicy`.
  */
