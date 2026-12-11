@@ -636,7 +636,7 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Result:** Four short paragraphs (productivity, quality, learning, our take) that link to the game's reflection and take their examples from this log.
 - **Verification:** Every figure checked against the mistakes table and the at-a-glance summary; every entry cited read again.
 - **Team changes:** The member chose a short reflection adapted from the game's, with this log's own examples, approved the text, and confirmed the drafted prompt choice and kinds of mistakes.
-- **Lessons or limitations:** PENDIENTE
+- **Lessons or limitations:** The process was the same in both repositories; only the numbers change, so the backend's reflection links to the game's and adds its own figures.
 
 ## Critical evaluation
 
