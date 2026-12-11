@@ -12,10 +12,10 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 53 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 4 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 54 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 5 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on Opus 5.5, with the `verifier` subagent on Haiku 5.5 and the `extensibility-reviewer` on Sonnet 5.5; five tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the lines under `src/` and `test/`: 113 of the 114 commits on `develop` carry Claude's trailer (all but the initial commit), adding 14,116 lines; [how it is measured](#ai-assisted-share-of-the-code) |
-| AI mistakes logged | 6: five claims not checked against the code or the result, and one wrong assumption about the deploy. See [mistakes by kind](#incorrect-or-suboptimal-results) |
+| AI mistakes logged | 7: six claims not checked against the code or the result, and one wrong assumption about the deploy. See [mistakes by kind](#incorrect-or-suboptimal-results) |
 | Prompts that worked best | Six, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
 | Team reflection | [Written by the team](#team-reflection) on 2026-12-11: faster once the design came from us, and quality held by checks run on disk and reviews |
 
@@ -69,7 +69,7 @@ Rules:
 | Errors, level formats and the README | 11-26 to 11-30 | 26 to 32 | One error shape, Fit's level format checked as the client reads it, the diagrams and design sections, the review of #15 |
 | Test architecture | 12-01 to 12-03 | 33 to 41 | Testing APIs and Object Mothers for every behavior, one test app for the end-to-end tests, review fixes |
 | Deploy and rate limit | 12-03 to 12-10 | 42 to 47 | Vercel, then Render with Neon; the log-in rate limit per client and two fixes to it |
-| Tests and delivery docs | 12-10 to 12-11 | 48 to 53 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection; the review of #32 |
+| Tests and delivery docs | 12-10 to 12-11 | 48 to 54 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection; the review of #32 |
 
 ## Usage log
 
@@ -671,6 +671,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member chose to have Claude fill the TBD in rather than leave it to César Reyes.
 - **Lessons or limitations:** A file that tells agents to wait for a decision keeps saying so after the decision is made, until someone rereads it.
 
+### 54. An audit of both repositories: the README brought up to date on the deploy, the game's default address, CI and the leaderboard's sort (2026-12-11, César Sánchez)
+
+- **Task:** Check the docs of both repositories for issues and inconsistencies, audit the code for SOLID and Clean Architecture against the recorded decisions, and fix the docs worth fixing.
+- **Branch / PR:** `docs/stale-doc-sweep-cesar-sanchez`, merged into `develop` for pull request 34
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Check for issues and inconsistencies in docs on both repos. Then make a full code audit for SOLID and Clean architecture. Please take into account recorded decisions and trade-offs for the audit. And analyze if all important and relevant trade-offs are recorded clearly", then "Yes, do, then the code fix branch. […] and do update the PR on the backend for the docs".
+- **Result:** The audit found no layer violation and no `any`, `unknown` or cast in the backend. The README no longer says no server is deployed; says that a release build of the game calls the deployed API by default and a debug build `localhost`; describes CI as it runs (on pull requests and on pushes to `develop` and `main`, with the migrations and the database tests) and the `develop`-to-`main` flow; and records why `GetLeaderboardUseCase` sorts in memory and what it costs.
+- **Verification:** The CI and branch claims were read against `.github/workflows/ci.yml`, the game's default address against its `main.dart`, the leaderboard's against `GetLeaderboardUseCase`. The unit tests (30 files, 295 tests) and end-to-end tests (9 files, 72 tests) passed locally after `npm run db:generate`.
+- **Team changes:** None to this repository's wording; César Reyes is told of the changes on the pull request.
+- **Lessons or limitations:** (draft) A sentence true before the deploy ("no server is deployed yet") outlives it unless the deploy's own change rereads the README.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -688,11 +699,11 @@ To repeat it: `git rev-list --no-merges HEAD | wc -l` for the total, and `git lo
 
 ### Incorrect or suboptimal results
 
-The table below holds 6 rows, each a result the AI got wrong or could have done better. Claude sorted them into two kinds, and the team confirmed them; who caught each is read from the row's own wording.
+The table below holds 7 rows, each a result the AI got wrong or could have done better. Claude sorted them into two kinds, and the team confirmed them; who caught each is read from the row's own wording.
 
 | Kind | Rows | Examples (entry) | Caught by |
 |---|---|---|---|
-| Claims not checked against the code or the result | 5 | A README step that fails (29); a class diagram blank below its middle, logged as checked (31); the API's address guessed from the service name (45) | Claude 3, the teammate's review 2 |
+| Claims not checked against the code or the result | 6 | A README step that fails (29); a class diagram blank below its middle, logged as checked (31); the API's address guessed from the service name (45) | Claude 3, the teammate's review 2 |
 | A wrong assumption about the deploy | 1 | `trust proxy = 1`, assuming one proxy in front of Render (43) | A smoke test on the deployed API |
 
 | Entry | What the AI produced | How the team detected it | Correction |
@@ -703,6 +714,7 @@ The table below holds 6 rows, each a result the AI got wrong or could have done 
 | 32 | A split of the class diagram without its four generic classes, reported to the member as complete | The AI, opening the images before the commit | The script was fixed and its count compared with the source |
 | 43 | `trust proxy = 1` for the rate limit, assuming one proxy in front of Render; it counted a proxy's IP | The smoke test on the deployed API: 30 log-ins mixed 401 and 429 | Counted by Cloudflare's `CF-Connecting-IP` header (entry 44) |
 | 45 | The API's address guessed from the service name, `hexablock-api.onrender.com`, which is another project's | The AI, when that service's login asked for a username instead of an email | The real address, with its `-pro5` suffix, checked and written in the README |
+| 54 | README claims left stale after the deploy: "no server is deployed yet", a game that calls `localhost` unless its build names the API, and a CI line without the push runs, the migrations or the database tests | Claude's audit of both repositories at César Sánchez's request | Rewritten against `ci.yml` and the game's `main.dart` (entry 54) |
 
 ### Team reflection
 

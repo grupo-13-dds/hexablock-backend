@@ -162,7 +162,7 @@ classDiagram
 | Hexa Fit (`fit`) | `LevelStarsProgressModel` | per level: `stars` (1–3), `elapsedMs` (optional); overall (computed): `stars` summed, `levels` won | level: more stars, then a mark with time over one without, then less time; overall: more stars, then more levels |
 | Hexa Sort (`sort`) | `CompletedLevelsProgressModel` | per level: `completed` (always 1); overall (computed): `levels` completed | level: the first completion stays; overall: more levels |
 
-The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. A Fit level saved before this check with other content, such as `{}`, now fails when the levels are read: delete or fix its row directly in the local database (no server is deployed yet, so no real data is affected). Sort's content is accepted as sent (`PendingLevelContentPolicy`): Hexa Sort is out of scope since 2026-12-08, so the game client has no Sort levels and there is no format to check.
+The `gameId` and level ids are the same as the game client's. Fit's level content is checked by `FitLevelContentPolicy` in the format the game client reads (`{ figure, pieces, brackets }`, game repository Q-4): it refuses what the client's level reader refuses, including the game's rules FIT-01, FIT-02 and FIT-13 on cells and limits, and answers 400 `INVALID_LEVEL`. A Fit level saved before this check with other content, such as `{}`, now fails when the levels are read: delete or fix its row directly in the database. Sort's content is accepted as sent (`PendingLevelContentPolicy`): Hexa Sort is out of scope since 2026-12-08, so the game client has no Sort levels and there is no format to check.
 
 ### Use cases
 
@@ -174,7 +174,7 @@ Seven use cases, every one an `IUseCase<TInput, TOutput>` and none per game: eac
 | `LoginUseCase` | Checks the password and issues a session token | Anyone |
 | `SyncProgressUseCase` | Merges the client's marks with the saved progress (the best mark wins in every stage) and returns the merged progress | A player with a session |
 | `GetProgressUseCase` | The caller's progress in one game | A player with a session |
-| `GetLeaderboardUseCase` | The top of a game, overall or in one level: the game's ranking, then who achieved it first | Anyone |
+| `GetLeaderboardUseCase` | The top of a game, overall or in one level: the game's ranking, then who achieved it first. It reads every saved best of that game or level and sorts them in memory, so each game's ranking stays one rule in the domain, which a database `ORDER BY` could not follow for every progress model; the cost is reading all rows, small at this course's size | Anyone |
 | `ListLevelsUseCase` | The levels changed after a revision, unpublished ones included so the client hides them | Anyone |
 | `UpsertLevelUseCase` | Creates or changes a level with the game's next revision; a new level takes the next order, without gaps | Admins |
 
@@ -362,7 +362,7 @@ The rate limit counts in memory, which is right while one instance runs (the fre
 
 The free service sleeps after 15 minutes without requests, and the next request waits about a minute while it wakes: open <https://hexablock-api-pro5.onrender.com/health> a few minutes before a demo.
 
-The game reaches this API only when its build is given this address; without it, it calls `http://localhost:3000`, which on a phone is the phone itself. The build command is in the game repository's README, under Getting Started.
+A release or profile build of the game calls this address by default; a debug build calls `http://localhost:3000`, a backend on the same computer. A build given `--dart-define=HEXA_API_BASE_URL=<url>` calls that address instead (see the game repository's README, under Getting Started).
 
 ## Running Tests
 
@@ -420,10 +420,10 @@ The team used Claude Code (Anthropic) to write most of this repository's code, t
 ## Contributing
 
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), in English, for example `feat(auth): add JWT login endpoint`.
-- Every change reaches `main` through a pull request; nobody pushes to `main` directly.
+- Branches merge into `develop`, and `develop` reaches `main` through a pull request; nobody pushes to `main` directly.
 - Branch names start with the change's type: `feat/…`, `fix/…`, `docs/…`, `chore/…`, `ci/…`.
 
-- CI runs on every pull request: commit messages (commitlint), format, lint, type check, layer rules (dependency-cruiser), unit tests with an 80% coverage threshold on domain and application, end-to-end tests and build. A local commit hook checks the message too.
+- CI runs on every pull request and every push to `develop` or `main`: commit messages (commitlint, on pull requests), format, lint, type check, layer rules (dependency-cruiser), unit tests with an 80% coverage threshold on domain and application, end-to-end tests, the database migrations, the database tests of the Prisma repositories, and build. A local commit hook checks the message too.
 
 - César Reyes and César Sánchez review each other's pull requests.
 - Commit scopes are free: there is no fixed list.
