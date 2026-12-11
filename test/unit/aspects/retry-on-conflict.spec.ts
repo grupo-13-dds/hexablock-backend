@@ -16,10 +16,7 @@ describe('Retry-on-conflict aspect', () => {
   });
 
   it('should_run_again_when_another_save_came_first', async () => {
-    const api = new AspectsTestApi().givenTheUseCaseFailsWith(
-      new ConcurrentUpdateError(),
-      new ConcurrentUpdateError(),
-    );
+    const api = new AspectsTestApi().givenTheUseCaseFailsWith('conflict', 'conflict');
 
     await api.whenItRunsThrough('retry');
 
@@ -27,11 +24,7 @@ describe('Retry-on-conflict aspect', () => {
   });
 
   it('should_fail_with_the_conflict_when_every_attempt_loses', async () => {
-    const api = new AspectsTestApi().givenTheUseCaseFailsWith(
-      new ConcurrentUpdateError(),
-      new ConcurrentUpdateError(),
-      new ConcurrentUpdateError(),
-    );
+    const api = new AspectsTestApi().givenTheUseCaseFailsWith('conflict', 'conflict', 'conflict');
 
     await api.whenItRunsThrough('retry');
 
@@ -39,7 +32,7 @@ describe('Retry-on-conflict aspect', () => {
   });
 
   it('should_not_retry_when_the_error_is_not_a_conflict', async () => {
-    const api = new AspectsTestApi().givenTheUseCaseFailsWith(new NotAuthenticatedError());
+    const api = new AspectsTestApi().givenTheUseCaseFailsWith('not-authenticated');
 
     await api.whenItRunsThrough('retry');
 
@@ -48,7 +41,7 @@ describe('Retry-on-conflict aspect', () => {
 
   it('should_log_one_success_when_logging_wraps_a_retry_that_recovers', async () => {
     // Logging outside retry, as app.module.ts wires it, so a recovered race is one request.
-    const api = new AspectsTestApi().givenTheUseCaseFailsWith(new ConcurrentUpdateError());
+    const api = new AspectsTestApi().givenTheUseCaseFailsWith('conflict');
 
     await api.whenItRunsThrough('logging', 'retry');
 

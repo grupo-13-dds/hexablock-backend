@@ -1,36 +1,32 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'vitest';
 
-import { Actor } from '../../../../src/application/shared/actor.js';
 import { NotAuthenticatedError } from '../../../../src/application/shared/application-error.js';
-import { PlayerId } from '../../../../src/domain/shared/player-id.js';
+import { ActorMother } from '../../../support/actor-mother.js';
+import { AspectsTestApi } from '../../../support/aspects-test-api.js';
 
+// What an admin or a player may do with admin actions is in `aspects/authorization.spec.ts`.
 describe('Actor', () => {
-  it('should_allow_player_actions_when_actor_is_an_admin', () => {
-    // Arrange
-    const admin = Actor.player(PlayerId.of('admin-1'), 'ADMIN');
+  it('should_allow_player_actions_when_actor_is_an_admin', async () => {
+    const api = new AspectsTestApi().givenTheActor(ActorMother.admin());
 
-    // Act and Assert
-    expect(admin.can('PLAYER')).toBe(true);
-    expect(admin.can('ADMIN')).toBe(true);
+    await api.whenItRunsThrough('requires-player');
+
+    api.thenTheUseCaseRan(1);
   });
 
-  it('should_refuse_admin_actions_when_actor_is_a_player', () => {
-    // Arrange
-    const player = Actor.player(PlayerId.of('player-1'), 'PLAYER');
+  it('should_allow_player_actions_when_actor_is_a_player', async () => {
+    const api = new AspectsTestApi().givenTheActor(ActorMother.player());
 
-    // Act and Assert
-    expect(player.can('PLAYER')).toBe(true);
-    expect(player.can('ADMIN')).toBe(false);
+    await api.whenItRunsThrough('requires-player');
+
+    api.thenTheUseCaseRan(1);
   });
 
-  it('should_throw_not_authenticated_when_anonymous_actor_is_asked_for_its_player', () => {
-    // Arrange
-    const anonymous = Actor.anonymous();
+  it('should_throw_not_authenticated_when_anonymous_actor_is_asked_for_its_player', async () => {
+    const api = new AspectsTestApi().givenTheActor(ActorMother.anonymous());
 
-    // Act and Assert
-    expect(anonymous.isAuthenticated()).toBe(false);
-    expect(anonymous.can('PLAYER')).toBe(false);
-    expect(() => anonymous.playerId()).toThrow(NotAuthenticatedError);
-    expect(() => anonymous.playerRole()).toThrow(NotAuthenticatedError);
+    await api.whenItRunsThrough('requires-player');
+
+    api.thenItFailsWith(NotAuthenticatedError).thenTheUseCaseRan(0).thenTheActorHasNoPlayer();
   });
 });

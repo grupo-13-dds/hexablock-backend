@@ -6,18 +6,18 @@ import { ActorMother } from './actor-mother.js';
 const EARLIER = new Date('2026-11-09T10:00:00Z');
 
 /** One saved best: `levelId` is `null` for the overall stage. */
-interface SavedBest {
+export interface SavedBest {
   readonly levelId: string | null;
   readonly metrics: MetricValues;
 }
 
 /**
- * Saved progresses of `ActorMother.player()`, never saved before (version 0).
+ * Saved progresses of `ActorMother.player()`, never saved before (version 0) unless a test says so.
  * Each one is a state the game's progress model could have reached: a Fit level best always comes
  * with the overall best it adds up to.
  */
 export const ProgressMother = {
-  withBests(gameId: string, bests: readonly SavedBest[]): Progress {
+  withBests(gameId: string, bests: readonly SavedBest[], version = 0): Progress {
     return Progress.restore({
       playerId: ActorMother.player().playerId().toString(),
       gameId,
@@ -26,7 +26,7 @@ export const ProgressMother = {
         metrics: best.metrics,
         achievedAt: EARLIER,
       })),
-      version: 0,
+      version,
     });
   },
 
