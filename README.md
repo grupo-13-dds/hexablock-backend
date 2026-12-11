@@ -2,6 +2,9 @@
 
 [![CI](https://github.com/grupo-13-dds/hexablock-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/grupo-13-dds/hexablock-backend/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Tests: unit](https://img.shields.io/badge/tests-unit-informational.svg)](test/unit)
+[![Tests: e2e](https://img.shields.io/badge/tests-e2e-informational.svg)](test/e2e)
+[![Tests: database](https://img.shields.io/badge/tests-database-informational.svg)](test/db)
 
 The CI badge covers every check: format, lint, types, layer rules, unit tests with coverage, end-to-end tests, database tests on PostgreSQL and build.
 
@@ -266,7 +269,7 @@ The interface adapters only read the token and build the `Actor` (who makes the 
 
 ## Generic Engine and Extensibility
 
-The game engine itself lives in the client. The backend's generic core is smaller: one generic contract for every action and one description per game.
+The game engine itself lives in the client, and so does the guide to adding a game, [`docs/EXTENSIBILITY.md`](https://github.com/grupo-13-dds/hexablock-game/blob/main/docs/EXTENSIBILITY.md); the backend's part of those steps is below. The backend's generic core is smaller: one generic contract for every action and one description per game.
 
 - **`IUseCase<TInput, TOutput>`** ([`i-use-case.ts`](src/application/shared/i-use-case.ts)): every use case implements it with its own input and output, for example `SyncProgressUseCase implements IUseCase<SyncProgressInput, ProgressView>`. The aspects are generic over the same two parameters, so one aspect wraps any use case. `AuthorizationUseCaseDecorator` adds the bound `TInput extends IActorRequest`: it may only wrap a use case whose input carries an `Actor`.
 - **`GameVariant`** ([`game-variant.ts`](src/domain/variants/game-variant.ts)): a game's id, name and `IProgressModel`. **`LevelBasedGameVariant`** ([`level-based-game-variant.ts`](src/domain/variants/level-based-game-variant.ts)) adds its `ILevelContentPolicy`. The seven use cases are the same for every game: none has a branch per game.
