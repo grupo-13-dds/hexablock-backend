@@ -572,8 +572,8 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Prompt:** (paraphrase) "Align the unit tests with Carlos's three-level test architecture, compare them with the class solution and ask what is unclear."
 - **Result:** Four new Testing APIs (`KeepTheBestTestApi`, `GameCatalogTestApi`, `LevelTestApi`, `LevelFormatTestApi`) and `ProgressModelMother`. Every behavior test has one `when`, and its `given`s only note the scene. ESLint refuses `expect` and `new` in those tests. Coverage reports all of `src/`, with the 80% floor only on domain and application; no change in `src/`.
 - **Verification:** format, lint, typecheck, depcruise, `test:cov` (295) and e2e passed locally; the lint rule failed on a test written to break it.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** The member brought the class solution to compare against and decided, from it: one `when` per test, `given`s that only note the scene, errors created by the Testing API, and keeping the message check in the Fit level format.
+- **Lessons or limitations:** The `given`s only hold the details, and the `when` takes them all and builds the scene at once. This keeps the tests scalable, and the order of the `given`s no longer matters.
 
 ## Critical evaluation
 
