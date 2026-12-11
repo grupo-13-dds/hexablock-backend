@@ -12,12 +12,12 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 49 entries, from 2026-11-10 to 2026-12-11: 48 by César Reyes, 1 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 50 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 1 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on Opus 5.5, with the `verifier` subagent on Haiku 5.5 and the `extensibility-reviewer` on Sonnet 5.5; five tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the lines under `src/` and `test/`: 113 of the 114 commits on `develop` carry Claude's trailer (all but the initial commit), adding 14,116 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 6: five claims not checked against the code or the result, and one wrong assumption about the deploy. See [mistakes by kind](#incorrect-or-suboptimal-results) |
 | Prompts that worked best | Six, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
-| Team reflection | [To be written by the team](#team-reflection) |
+| Team reflection | [Written by the team](#team-reflection) on 2026-12-11: faster once the design came from us, and quality held by checks run on disk and reviews |
 
 ## Tools
 
@@ -47,7 +47,7 @@ Rules:
 
 ## Prompts that worked best
 
-§7.3 asks the team to document the prompts that produced the best results. These six are quoted from the log, with what each one produced; most are paraphrases, as their entries record them. (draft) Claude chose them from the log; the team confirms or changes the choice.
+§7.3 asks the team to document the prompts that produced the best results. These six are quoted from the log, with what each one produced; most are paraphrases, as their entries record them. Claude chose them from the log, and the team confirmed the choice.
 
 | Kind of prompt | Prompt (entry) | What it produced |
 |---|---|---|
@@ -69,7 +69,7 @@ Rules:
 | Errors, level formats and the README | 11-26 to 11-30 | 26 to 32 | One error shape, Fit's level format checked as the client reads it, the diagrams and design sections, the review of #15 |
 | Test architecture | 12-01 to 12-03 | 33 to 41 | Testing APIs and Object Mothers for every behavior, one test app for the end-to-end tests, review fixes |
 | Deploy and rate limit | 12-03 to 12-10 | 42 to 47 | Vercel, then Render with Neon; the log-in rate limit per client and two fixes to it |
-| Tests and delivery docs | 12-10 to 12-11 | 48 to 49 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree |
+| Tests and delivery docs | 12-10 to 12-11 | 48 to 50 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection |
 
 ## Usage log
 
@@ -627,6 +627,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** The member held this work while the teammate changed the tests (entry 48), then asked to resume it once that pull request was merged.
 - **Lessons or limitations:** (draft) A summary with counts goes stale with every new entry, so it carries its date and is measured again before each delivery.
 
+### 50. The team reflection (2026-12-11, César Reyes)
+
+- **Task:** Write the team reflection (§7.2), still a placeholder before the 2026-12-14 delivery.
+- **Branch / PR:** `docs/team-reflection-cesar-reyes`
+- **Tool:** Claude Code, Opus 5.5.
+- **Prompt:** (paraphrase) "A short reflection adapted from the game's, with the backend's own numbers."
+- **Result:** Four short paragraphs (productivity, quality, learning, our take) that link to the game's reflection and take their examples from this log.
+- **Verification:** Every figure checked against the mistakes table and the at-a-glance summary; every entry cited read again.
+- **Team changes:** The member chose a short reflection adapted from the game's, with this log's own examples, approved the text, and confirmed the drafted prompt choice and kinds of mistakes.
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -644,7 +655,7 @@ To repeat it: `git rev-list --no-merges HEAD | wc -l` for the total, and `git lo
 
 ### Incorrect or suboptimal results
 
-The table below holds 6 rows, each a result the AI got wrong or could have done better. (draft) Claude sorted them into two kinds; who caught each is read from the row's own wording.
+The table below holds 6 rows, each a result the AI got wrong or could have done better. Claude sorted them into two kinds, and the team confirmed them; who caught each is read from the row's own wording.
 
 | Kind | Rows | Examples (entry) | Caught by |
 |---|---|---|---|
@@ -662,4 +673,12 @@ The table below holds 6 rows, each a result the AI got wrong or could have done 
 
 ### Team reflection
 
-_To be written by the team before delivery: the effect of AI on productivity and code quality (§7.2)._
+The game's log has the [full reflection](https://github.com/grupo-13-dds/hexablock-game/blob/main/AI_USAGE.md#team-reflection), written by the same team. This one keeps its view and adds what the backend showed.
+
+**Productivity.** AI made us faster once the design came from us. The first domain came with Domain-Driven Design vocabulary we had not asked for, and had to be redesigned (entry 5). After that, the layers, the per-game variability and the test architecture were our decisions, and the AI planned each large task in plan mode and built it from the plan we approved. The slow parts were still the decisions themselves: the persistence tools (entry 21), the test architecture (entries 34 and 48) and the deploy (entries 42 to 44).
+
+**Quality.** Five of the 6 mistakes in this log are claims not checked against the code or the result: Claude caught three and the teammate's review the other two. The sixth, a wrong assumption about Render's proxies, only showed up in a smoke test on the deployed API, and the review of its fix found one more hole (entry 47). What held the quality was rule 3: a check counts only once it has run on disk, plus the review of every pull request.
+
+**Learning.** Because the team answers for every line (§7.1), AI mostly taught us by making us defend each choice, and its explanations taught us something only when we challenged them. The tests show it here: we rewrote them against the class solution (entry 48) until we could explain each `given` and `when`.
+
+**Our take.** AI works very well when it follows a design and rules of your own. Used for quick results, it hides mistakes and bad design under fancy names. We would keep designing before prompting and refusing claims nobody checked.
