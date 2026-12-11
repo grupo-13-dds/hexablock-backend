@@ -12,7 +12,7 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 55 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 6 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 56 entries, from 2026-11-10 to 2026-12-11: 49 by César Reyes, 7 by César Sánchez. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on Opus 5.5, with the `verifier` subagent on Haiku 5.5 and the `extensibility-reviewer` on Sonnet 5.5; five tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the lines under `src/` and `test/`: 123 of the 124 commits on `develop` carry Claude's trailer (all but the initial commit), adding 14,121 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 8: seven claims not checked against the code or the result, and one wrong assumption about the deploy. See [mistakes by kind](#incorrect-or-suboptimal-results) |
@@ -69,7 +69,7 @@ Rules:
 | Errors, level formats and the README | 11-26 to 11-30 | 26 to 32 | One error shape, Fit's level format checked as the client reads it, the diagrams and design sections, the review of #15 |
 | Test architecture | 12-01 to 12-03 | 33 to 41 | Testing APIs and Object Mothers for every behavior, one test app for the end-to-end tests, review fixes |
 | Deploy and rate limit | 12-03 to 12-10 | 42 to 47 | Vercel, then Render with Neon; the log-in rate limit per client and two fixes to it |
-| Tests and delivery docs | 12-10 to 12-11 | 48 to 55 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection; the reviews of #32 and #34 |
+| Tests and delivery docs | 12-10 to 12-11 | 48 to 56 | Behavior tests with one `when` each and a lint rule; this file's summary sections and the README's stack and tree; the team reflection; the reviews of #32, #34 and #35 |
 
 ## Usage log
 
@@ -691,7 +691,18 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Result:** In the mistakes by kind, the "Claims not checked" row credits Claude with 4 and the summary and the Quality paragraph count them again; entry 54's lesson loses its "(draft)" mark; the AI-assisted share is measured again at `42e4b79`: 123 of 124 commits and 14,121 lines, here and in the README. Of the five diagrams and the README's two, only the domain class diagram was out of date: `PendingLevelContentPolicy` was still labeled a temporary placeholder, and is now `<<Null Object · Sort, out of scope>>`, as the README's Strategy row describes it.
 - **Verification:** Documentation only. A script compared every class, member and type parameter the diagrams draw with the declarations under `src/`; its two flags were its own parsing mistakes, read by hand. The use cases' constructors were read against the application diagram's arrows. The share was measured with the method this file describes, which gives back the old figure (14,116 lines) at the old commit `1cdc307`. The domain diagram's PNG was rendered again and opened whole.
 - **Team changes:** None to the wording; the member chose the branch name.
-- **Lessons or limitations:** (draft) A wording fix has to search the diagrams too: entry 51 changed the README and the code comment about Sort's policy, and the diagram kept the old label.
+- **Lessons or limitations:** A wording fix has to search the diagrams too: entry 51 changed the README and the code comment about Sort's policy, and the diagram kept the old label.
+
+### 56. The drafted lesson of entry 55 confirmed (2026-12-11, César Sánchez)
+
+- **Task:** César Reyes noted on pull request 35 that entry 55's lesson was still marked "(draft)".
+- **Branch / PR:** `docs/review-notes-cesar-sanchez`, merged into `develop`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Check now, and also he told me: Pendiente de aerolinko: "Lessons" sigue en (draft) en las entradas nuevas de AI_USAGE.md (55 en el backend, 256 en el juego). Se lo dejé en los comentarios." (Spanish: "Pending for aerolinko: 'Lessons' is still (draft) in the new AI_USAGE.md entries (55 in the backend, 256 in the game). I left it in the comments."), then, after reading both entries in full, "Yes, confirm there are no more "draft" anything".
+- **Result:** Entry 55's lesson keeps its wording and no longer carries "(draft)"; the summary counts this entry.
+- **Verification:** Documentation only. A search of this file, the README and `docs/` finds no "(draft)" or "to confirm" mark left; the remaining mentions describe earlier changes.
+- **Team changes:** None; the member confirmed the lesson as written.
+- **Lessons or limitations:** A drafted lesson is confirmed in one step when the whole entry is shown in the reply, since tool output does not reach the member's screen.
 
 ## Critical evaluation
 
