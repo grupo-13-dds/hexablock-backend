@@ -704,6 +704,17 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 - **Team changes:** None; the member confirmed the lesson as written.
 - **Lessons or limitations:** A drafted lesson is confirmed in one step when the whole entry is shown in the reply, since tool output does not reach the member's screen.
 
+### 57. The layers diagram nested, named as in the code and brought up to date (2026-12-13, César Reyes)
+
+- **Task:** Check the layers diagram against the code with the criteria used on the game's pull request 92, and fix what fails.
+- **Branch / PR:** `docs/backend-layers-diagram-cesar-reyes`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "ahora el backend, revisa. ya cumple con lo que se pide con respecto a lo que vimos ahorita?" (Spanish: "Now the backend, review it. Does it meet what's asked, after what we just saw?"), then "haz el plan del backend no hace falta lo visual" ("make the backend plan, no need for the visual"), then "apruebo el plan" ("I approve the plan").
+- **Result:** `layers-diagram.mmd` nests the four layers from the outside in with a legend, names the use cases and aspects in full, adds `ClientIpThrottlerGuard`, `HealthController` and `DatabaseConnection`, which came after 2026-11-30, and draws the repositories' and the error filter's imports of the domain and the repositories' allowed import of the generated `PrismaClient`. `mermaid-config.json` wraps flowchart labels at 520 px instead of 200; the class diagrams ignore it. The README's caption follows.
+- **Verification:** Every class name in the source matches a declaration under `src/`; the PNG, rendered with Mermaid CLI 12.0.0, was opened whole; `class-diagram-domain.mmd` renders byte for byte the same with the old and the new config.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

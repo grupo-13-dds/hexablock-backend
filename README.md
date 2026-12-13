@@ -64,7 +64,7 @@ The code follows Clean Architecture: four folders, one per layer, and every impo
 
 ![Clean Architecture layers of the backend](docs/diagrams/layers-diagram.png)
 
-Colours: domain yellow, application purple, ports green (the abstract coupling between the use cases and their adapters), interface adapters and frameworks blue. Source: [`docs/diagrams/layers-diagram.mmd`](docs/diagrams/layers-diagram.mmd).
+The layers are nested from the outside in, with the legend in the image: domain yellow, application purple, ports green (the abstract coupling between the use cases and their adapters), interface adapters light blue, frameworks and drivers blue. Each box names classes as in the code, and each arrow is an import. The one arrow that points outward, from the repositories to the generated `PrismaClient`, is the exception `.dependency-cruiser.cjs` allows and checks. Source: [`docs/diagrams/layers-diagram.mmd`](docs/diagrams/layers-diagram.mmd).
 
 <details>
 <summary>Class diagrams, one per layer (with pattern roles)</summary>
