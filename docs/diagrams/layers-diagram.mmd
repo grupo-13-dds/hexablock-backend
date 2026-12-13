@@ -1,45 +1,48 @@
 ---
-title: HexaBlock backend - Clean Architecture layers - updated 2026-11-30
+title: HexaBlock backend - Clean Architecture layers - updated 2026-12-13
 ---
-flowchart LR
-  subgraph OUTER["Interface adapters + frameworks and drivers (src/interface-adapters, src/infrastructure)"]
-    direction TB
-    subgraph IA["Interface adapters"]
-      direction TB
-      CTRL["ProgressController · LevelsController<br/>LeaderboardController · AuthController<br/>(thin routing, Nest decorators)"]
-      HTTP["ActorGuard · ErrorResponseFilter<br/>request mappers"]
+flowchart TB
+  subgraph FW["Frameworks and drivers - src/infrastructure"]
+    direction LR
+    MAIN["main.ts · AppModule<br/>composition root"]
+    SEC["JwtTokenService · BcryptPasswordHasher"]
+    SYS["SystemClock · UuidIdGenerator · JsonLineLogger"]
+    DB[("PrismaClient · DatabaseConnection · PostgreSQL")]
+
+    subgraph IA["Interface adapters - src/interface-adapters"]
+      direction LR
+      CTRL["ProgressController · LevelsController<br/>LeaderboardController · AuthController · HealthController"]
+      HTTP["ActorGuard · ClientIpThrottlerGuard<br/>ErrorResponseFilter"]
       REPO["PrismaPlayerRepository · PrismaProgressRepository<br/>PrismaLevelRepository · PrismaLeaderboardReader"]
+
+      subgraph APP["Application - src/application"]
+        direction LR
+        ASP["Aspects, decorators over IUseCase<br/>LoggingUseCaseDecorator · AuthorizationUseCaseDecorator<br/>RetryOnConflictUseCaseDecorator"]
+        UC["Use cases, each implementing IUseCase<br/>SyncProgressUseCase · GetProgressUseCase · GetLeaderboardUseCase<br/>ListLevelsUseCase · UpsertLevelUseCase<br/>RegisterPlayerUseCase · LoginUseCase"]
+        PORTS{{"Ports<br/>IPlayerRepository · IProgressRepository · ILevelRepository<br/>ILeaderboardReader · IPasswordHasher · ITokenService<br/>IClock · IIdGenerator · ILogger"}}
+
+        subgraph DOM["Domain - src/domain"]
+          direction LR
+          ENT["Player · Progress · LevelDefinition<br/>Mark · Stage · Ranking · MetricSchema · DomainError"]
+          VAR["GameCatalog · GameVariant · LevelBasedGameVariant<br/>IProgressModel · ILevelContentPolicy"]
+        end
+      end
     end
-    subgraph FW["Frameworks and drivers"]
-      direction TB
-      MAIN["main.ts · AppModule<br/>(composition root)"]
-      SEC["JwtTokenService · BcryptPasswordHasher"]
-      SYS["SystemClock · UuidIdGenerator · JsonLineLogger"]
-      DB[("PrismaClient · PostgreSQL")]
-    end
   end
 
-  subgraph APP["Application (src/application)"]
-    direction TB
-    UC["7 use cases, each an IUseCase&lt;TInput, TOutput&gt;<br/>SyncProgress · GetProgress · GetLeaderboard<br/>ListLevels · UpsertLevel · RegisterPlayer · Login"]
-    ASP["Aspects (Decorator over IUseCase)<br/>Logging · Authorization · RetryOnConflict"]
-    PORTS{{"Ports (abstract coupling)<br/>IPlayerRepository · IProgressRepository<br/>ILevelRepository · ILeaderboardReader<br/>IPasswordHasher · ITokenService<br/>IClock · IIdGenerator · ILogger"}}
-  end
-
-  subgraph DOM["Domain (src/domain)"]
-    direction TB
-    ENT["Player · Progress · LevelDefinition<br/>Mark · Stage · Ranking · MetricSchema"]
-    VAR["GameCatalog · GameVariant · LevelBasedGameVariant<br/>IProgressModel · ILevelContentPolicy (Strategy)"]
-  end
-
-  CTRL -->|"calls IUseCase.execute"| UC
-  HTTP -->|"ITokenService, IClock, ILogger"| PORTS
-  REPO -.->|implements| PORTS
-  SEC -.->|implements| PORTS
-  SYS -.->|implements| PORTS
-  REPO --> DB
-  MAIN -->|"wires adapters into use cases"| UC
-  ASP -->|wraps| UC
+  MAIN -->|wires every layer| IA
+  MAIN -->|builds the use cases and aspects| APP
+  MAIN -->|GameCatalog| VAR
+  SEC -.->|implement| PORTS
+  SYS -.->|implement| PORTS
+  REPO -.->|implement| PORTS
+  REPO -->|Player, Progress, LevelDefinition| ENT
+  REPO -->|PrismaClient: the one allowed exception, checked by depcruise| DB
+  CTRL -->|IUseCase.execute| UC
+  CTRL -->|ClientIpThrottlerGuard| HTTP
+  HTTP -->|ITokenService, IClock, ILogger| PORTS
+  HTTP -->|DomainError| ENT
+  ASP -->|wrap| UC
   UC --> PORTS
   UC --> ENT
   UC --> VAR
@@ -47,14 +50,23 @@ flowchart LR
   classDef domain fill:#FFF2B3,stroke:#9C8A3B,color:#222
   classDef application fill:#E3D4F5,stroke:#7A5BA6,color:#222
   classDef port fill:#C9EBC9,stroke:#4E8A4E,color:#222
-  classDef outer fill:#C6DDF8,stroke:#4A74A8,color:#222
-
+  classDef adapters fill:#DCEBFB,stroke:#4A74A8,color:#222
+  classDef frameworks fill:#B9D3F2,stroke:#2F5A8F,color:#222
   class ENT,VAR domain
   class UC,ASP application
   class PORTS port
-  class CTRL,HTTP,REPO,MAIN,SEC,SYS,DB outer
-  style DOM fill:#FFF8D6,stroke:#9C8A3B
+  class CTRL,HTTP,REPO adapters
+  class MAIN,SEC,SYS,DB frameworks
+  style DOM fill:#FFF8D6,stroke:#9C8A3B,stroke-width:3px
   style APP fill:#F1E9FA,stroke:#7A5BA6
-  style OUTER fill:#E6F0FC,stroke:#4A74A8
-  style IA fill:#E6F0FC,stroke:#4A74A8,stroke-dasharray: 4 3
-  style FW fill:#E6F0FC,stroke:#4A74A8,stroke-dasharray: 4 3
+  style IA fill:#EEF5FD,stroke:#4A74A8
+  style FW fill:#E2ECF8,stroke:#2F5A8F
+
+  subgraph LG["Legend"]
+    direction LR
+    L1["Domain"]:::domain
+    L2["Application"]:::application
+    L3["Ports, in the application"]:::port
+    L4["Interface adapters"]:::adapters
+    L5["Frameworks and drivers"]:::frameworks
+  end
