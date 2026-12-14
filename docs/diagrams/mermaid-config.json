@@ -16,7 +16,8 @@
   "flowchart": {
     "useMaxWidth": false,
     "curve": "linear",
-    "htmlLabels": true
+    "htmlLabels": true,
+    "wrappingWidth": 520
   },
   "layout": "elk",
   "themeCSS": ".edge-pattern-dashed, .edge-pattern-dotted { stroke-dasharray: 4 3 !important; }"
